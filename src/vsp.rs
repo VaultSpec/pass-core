@@ -21,19 +21,7 @@ use crate::encoding::{b64, random, unb64};
 
 pub const VERSION: u32 = 1;
 
-#[derive(Debug, thiserror::Error, PartialEq, Eq)]
-pub enum Error {
-    #[error("could not decrypt: {0}")]
-    Decrypt(&'static str),
-    #[error("invalid key: {0}")]
-    InvalidKey(&'static str),
-    #[error("invalid recovery key")]
-    InvalidRecoveryKey,
-    #[error("key derivation failed")]
-    Kdf,
-    #[error("bad JSON: {0}")]
-    Json(String),
-}
+pub use crate::error::Error;
 
 fn unb64_key(s: &str) -> Result<Vec<u8>, Error> {
     unb64(s).map_err(|_| Error::InvalidKey("bad base64"))

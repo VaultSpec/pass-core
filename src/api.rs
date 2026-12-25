@@ -1,0 +1,308 @@
+//! The Pass API (pass-FE `spec/api.md`): sessions, set-up and sync. Same rules as pass-FE `lib/api.ts` `PassClient`.
+
+use std::sync::{Arc, Mutex};
+
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+
+use crate::error::Error;
+use crate::http::Http;
+use crate::items::ItemData;
+use crate::vsp::{Envelope, Kdf, KeysJson, Registration, Signature, WrappedKey};
+
+pub const PRODUCTION: &str = "https://pass-api.vaultspec.in";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UnlockMode {
+    /// The account password opens the vault.
+    Account,
+    /// A separate second password does.
+    SecondPassword,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PassAccount {
+    pub user_id: String,
+    pub email: String,
+    pub kdf: Kdf,
+    pub salt: String,
+    pub public_keys: KeysJson,
+    pub account_key_password: Envelope,
+    pub private_keys: Envelope,
+    pub key_version: u64,
+    pub unlock_mode: UnlockMode,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Session {
+    pub access_token: String,
+    pub refresh_token: String,
+    pub expires_in: u64,
+    pub account: PassAccount,
+}
+
+pub enum CloudSignIn {
+    SignedIn { email: String, session: Session },
+    /// First use of Pass for this account: make keys with `vsp::create_account`, then [`PassClient::setup`].
+    SetupRequired { email: String },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct DeviceSession {
+    pub id: String,
+    pub device_name: Option<String>,
+    pub created_at: String,
+    #[serde(default)]
+    pub last_used_at: Option<String>,
+    #[serde(default)]
+    pub current: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Role {
+    Owner,
+    Admin,
+    Editor,
+    Viewer,
+}
+
+fn one() -> u64 {
+    1
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RemoteVault {
+    pub id: String,
+    pub role: Role,
+    pub metadata: Option<Envelope>,
+    /// None when the vault opens only through a team.
+    pub wrapped_key: Option<WrappedKey>,
+    pub revision: u64,
+    #[serde(default)]
+    pub deleted: bool,
+    /// The vault key's version (protocol §8.1); 1 until it's first changed.
+    #[serde(default = "one")]
+    pub key_epoch: u64,
+    #[serde(default)]
+    pub added_by: Option<String>,
+    #[serde(default)]
+    pub grant_signature: Option<Signature>,
+    #[serde(default)]
+    pub org_id: Option<String>,
+    #[serde(default)]
+    pub kind: Option<String>,
+    /// Team routes, organisations' policies and the rest, kept whole until the core models them.
+    #[serde(default)]
+    pub teams: Vec<Value>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RemoteItem {
+    pub id: String,
+    pub vault_id: String,
+    pub data: Option<ItemData>,
+    pub version: u64,
+    pub revision: u64,
+    #[serde(default)]
+    pub deleted: bool,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SyncResult {
+    pub revision: u64,
+    pub full: bool,
+    pub vaults: Vec<RemoteVault>,
+    pub items: Vec<RemoteItem>,
+    #[serde(default)]
+    pub orgs: Vec<Value>,
+    #[serde(default)]
+    pub personal_key_changes: bool,
+    #[serde(default)]
+    pub next: Option<String>,
+}
+
+/// What `/sync?app=` says this client can do: 4 opens vaults through teams and follows policies.
+pub const SYNC_APP_LEVEL: u32 = 4;
+const SYNC_PAGE: u32 = 1000;
+
+#[derive(Default)]
+struct Tokens {
+    access: Option<String>,
+    refresh: Option<String>,
+}
+
+type TokenHook = Arc<dyn Fn(&str) + Send + Sync>;
+
+/// One signed-in Pass session. Clone it freely: clones share the tokens.
+#[derive(Clone)]
+pub struct PassClient {
+    base: String,
+    device_name: String,
+    http: Http,
+    tokens: Arc<Mutex<Tokens>>,
+    on_refresh_token: Option<TokenHook>,
+}
+
+impl PassClient {
+    /// `device_name` labels this session in the account's list of signed-in devices ("Linux", "Windows").
+    pub fn new(base: &str, device_name: &str) -> Self {
+        PassClient {
+            base: base.trim_end_matches('/').into(),
+            device_name: device_name.into(),
+            http: Http::new(),
+            tokens: Arc::default(),
+            on_refresh_token: None,
+        }
+    }
+
+    /// Called with every new refresh token, to keep in the keyring: each is single use, so the stored one must
+    /// always be the newest.
+    pub fn on_refresh_token(mut self, hook: impl Fn(&str) + Send + Sync + 'static) -> Self {
+        self.on_refresh_token = Some(Arc::new(hook));
+        self
+    }
+
+    /// Resumes a session from a stored refresh token; the next call refreshes it.
+    pub fn resume(&self, refresh_token: &str) {
+        let mut t = self.tokens.lock().unwrap_or_else(|e| e.into_inner());
+        t.access = None;
+        t.refresh = Some(refresh_token.into());
+    }
+
+    pub fn adopt(&self, access_token: &str, refresh_token: &str) {
+        {
+            let mut t = self.tokens.lock().unwrap_or_else(|e| e.into_inner());
+            t.access = Some(access_token.into());
+            t.refresh = Some(refresh_token.into());
+        }
+        if let Some(hook) = &self.on_refresh_token {
+            hook(refresh_token);
+        }
+    }
+
+    pub fn is_signed_in(&self) -> bool {
+        self.tokens.lock().unwrap_or_else(|e| e.into_inner()).refresh.is_some()
+    }
+
+    fn url(&self, path: &str) -> String {
+        format!("{}{path}", self.base)
+    }
+
+    fn open_call<T: serde::de::DeserializeOwned>(&self, method: &str, path: &str, body: Value) -> Result<T, Error> {
+        self.http.json(method, &self.url(path), Some(&body), None)
+    }
+
+    /// Swaps the refresh token for a new pair. The old one stops working; using it again ends the session.
+    pub fn refresh(&self) -> Result<(), Error> {
+        #[derive(Deserialize)]
+        struct Pair {
+            access_token: String,
+            refresh_token: String,
+        }
+        let token = self.tokens.lock().unwrap_or_else(|e| e.into_inner()).refresh.clone();
+        let Some(token) = token else {
+            return Err(Error::Api(crate::error::ApiError {
+                status: 401,
+                code: "unauthorized".into(),
+                message: "Sign in again.".into(),
+                retry_after: None,
+                current_version: None,
+                key_epoch: None,
+            }));
+        };
+        let pair: Pair = self.open_call("POST", "/auth/refresh", json!({ "refresh_token": token }))?;
+        self.adopt(&pair.access_token, &pair.refresh_token);
+        Ok(())
+    }
+
+    /// A signed-in call. On 401 `unauthorized` it refreshes once and retries; if the refresh is refused too, the
+    /// error comes back and the app signs out locally.
+    pub fn call<T: serde::de::DeserializeOwned>(&self, method: &str, path: &str, body: Option<Value>) -> Result<T, Error> {
+        let access = self.tokens.lock().unwrap_or_else(|e| e.into_inner()).access.clone();
+        let access = match access {
+            Some(a) => a,
+            None => {
+                self.refresh()?;
+                self.tokens.lock().unwrap_or_else(|e| e.into_inner()).access.clone().unwrap_or_default()
+            }
+        };
+        match self.http.json(method, &self.url(path), body.as_ref(), Some(&access)) {
+            Err(e) if e.code() == Some("unauthorized") => {
+                self.refresh()?;
+                let access = self.tokens.lock().unwrap_or_else(|e| e.into_inner()).access.clone().unwrap_or_default();
+                self.http.json(method, &self.url(path), body.as_ref(), Some(&access))
+            }
+            other => other,
+        }
+    }
+
+    /// Step 2 of sign-in: the Cloud access token for a Pass session.
+    pub fn sign_in(&self, cloud_token: &str) -> Result<CloudSignIn, Error> {
+        #[derive(Deserialize)]
+        struct R {
+            status: String,
+            email: String,
+            session: Option<Session>,
+        }
+        let r: R = self.open_call("POST", "/auth/cloud", json!({ "cloud_token": cloud_token, "device_name": self.device_name }))?;
+        match (r.status.as_str(), r.session) {
+            ("signed_in", Some(session)) => {
+                self.adopt(&session.access_token, &session.refresh_token);
+                Ok(CloudSignIn::SignedIn { email: r.email, session })
+            }
+            ("setup_required", _) => Ok(CloudSignIn::SetupRequired { email: r.email }),
+            (other, _) => Err(Error::Protocol(format!("sign-in status {other}"))),
+        }
+    }
+
+    /// First use of Pass: registers the keys made on this device. 409 `exists` if Pass is already set up.
+    pub fn setup(&self, cloud_token: &str, registration: &Registration) -> Result<Session, Error> {
+        let mut body = serde_json::to_value(registration).map_err(|e| Error::Json(e.to_string()))?;
+        body["cloud_token"] = json!(cloud_token);
+        body["device_name"] = json!(self.device_name);
+        let session: Session = self.open_call("POST", "/auth/setup", body)?;
+        self.adopt(&session.access_token, &session.refresh_token);
+        Ok(session)
+    }
+
+    /// Ends this session on the server, then forgets its tokens.
+    pub fn logout(&self) -> Result<(), Error> {
+        let result = self.call::<Value>("POST", "/auth/logout", None).map(|_| ());
+        *self.tokens.lock().unwrap_or_else(|e| e.into_inner()) = Tokens::default();
+        result
+    }
+
+    pub fn sessions(&self) -> Result<Vec<DeviceSession>, Error> {
+        self.call("GET", "/auth/sessions", None)
+    }
+
+    pub fn end_session(&self, id: &str) -> Result<(), Error> {
+        self.call::<Value>("DELETE", &format!("/auth/sessions/{}", encode(id)), None).map(|_| ())
+    }
+
+    /// Everything changed since `since` (0: the whole state), with every page joined. Store the new `revision`
+    /// only after applying the whole result.
+    pub fn sync(&self, since: u64) -> Result<SyncResult, Error> {
+        let path = format!("/sync?since={since}&page={SYNC_PAGE}&app={SYNC_APP_LEVEL}");
+        let mut out: SyncResult = self.call("GET", &path, None)?;
+        while let Some(cursor) = out.next.take() {
+            let more: SyncResult = self.call("GET", &format!("{path}&cursor={}", encode(&cursor)), None)?;
+            out.items.extend(more.items);
+            out.next = more.next;
+        }
+        Ok(out)
+    }
+}
+
+/// Percent-encodes a path or query piece.
+fn encode(s: &str) -> String {
+    s.bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (b as char).to_string(),
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
+}
