@@ -17,6 +17,9 @@ pub enum Error {
     /// The server answered with an error (api.md "Errors").
     #[error("{0}")]
     Api(ApiError),
+    /// Reading or writing the app's local files.
+    #[error("local storage: {0}")]
+    Storage(String),
     /// The server's answer didn't have the shape the protocol says.
     #[error("unexpected answer from the server: {0}")]
     Protocol(String),

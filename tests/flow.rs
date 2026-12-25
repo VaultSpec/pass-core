@@ -206,6 +206,17 @@ fn sign_in_unlock_sync_and_open_items() {
     let json = items::open_item_json(&vault_key, vault.key_epoch, &vault.id, &item.id, data).unwrap();
     assert_eq!(json, a["vault"]["item"]);
     assert!(sync.items.iter().any(|i| i.deleted && i.data.is_none()));
+
+    // Through the local store: synced, saved, and opened again from disk
+    let dir = tempfile::tempdir().unwrap();
+    let store = pass_core::store::Store::open(dir.path()).unwrap();
+    store.save_account(&session.account).unwrap();
+    let cache = store.sync(&pass, &open).unwrap();
+    assert_eq!((cache.revision, cache.vaults.len(), cache.items.len()), (5, 1, 1));
+    let reloaded = store.load_cache(&open).unwrap();
+    assert_eq!(reloaded, cache);
+    let opened = reloaded.open(&open);
+    assert_eq!(opened.items[0].payload, a["vault"]["item"]);
 }
 
 #[test]

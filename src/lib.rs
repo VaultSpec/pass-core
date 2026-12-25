@@ -4,7 +4,7 @@
 //! checked against the shared vectors in `tests/vectors` (copied from pass-FE `spec/`).
 //!
 //! Sign-in: [`cloud::CloudClient::sign_in`] (VaultSpec account) → [`api::PassClient::sign_in`] (Pass session) →
-//! [`unlock::with_password`] → [`api::PassClient::sync`] → [`items::open_vault_key`] and [`items::open_item`].
+//! [`unlock::with_password`] → [`api::PassClient::sync`] → [`items::open_vault_key`] and [`items::open_item`]. [`store::Store`] keeps it all between runs.
 
 pub mod api;
 pub mod cloud;
@@ -12,6 +12,7 @@ pub mod encoding;
 pub mod error;
 mod http;
 pub mod items;
+pub mod store;
 pub mod unlock;
 pub mod vsp;
 

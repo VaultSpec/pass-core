@@ -31,4 +31,5 @@ zeroize = "1.9.2"
 [dev-dependencies]
 ed25519-dalek = "3.0.0"
 hex = "0.4.3"
+tempfile = "3.27.0"
 tiny_http = "0.12.0"
