@@ -283,6 +283,63 @@ impl PassClient {
         self.call::<Value>("DELETE", &format!("/auth/sessions/{}", encode(id)), None).map(|_| ())
     }
 
+    /// Makes a vault you own. `wrapped_key` is its key wrapped for yourself.
+    pub fn create_vault(&self, id: &str, metadata: &Envelope, wrapped_key: &WrappedKey) -> Result<RemoteVault, Error> {
+        self.call("POST", "/vaults", Some(json!({ "id": id, "metadata": metadata, "wrapped_key": wrapped_key })))
+    }
+
+    /// Renames a vault (admins). `key_epoch` is left out at 1, so servers from before key changes accept it.
+    pub fn update_vault(&self, id: &str, metadata: &Envelope, key_epoch: u64) -> Result<RemoteVault, Error> {
+        let mut body = json!({ "metadata": metadata });
+        if key_epoch > 1 {
+            body["key_epoch"] = json!(key_epoch);
+        }
+        self.call("PATCH", &format!("/vaults/{}", encode(id)), Some(body))
+    }
+
+    /// Deletes a vault and everything in it (owners).
+    pub fn delete_vault(&self, id: &str) -> Result<(), Error> {
+        self.call::<Value>("DELETE", &format!("/vaults/{}", encode(id)), None).map(|_| ())
+    }
+
+    /// Creates (`expected_version` 0) or replaces an item. 409 `version_conflict` carries the current version;
+    /// 409 `key_changed`, the vault's new key epoch.
+    pub fn put_item(&self, vault: &str, item: &str, data: &ItemData, expected_version: u64, key_epoch: u64) -> Result<RemoteItem, Error> {
+        self.call(
+            "PUT",
+            &format!("/vaults/{}/items/{}", encode(vault), encode(item)),
+            Some(json!({ "data": data, "expected_version": expected_version, "key_epoch": key_epoch })),
+        )
+    }
+
+    /// Leaves a tombstone; the item's files are deleted.
+    pub fn delete_item(&self, vault: &str, item: &str, expected_version: u64) -> Result<(), Error> {
+        let path = format!("/vaults/{}/items/{}?expected_version={expected_version}", encode(vault), encode(item));
+        self.call::<Value>("DELETE", &path, None).map(|_| ())
+    }
+
+    /// Moves an item to another vault in one call: `data` is sealed for `to_vault` under `to_item`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn move_item(
+        &self,
+        vault: &str,
+        item: &str,
+        expected_version: u64,
+        to_vault: &str,
+        to_item: &str,
+        data: &ItemData,
+        to_key_epoch: u64,
+    ) -> Result<RemoteItem, Error> {
+        self.call(
+            "POST",
+            &format!("/vaults/{}/items/{}/move", encode(vault), encode(item)),
+            Some(json!({
+                "expected_version": expected_version, "to_vault_id": to_vault, "to_item_id": to_item,
+                "data": data, "to_key_epoch": to_key_epoch
+            })),
+        )
+    }
+
     /// Everything changed since `since` (0: the whole state), with every page joined. Store the new `revision`
     /// only after applying the whole result.
     pub fn sync(&self, since: u64) -> Result<SyncResult, Error> {

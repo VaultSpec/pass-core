@@ -17,6 +17,12 @@ pub enum Error {
     /// The server answered with an error (api.md "Errors").
     #[error("{0}")]
     Api(ApiError),
+    /// Not in the cache (synced away, or never there).
+    #[error("this {0} isn't here any more")]
+    NotFound(&'static str),
+    /// Your role in the vault doesn't allow this.
+    #[error("you can't change this vault")]
+    Forbidden,
     /// Reading or writing the app's local files.
     #[error("local storage: {0}")]
     Storage(String),

@@ -9,9 +9,11 @@
 pub mod api;
 pub mod cloud;
 pub mod encoding;
+pub mod edit;
 pub mod error;
 mod http;
 pub mod items;
+pub mod payload;
 pub mod store;
 pub mod unlock;
 pub mod vsp;
