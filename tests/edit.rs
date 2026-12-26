@@ -134,7 +134,7 @@ fn create_save_conflict_move_and_delete() {
 
     // A new vault, its name sealed on the device and readable with our own key
     let personal = edit::create_vault(&pass, &mut cache, &unlocked, "Personal").unwrap();
-    let key = items::open_vault_key(&unlocked.private_keys, &personal, &unlocked.user_id).unwrap();
+    let key = items::open_vault_key(&unlocked, &personal, &[]).unwrap();
     assert_eq!(items::open_vault_metadata(&key, &personal).unwrap().unwrap()["name"], "Personal");
     assert!(server.lock().unwrap().vaults[&personal.id]["metadata"].to_string().find("Personal").is_none());
     edit::update_vault_metadata(&pass, &mut cache, &unlocked, &personal.id, &json!({ "name": "Home" })).unwrap();

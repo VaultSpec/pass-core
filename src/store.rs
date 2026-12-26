@@ -75,8 +75,9 @@ impl Cache {
     pub fn open(&self, unlocked: &Unlocked) -> Opened {
         let mut out = Opened::default();
         let mut keys: BTreeMap<&str, (Zeroizing<Vec<u8>>, u64)> = BTreeMap::new();
+        let teams = crate::org::my_teams(&self.orgs);
         for vault in self.vaults.values() {
-            let key = match items::open_vault_key(&unlocked.private_keys, vault, &unlocked.user_id) {
+            let key = match items::open_vault_key(unlocked, vault, &teams) {
                 Ok(k) => k,
                 Err(e) => {
                     out.problems.push(Problem { vault_id: vault.id.clone(), item_id: None, error: e });
@@ -92,7 +93,7 @@ impl Cache {
             };
             out.vaults.push(OpenVault {
                 id: vault.id.clone(),
-                role: vault.role,
+                role: vault.effective_role(),
                 key_epoch: vault.key_epoch,
                 org_id: vault.org_id.clone(),
                 metadata,

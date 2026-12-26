@@ -199,7 +199,7 @@ fn sign_in_unlock_sync_and_open_items() {
 
     // Open the vault and its item
     let vault = &sync.vaults[0];
-    let vault_key = items::open_vault_key(&open.private_keys, vault, &open.user_id).unwrap();
+    let vault_key = items::open_vault_key(&open, vault, &[]).unwrap();
     let item = sync.items.iter().find(|i| !i.deleted).unwrap();
     let data = item.data.as_ref().unwrap();
     assert!(matches!(data, ItemData::V1(_)));

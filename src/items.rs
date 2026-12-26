@@ -8,7 +8,9 @@ use zeroize::Zeroizing;
 use crate::api::RemoteVault;
 use crate::encoding::random;
 use crate::error::Error;
-use crate::vsp::{self, aad, Envelope, PrivateKeys, VERSION};
+use crate::org::{self, Binding, MyTeam};
+use crate::unlock::Unlocked;
+use crate::vsp::{self, aad, Envelope, VERSION};
 
 /// An item key sealed under the vault key, without its own version field.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -48,7 +50,7 @@ fn check_epoch(e: u64) -> Result<u64, Error> {
     if e >= 1 { Ok(e) } else { Err(Error::Protocol("not a positive number".into())) }
 }
 
-fn item_key_aad(vault: &str, item: &str, epoch: u64) -> Result<String, Error> {
+pub(crate) fn item_key_aad(vault: &str, item: &str, epoch: u64) -> Result<String, Error> {
     Ok(format!("vsp:v2:item-key:{}:{}:{}", check_uuid(vault)?, check_uuid(item)?, check_epoch(epoch)?))
 }
 
@@ -56,14 +58,21 @@ fn item_aad(vault: &str, item: &str) -> Result<String, Error> {
     Ok(format!("vsp:v2:item:{}:{}", check_uuid(vault)?, check_uuid(item)?))
 }
 
-/// The vault key for this user, from the wrapped key sync returned (the AAD names the user's own id).
-pub fn open_vault_key(private: &PrivateKeys, vault: &RemoteVault, user_id: &str) -> Result<Zeroizing<Vec<u8>>, Error> {
-    let wrapped = vault.wrapped_key.as_ref().ok_or(Error::Decrypt("vault opens only through a team"))?;
-    let key = vsp::unwrap_vault_key(private, wrapped, &vault.id, user_id)?;
+/// The vault key, the way the vault gives it to you (api.md "Vault key epochs", "Opening a vault through a team"):
+/// - your own wrapped key, the §6 way for a personal vault at epoch 1, otherwise bound to the epoch and your key version;
+/// - or, with no key of your own, through one of the vault's teams (`teams` from [`crate::org::my_teams`]).
+pub fn open_vault_key(unlocked: &Unlocked, vault: &RemoteVault, teams: &[MyTeam]) -> Result<Zeroizing<Vec<u8>>, Error> {
+    let (private, user, version, epoch) = (&unlocked.private_keys, unlocked.user_id.as_str(), unlocked.key_version, vault.key_epoch);
+    let key = match &vault.wrapped_key {
+        None if vault.teams.is_empty() => return Err(Error::Decrypt("no key for this vault")),
+        None => org::open_through_team(private, user, version, &vault.id, epoch, &vault.teams, teams)?.to_vec(),
+        Some(w) if vault.org_id.is_some() || epoch > 1 => org::unwrap_key(&private.xwing, w, &Binding::vault_for_user(&vault.id, epoch, user, version))?.to_vec(),
+        Some(w) => vsp::unwrap_vault_key(private, w, &vault.id, user)?.to_vec(),
+    };
     if key.len() != 32 {
         return Err(Error::Decrypt("wrong vault key size"));
     }
-    Ok(key)
+    Ok(Zeroizing::new(key))
 }
 
 /// The vault's name and other metadata (JSON).
@@ -85,15 +94,19 @@ pub fn open_item(vault_key: &[u8], epoch: u64, vault: &str, item: &str, data: &I
             vsp::open(vault_key, env, &aad::item(vault, item))
         }
         ItemData::V2(d) => {
-            if d.v != 2 || d.e != epoch {
-                return Err(Error::Decrypt("wrong item version or vault key epoch"));
-            }
-            let key_env = Envelope { v: VERSION, n: d.k.n.clone(), c: d.k.c.clone() };
-            let key = vsp::open(vault_key, &key_env, &item_key_aad(vault, item, epoch)?)?;
+            let key = open_item_key(vault_key, epoch, vault, item, d)?;
             let body = Envelope { v: VERSION, n: d.n.clone(), c: d.c.clone() };
             vsp::open(&key, &body, &item_aad(vault, item)?)
         }
     }
+}
+
+pub(crate) fn open_item_key(vault_key: &[u8], epoch: u64, vault: &str, item: &str, d: &ItemV2) -> Result<Zeroizing<Vec<u8>>, Error> {
+    if d.v != 2 || d.e != epoch {
+        return Err(Error::Decrypt("wrong item version or vault key epoch"));
+    }
+    let key_env = Envelope { v: VERSION, n: d.k.n.clone(), c: d.k.c.clone() };
+    vsp::open(vault_key, &key_env, &item_key_aad(vault, item, epoch)?)
 }
 
 /// Opens an item's JSON payload.
@@ -103,9 +116,19 @@ pub fn open_item_json(vault_key: &[u8], epoch: u64, vault: &str, item: &str, dat
 
 /// Seals an item as version 2 with a new item key.
 pub fn seal_item(vault_key: &[u8], epoch: u64, vault: &str, item: &str, plaintext: &[u8]) -> Result<ItemV2, Error> {
-    let item_key = Zeroizing::new(random::<32>());
-    let k = vsp::seal(vault_key, item_key.as_ref(), &item_key_aad(vault, item, epoch)?)?;
-    let body = vsp::seal(item_key.as_ref(), plaintext, &item_aad(vault, item)?)?;
+    seal_item_with(vault_key, epoch, vault, item, plaintext, &random::<32>(), None)
+}
+
+/// Fixed item key and nonces, for test vectors only.
+pub fn seal_item_with(vault_key: &[u8], epoch: u64, vault: &str, item: &str, plaintext: &[u8], item_key: &[u8; 32], nonces: Option<(&[u8; 12], &[u8; 12])>) -> Result<ItemV2, Error> {
+    let item_key = Zeroizing::new(*item_key);
+    let (k, body) = match nonces {
+        Some((kn, bn)) => (
+            vsp::seal_with_nonce(vault_key, item_key.as_ref(), &item_key_aad(vault, item, epoch)?, kn)?,
+            vsp::seal_with_nonce(item_key.as_ref(), plaintext, &item_aad(vault, item)?, bn)?,
+        ),
+        None => (vsp::seal(vault_key, item_key.as_ref(), &item_key_aad(vault, item, epoch)?)?, vsp::seal(item_key.as_ref(), plaintext, &item_aad(vault, item)?)?),
+    };
     Ok(ItemV2 { v: 2, e: epoch, k: SealedKey { n: k.n, c: k.c }, n: body.n, c: body.c })
 }
 

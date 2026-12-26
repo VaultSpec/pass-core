@@ -76,6 +76,25 @@ pub enum Role {
     Viewer,
 }
 
+impl Role {
+    /// viewer < editor < admin < owner.
+    pub fn rank(self) -> u8 {
+        match self {
+            Role::Viewer => 0,
+            Role::Editor => 1,
+            Role::Admin => 2,
+            Role::Owner => 3,
+        }
+    }
+}
+
+impl RemoteVault {
+    /// Several routes to a vault (your own membership, and teams): the highest role counts.
+    pub fn effective_role(&self) -> Role {
+        self.teams.iter().map(|t| t.role).fold(self.role, |a, b| if b.rank() > a.rank() { b } else { a })
+    }
+}
+
 fn one() -> u64 {
     1
 }
@@ -101,9 +120,9 @@ pub struct RemoteVault {
     pub org_id: Option<String>,
     #[serde(default)]
     pub kind: Option<String>,
-    /// Team routes, organisations' policies and the rest, kept whole until the core models them.
+    /// Routes to this vault through teams you're in; the highest role of all counts.
     #[serde(default)]
-    pub teams: Vec<Value>,
+    pub teams: Vec<crate::org::TeamRoute>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

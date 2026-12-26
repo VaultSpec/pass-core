@@ -11,6 +11,8 @@ use crate::vsp::{self, PrivateKeys, PublicKeys};
 /// An open vault: everything needed to read and change it. Lives only in memory.
 pub struct Unlocked {
     pub user_id: String,
+    /// The version of this person's key pairs; wrapped keys are bound to it (protocol §8.1).
+    pub key_version: u64,
     pub account_key: Zeroizing<[u8; 32]>,
     pub private_keys: PrivateKeys,
     pub public_keys: PublicKeys,
@@ -32,5 +34,5 @@ pub fn with_account_key(account: &PassAccount, account_key: Zeroizing<[u8; 32]>)
     if public_keys.to_json() != account.public_keys {
         return Err(Error::InvalidKey("public keys don't match the private keys"));
     }
-    Ok(Unlocked { user_id: account.user_id.clone(), account_key, private_keys, public_keys })
+    Ok(Unlocked { user_id: account.user_id.clone(), key_version: account.key_version.max(1), account_key, private_keys, public_keys })
 }
