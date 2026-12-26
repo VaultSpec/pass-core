@@ -86,7 +86,9 @@ fn sign_in_sync_edit_pin_restart_and_sign_out() {
     let mut edited = login.clone();
     edited["favorite"] = json!(true);
     assert_eq!(app.save_item(personal.clone(), Some(id.clone()), edited.to_string()).unwrap(), id);
-    assert!(app.items(None, String::new()).unwrap()[0].favorite, "favourites first");
+    let listed = app.items(None, String::new()).unwrap();
+    assert!(listed.iter().any(|i| i.favorite), "the favourite is saved");
+    assert!(listed.windows(2).all(|w| w[0].title.to_lowercase() <= w[1].title.to_lowercase()), "A to Z");
     assert!(app.save_item(personal.clone(), None, "[1, 2]".into()).is_err(), "not an item");
 
     // Someone else saved first

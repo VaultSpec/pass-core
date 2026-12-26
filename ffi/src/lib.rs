@@ -182,6 +182,8 @@ pub struct Vault {
     pub can_rename: bool,
     pub is_owner: bool,
     pub org_id: Option<String>,
+    /// The organisation's name, for grouping vaults under it; None for personal vaults.
+    pub org_name: Option<String>,
     pub items: u32,
 }
 
@@ -604,13 +606,16 @@ impl PassApp {
                     can_rename: role.rank() >= Role::Admin.rank(),
                     is_owner: s.cache.vaults.get(&v.id).is_some_and(|r| r.role == Role::Owner),
                     org_id: v.org_id.clone(),
+                    org_name: v.org_id.as_ref().and_then(|id| {
+                        s.cache.orgs.iter().find(|o| o["id"].as_str() == Some(id)).and_then(|o| o["name"].as_str()).map(|n| n.trim().to_string()).filter(|n| !n.is_empty())
+                    }),
                     items: s.opened.items.iter().filter(|i| i.vault_id == v.id).count() as u32,
                 }
             })
             .collect())
     }
 
-    /// Items in one vault (or all), matching `query` (empty: everything), favourites first, then by title.
+    /// Items in one vault (or all), matching `query` (empty: everything), by title A–Z as every app lists them.
     pub fn items(&self, vault_id: Option<String>, query: String) -> R<Vec<ItemSummary>> {
         let s = self.guard();
         locked(&s)?;
@@ -638,7 +643,7 @@ impl PassApp {
                 })
             })
             .collect();
-        out.sort_by(|a, b| b.favorite.cmp(&a.favorite).then_with(|| a.title.to_lowercase().cmp(&b.title.to_lowercase())));
+        out.sort_by(|a, b| a.title.to_lowercase().cmp(&b.title.to_lowercase()).then_with(|| a.id.cmp(&b.id)));
         Ok(out)
     }
 
