@@ -20,6 +20,7 @@ pub mod passwords;
 pub mod payload;
 pub mod quick;
 pub mod rotate;
+pub mod generate;
 pub mod sshkey;
 pub mod store;
 pub mod unlock;

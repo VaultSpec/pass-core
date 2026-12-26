@@ -858,3 +858,82 @@ impl PassApp {
         attachments::delete(&self.pass, &s.cache, &vault_id, &file_id).map_err(Into::into)
     }
 }
+
+// ── Generators
+
+#[derive(uniffi::Record)]
+pub struct PasswordSettings {
+    pub length: u32,
+    pub uppercase: bool,
+    pub digits: bool,
+    pub symbols: bool,
+    pub avoid_ambiguous: bool,
+}
+
+fn password_options(s: &PasswordSettings) -> pass_core::generate::PasswordOptions {
+    pass_core::generate::PasswordOptions {
+        length: s.length.clamp(8, 64) as usize,
+        uppercase: s.uppercase,
+        lowercase: true,
+        digits: s.digits,
+        symbols: s.symbols,
+        avoid_ambiguous: s.avoid_ambiguous,
+    }
+}
+
+/// A random password with at least one of each chosen kind of character.
+#[uniffi::export]
+pub fn generate_password(settings: PasswordSettings) -> String {
+    password_options(&settings).generate()
+}
+
+/// Bits of entropy for passwords made with these settings.
+#[uniffi::export]
+pub fn password_entropy(settings: PasswordSettings) -> f64 {
+    password_options(&settings).entropy()
+}
+
+/// 0 weak, 1 fair, 2 good, 3 strong.
+#[uniffi::export]
+pub fn password_strength(password: String) -> u8 {
+    pass_core::generate::Strength::of(&password) as u8
+}
+
+/// A memorable username like NeonFalcon42. `words` is 2 or 3; `separator` is "", "_", "." or "-".
+#[uniffi::export]
+pub fn generate_username(words: u8, separator: String, capitalize: bool, digits: bool) -> String {
+    let separator = if ["", "_", ".", "-"].contains(&separator.as_str()) { separator } else { String::new() };
+    pass_core::generate::UsernameOptions { words, separator, capitalize, digits }.generate()
+}
+
+/// A random PIN (3 to 16 digits) that skips easy guesses like 1234.
+#[uniffi::export]
+pub fn generate_pin(length: u32) -> String {
+    pass_core::generate::generate_pin(length as usize)
+}
+
+#[derive(uniffi::Record)]
+pub struct ServiceMatch {
+    pub name: String,
+    pub domain: String,
+    pub website: String,
+}
+
+/// Known services matching a login's name as it's typed, best first. Searched on the device.
+#[uniffi::export]
+pub fn suggest_services(query: String, limit: u32) -> Vec<ServiceMatch> {
+    pass_core::generate::search_services(&query, limit as usize)
+        .into_iter()
+        .map(|s| ServiceMatch { website: s.website(), name: s.name, domain: s.domain })
+        .collect()
+}
+
+/// The names a card's "card_type" or an item's "bank_name" can be picked from.
+#[uniffi::export]
+pub fn card_choices(key: String) -> Vec<String> {
+    match key.as_str() {
+        "card_type" => pass_core::logo::networks().iter().map(|n| n.name().to_string()).collect(),
+        "bank_name" => pass_core::logo::banks().iter().map(|b| b.name.to_string()).collect(),
+        _ => vec![],
+    }
+}

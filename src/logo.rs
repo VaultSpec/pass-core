@@ -116,6 +116,16 @@ pub enum Network {
 
 const NETWORKS: [Network; 7] = [Network::Visa, Network::Mastercard, Network::Rupay, Network::Amex, Network::Discover, Network::Diners, Network::Jcb];
 
+/// The networks a card's type can be picked from.
+pub fn networks() -> &'static [Network] {
+    &NETWORKS
+}
+
+/// The banks a card's or account's bank can be picked from.
+pub fn banks() -> &'static [Bank] {
+    BANKS
+}
+
 impl Network {
     /// What `card_type` holds for it.
     pub fn name(self) -> &'static str {
