@@ -305,6 +305,21 @@ pub fn brand_glyph(slug: String) -> Option<String> {
     pass_core::logo::brand(&slug).map(|b| b.path.to_string())
 }
 
+/// An SSH public key's type and size, for display.
+#[derive(uniffi::Record, Clone, Debug, PartialEq, Eq)]
+pub struct SshKeyInfo {
+    /// "Ed25519", "RSA 4096", "ECDSA P-256".
+    pub kind: String,
+    /// As `ssh-keygen -l` prints it: `SHA256:…`.
+    pub fingerprint: String,
+}
+
+/// What to show about an `authorized_keys` line; None if it isn't one.
+#[uniffi::export]
+pub fn ssh_key_info(public_key: String) -> Option<SshKeyInfo> {
+    Some(SshKeyInfo { kind: pass_core::sshkey::describe(&public_key)?, fingerprint: pass_core::sshkey::fingerprint(&public_key)? })
+}
+
 /// The logo for what's being typed in an editor (a login's websites and title, a card's network, bank and number).
 #[uniffi::export]
 pub fn logo_for(payload_json: String) -> ItemLogo {

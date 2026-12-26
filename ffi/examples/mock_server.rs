@@ -60,8 +60,20 @@ fn demo(base: &str, password: &str) {
         json!({"type": "bank_account", "title": "Salary Account", "bank_name": "ICICI Bank", "account_holder": "Alex Doe", "account_number": "000000000000"}),
         json!({"type": "bank_account", "title": "Savings", "bank_name": "Kotak Mahindra Bank", "account_holder": "Alex Doe", "account_number": "111111111111"}),
         json!({"type": "note", "title": "Wi-Fi at home", "notes": "Router in the hall cupboard."}),
-        json!({"type": "ssh_key", "title": "Build server key", "key_type": "ssh-ed25519"}),
+        json!({"type": "ssh_key", "title": "Build server key", "key_type": "ssh-ed25519", "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAOhB7/zzhC+HXDdGOdLwJln5NYwm6UNXx3chmQSVTG4 alex@example"}),
+        json!({"type": "environment", "title": "acme-api / development", "variables": [
+            {"key": "DATABASE_URL", "value": "postgres://dev:demo@localhost/acme", "secret": true},
+            {"key": "LOG_LEVEL", "value": "debug", "secret": false},
+            {"key": "STRIPE_KEY", "value": "sk_test_demo_000000", "secret": true}]}),
         json!({"type": "identity", "title": "Alex Doe", "full_name": "Alex Doe"}),
+        json!({"type": "login", "title": "Acme Console", "username": "alex@acme.example", "password": "demo-pass-7",
+            "totp": "JBSWY3DPEHPK3PXP", "urls": ["https://console.acme.example", "https://admin.acme.example"],
+            "notes": "Staff account. Rotate the password every quarter.",
+            "passkeys": [{"credential_id": "demo-cred", "rp_id": "console.acme.example", "user_name": "alex", "user_display_name": "Alex Doe", "key": "demo"}],
+            "fields": [
+                {"id": "f1", "label": "Employee ID", "kind": "text", "value": "E-1042"},
+                {"id": "f2", "label": "Recovery code", "kind": "concealed", "value": "ABCD-EFGH-IJKL", "section": "Recovery"},
+                {"id": "f3", "label": "Security question", "kind": "text", "value": "First school", "section": "Recovery"}]}),
     ];
     for item in items {
         app.save_item(vault.clone(), None, item.to_string()).expect("demo item");
