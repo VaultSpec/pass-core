@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Builds the pass-ffi library and generates its C# bindings into bindings/cs (Windows app). Needs the C# generator in
+# the build image's cargo folder once:
+#   scripts/cargo.sh install uniffi-bindgen-cs --git https://github.com/NordSecurity/uniffi-bindgen-cs --tag v0.10.0+v0.29.4 --locked
+set -euo pipefail
+cd "$(dirname "$0")/.."
+scripts/cargo.sh build --release -p pass-ffi
+token="${GH_TOKEN:-$(gh auth token 2>/dev/null || ~/.local/bin/gh auth token)}"
+docker run --rm -u "$(id -u):$(id -g)" \
+  -e CARGO_HOME=/src/.cargo-home -e CARGO_NET_GIT_FETCH_WITH_CLI=true -e HOME=/tmp \
+  -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0="url.https://x-access-token:${token}@github.com/.insteadOf" \
+  -e GIT_CONFIG_VALUE_0="https://github.com/" \
+  -v "$PWD":/src -w /src vaultspec-pass-linux-build \
+  .cargo-home/bin/uniffi-bindgen-cs --library target/release/libvaultspec_pass_ffi.so \
+  --config ffi/uniffi.toml --out-dir bindings/cs
+echo "bindings/cs:" && ls -la bindings/cs

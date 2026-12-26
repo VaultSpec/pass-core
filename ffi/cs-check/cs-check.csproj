@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Calls the pass-ffi library through the generated C# bindings. Run: dotnet run (after scripts/bindings.sh). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net6.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>CS8618;CS8625;CS8603;CS0105</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="obj/bindings-net6.cs" />
+    <None Include="../../target/release/libvaultspec_pass_ffi.so" CopyToOutputDirectory="PreserveNewest" Link="libvaultspec_pass_ffi.so" />
+  </ItemGroup>
+</Project>

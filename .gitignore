@@ -1,2 +1,4 @@
 /target
 /.cargo-home
+/ffi/cs-check/bin
+/ffi/cs-check/obj

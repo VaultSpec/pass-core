@@ -1,0 +1,47 @@
+using VaultSpec.Pass.Core;
+
+int failures = 0;
+void Check(string what, bool ok) { Console.WriteLine($"  {(ok ? "✓" : "✗")} {what}"); if (!ok) failures++; }
+void Throws<T>(string what, Action run) where T : Exception {
+    try { run(); Check($"{what} (no error)", false); }
+    catch (T) { Check(what, true); }
+    catch (Exception e) { Check($"{what} (got {e.GetType().Name}: {e.Message})", false); }
+}
+
+Console.WriteLine("pass-ffi from C#");
+
+var types = PassCore.ItemTypes();
+Check("21 item types", types.Length == 21);
+var login = types.First(t => t.wire == "login");
+Check("login has username, concealed password and a one-time code", login.fields.Select(f => f.key).SequenceEqual(new[] { "username", "password", "totp" }) && login.fields[1].secret && login.fields[2].kind == "totp");
+
+var code = PassCore.TotpCode("JBSWY3DPEHPK3PXP");
+Check("one-time code from a setup key", code is { code.Length: 6, period: 30 } && code.secondsLeft is >= 1 and <= 30);
+Check("not a setup key gives null", PassCore.TotpCode("not base32 !") == null);
+Check("explains Google Authenticator exports", PassCore.TotpProblem("otpauth-migration://offline?data=x")?.Contains("Google Authenticator") == true);
+
+var dir = Path.Combine(Path.GetTempPath(), "pass-ffi-" + Guid.NewGuid().ToString("N"));
+var keyring = new MemoryKeyring();
+var config = new AppConfig("http://127.0.0.1:9", "http://127.0.0.1:9", "Windows", dir);
+using (var app = new PassApp(config, keyring)) {
+    Check("a new app is signed out", app.State() is AppState.SignedOut);
+    Throws<PassException.SignedOut>("unlocking while signed out", () => app.Unlock("x"));
+    Throws<PassException.Locked>("listing vaults while locked", () => app.Vaults());
+    Throws<PassException.Offline>("signing in with no connection", () => app.SignIn("alex", "password"));
+    Throws<PassException.Locked>("setting a PIN while locked", () => app.SetPin("123456", PinMode.AtStart, false));
+    keyring.Set("pass-refresh", "old");
+    app.SignOut();
+    Check("signing out clears the keyring through the callback", keyring.Get("pass-refresh") == null && keyring.Deletes > 0);
+}
+Check("signing out erased the local data folder", !Directory.Exists(dir));
+
+Console.WriteLine(failures == 0 ? "All passed." : $"{failures} failed.");
+return failures == 0 ? 0 : 1;
+
+class MemoryKeyring : Keyring {
+    readonly Dictionary<string, string> entries = new();
+    public int Deletes;
+    public string? Get(string name) { lock (entries) return entries.TryGetValue(name, out var v) ? v : null; }
+    public void Set(string name, string value) { lock (entries) entries[name] = value; }
+    public void Delete(string name) { lock (entries) { entries.Remove(name); Deletes++; } }
+}

@@ -6,6 +6,9 @@ description = "VaultSpec Pass core: the client protocol, Pass API and VaultSpec 
 license = "GPL-3.0-only"
 publish = false
 
+[workspace]
+members = ["ffi"]
+
 [dependencies]
 vaultspec-account = { git = "https://github.com/VaultSpec/vaultspec-account", rev = "121fc9f41c81903456969db74062a851a1445622" }
 rand08 = { package = "rand", version = "0.8" }

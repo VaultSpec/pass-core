@@ -1,0 +1,13 @@
+[bindings.csharp]
+namespace = "VaultSpec.Pass.Core"
+cdylib_name = "vaultspec_pass_ffi"
+global_methods_class_name = "PassCore"
+access_modifier = "public"
+
+[bindings.kotlin]
+package_name = "me.vaultspec.pass.core"
+cdylib_name = "vaultspec_pass_ffi"
+
+[bindings.swift]
+module_name = "VaultSpecPassCore"
+ffi_module_name = "VaultSpecPassCoreFFI"

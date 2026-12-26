@@ -1,0 +1,756 @@
+//! VaultSpec Pass for the desktop and phone apps, through UniFFI (C# for Windows first; Swift and Kotlin later). The
+//! Linux app is Rust and can use pass-core directly, or this same surface.
+//!
+//! One [`PassApp`] per app. Every call blocks (call it off the UI thread) and does its own HTTP. Item contents cross as
+//! JSON text (`{"type": "login", "title": …}`, protocol §6) so newer fields survive older apps; lists cross as small
+//! records. The app supplies its system keyring ([`Keyring`]: Secret Service on Linux, Credential Manager on Windows)
+//! for the Pass session and the PIN and fingerprint seals. Everything else lives in `data_dir`, sealed.
+
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use pass_core::api::{CloudSignIn, PassAccount, PassClient, Role, UnlockMode};
+use pass_core::cloud::{CloudClient, LegacyStart, SignInResult, TwoFactorPending};
+use pass_core::payload::{ItemType, Payload, Totp};
+use pass_core::quick::{self, FingerprintSeal, PinAttempt, PinSeal};
+use pass_core::store::{Cache, Opened, Store};
+use pass_core::unlock::{self, Unlocked};
+use pass_core::{attachments, edit};
+use serde_json::Value;
+use zeroize::Zeroizing;
+
+uniffi::setup_scaffolding!();
+
+// ─── Errors ──────────────────────────────────────────────────────────────────
+
+#[derive(Debug, thiserror::Error, uniffi::Error)]
+pub enum PassError {
+    /// The server refused it; `text` is ready to show. `code` is the API's error code (`version_conflict`, …).
+    #[error("{text}")]
+    Server { status: u16, code: String, text: String },
+    /// No connection to VaultSpec.
+    #[error("Can't reach VaultSpec. Check your connection.")]
+    Offline,
+    /// The session ended: sign in again.
+    #[error("Sign in again.")]
+    SignedOut,
+    #[error("That password isn't right.")]
+    WrongPassword,
+    /// The vault is locked, or nobody is signed in, for a call that needs it.
+    #[error("Unlock first.")]
+    Locked,
+    #[error("Not found: {what}")]
+    NotFound { what: String },
+    /// Your role in that vault doesn't allow it.
+    #[error("You can't change this vault.")]
+    Forbidden,
+    /// Something didn't open or check out; `reason` says what.
+    #[error("{reason}")]
+    Failed { reason: String },
+}
+
+impl From<pass_core::Error> for PassError {
+    fn from(e: pass_core::Error) -> Self {
+        use pass_core::Error as E;
+        match e {
+            E::Api(a) if a.status == 401 && a.code == "unauthorized" => PassError::SignedOut,
+            E::Api(a) => PassError::Server { status: a.status, code: a.code, text: a.message },
+            E::Offline => PassError::Offline,
+            E::Decrypt(_) => PassError::WrongPassword,
+            E::NotFound(what) => PassError::NotFound { what: what.into() },
+            E::Forbidden => PassError::Forbidden,
+            other => PassError::Failed { reason: other.to_string() },
+        }
+    }
+}
+
+type R<T> = Result<T, PassError>;
+
+// ─── What the app provides ───────────────────────────────────────────────────
+
+/// The system keyring. Values are small text; a missing entry is `None`, never an error.
+#[uniffi::export(with_foreign)]
+pub trait Keyring: Send + Sync {
+    fn get(&self, name: String) -> Option<String>;
+    fn set(&self, name: String, value: String) -> Result<(), PassError>;
+    fn delete(&self, name: String) -> Result<(), PassError>;
+}
+
+struct KeyringBridge(Arc<dyn Keyring>);
+
+impl quick::SecretStore for KeyringBridge {
+    fn get(&self, name: &str) -> Result<Option<String>, pass_core::Error> {
+        Ok(self.0.get(name.into()))
+    }
+    fn set(&self, name: &str, value: &str) -> Result<(), pass_core::Error> {
+        self.0.set(name.into(), value.into()).map_err(|e| pass_core::Error::Storage(e.to_string()))
+    }
+    fn delete(&self, name: &str) -> Result<(), pass_core::Error> {
+        self.0.delete(name.into()).map_err(|e| pass_core::Error::Storage(e.to_string()))
+    }
+}
+
+const REFRESH_SECRET: &str = "pass-refresh";
+
+#[derive(uniffi::Record, Clone, Debug)]
+pub struct AppConfig {
+    /// `https://api.vaultspec.in`
+    pub cloud_api: String,
+    /// `https://pass-api.vaultspec.in`
+    pub pass_api: String,
+    /// Labels this device in the account's list ("Linux", "Windows").
+    pub device_name: String,
+    /// Where the sealed cache and settings live. Empty: the platform's default.
+    pub data_dir: String,
+}
+
+// ─── What the app shows ──────────────────────────────────────────────────────
+
+#[derive(uniffi::Enum, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VaultRole {
+    Viewer,
+    Editor,
+    Admin,
+    Owner,
+}
+
+impl From<Role> for VaultRole {
+    fn from(r: Role) -> Self {
+        match r {
+            Role::Viewer => VaultRole::Viewer,
+            Role::Editor => VaultRole::Editor,
+            Role::Admin => VaultRole::Admin,
+            Role::Owner => VaultRole::Owner,
+        }
+    }
+}
+
+#[derive(uniffi::Enum, Clone, Debug, PartialEq, Eq)]
+pub enum AppState {
+    SignedOut,
+    /// Signed in on this device; `pin` and `fingerprint` say which quick unlocks are ready right now.
+    Locked { email: String, second_password: bool, pin: bool, fingerprint: bool },
+    Unlocked { email: String },
+}
+
+#[derive(uniffi::Enum, Clone, Debug, PartialEq, Eq)]
+pub enum SignInStep {
+    /// Signed in and unlocked.
+    Done,
+    /// Wrong name or password (deliberately not saying which).
+    WrongPassword,
+    /// The authenticator app's code (or a recovery code): call [`PassApp::sign_in_code`].
+    TwoFactor { methods: Vec<String> },
+    /// A version 1 account: the code from the email, or the authenticator app's, then [`PassApp::sign_in_code`].
+    EmailCode,
+    AuthenticatorCode,
+    /// Signed in; the vault opens with the second password: [`PassApp::unlock`].
+    SecondPassword,
+    /// This account hasn't set up Pass yet: set it up on the web for now.
+    SetupRequired,
+}
+
+#[derive(uniffi::Enum, Clone, Debug, PartialEq, Eq)]
+pub enum PinResult {
+    Unlocked,
+    Wrong { tries_left: u32 },
+    /// Too many tries: the PIN no longer works until the next password unlock.
+    Locked,
+}
+
+#[derive(uniffi::Enum, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PinMode {
+    /// Only while Pass is open.
+    WhileOpen,
+    /// Also when Pass starts (kept in the keyring).
+    AtStart,
+}
+
+#[derive(uniffi::Record, Clone, Debug, PartialEq, Eq)]
+pub struct PinSettings {
+    pub mode: PinMode,
+    pub fingerprint: bool,
+}
+
+#[derive(uniffi::Record, Clone, Debug)]
+pub struct Vault {
+    pub id: String,
+    pub name: String,
+    pub icon: String,
+    pub role: VaultRole,
+    pub can_edit: bool,
+    pub can_rename: bool,
+    pub is_owner: bool,
+    pub org_id: Option<String>,
+    pub items: u32,
+}
+
+#[derive(uniffi::Record, Clone, Debug)]
+pub struct ItemSummary {
+    pub id: String,
+    pub vault_id: String,
+    /// The wire name (`login`, `card`, …), or whatever a newer app wrote.
+    pub item_type: String,
+    pub title: String,
+    pub subtitle: String,
+    pub favorite: bool,
+    pub has_totp: bool,
+    pub files: u32,
+    pub updated_at: String,
+}
+
+#[derive(uniffi::Record, Clone, Debug)]
+pub struct SyncSummary {
+    pub vaults: u32,
+    pub items: u32,
+    /// Vaults and items that didn't open; the rest still show.
+    pub problems: u32,
+}
+
+#[derive(uniffi::Record, Clone, Debug, PartialEq, Eq)]
+pub struct TotpCode {
+    pub code: String,
+    pub seconds_left: u32,
+    pub period: u32,
+}
+
+#[derive(uniffi::Record, Clone, Debug)]
+pub struct FieldInfo {
+    pub key: String,
+    pub label: String,
+    /// `text`, `concealed`, `totp`, `url`, `email`, `phone`, `date`, `month_year`, `multiline`, `number`,
+    /// `concealed_multiline`.
+    pub kind: String,
+    pub secret: bool,
+}
+
+#[derive(uniffi::Record, Clone, Debug)]
+pub struct ItemTypeInfo {
+    pub wire: String,
+    pub label: String,
+    pub fields: Vec<FieldInfo>,
+}
+
+#[derive(uniffi::Record, Clone, Debug)]
+pub struct FileInfo {
+    pub id: String,
+    pub name: String,
+    pub mime: String,
+    pub size: u64,
+}
+
+// ─── Free functions ──────────────────────────────────────────────────────────
+
+/// Every item type with its fields, in the order the apps show them.
+#[uniffi::export]
+pub fn item_types() -> Vec<ItemTypeInfo> {
+    ItemType::ALL
+        .iter()
+        .map(|t| ItemTypeInfo {
+            wire: t.wire().into(),
+            label: t.label().into(),
+            fields: t
+                .fields()
+                .iter()
+                .map(|f| FieldInfo {
+                    key: f.key.into(),
+                    label: f.label.into(),
+                    kind: serde_json::to_value(f.kind).ok().and_then(|v| v.as_str().map(String::from)).unwrap_or_default(),
+                    secret: f.kind.is_secret(),
+                })
+                .collect(),
+        })
+        .collect()
+}
+
+fn now() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}
+
+/// The current code for a setup key or `otpauth://` link; None if it isn't one.
+#[uniffi::export]
+pub fn totp_code(secret: String) -> Option<TotpCode> {
+    let t = Totp::parse(&secret)?;
+    let at = now();
+    Some(TotpCode { code: t.code(at), seconds_left: t.seconds_left(at) as u32, period: t.period as u32 })
+}
+
+/// Why a code can't be read (an export from another app, HOTP, …), or None.
+#[uniffi::export]
+pub fn totp_problem(secret: String) -> Option<String> {
+    pass_core::payload::totp_problem(&secret).map(String::from)
+}
+
+// ─── The app ─────────────────────────────────────────────────────────────────
+
+struct Pending {
+    name: String,
+    password: Zeroizing<String>,
+    two_factor: Option<TwoFactorPending>,
+}
+
+#[derive(Default)]
+struct State {
+    account: Option<PassAccount>,
+    pending: Option<Pending>,
+    unlocked: Option<Unlocked>,
+    cache: Cache,
+    opened: Opened,
+    pin: Option<PinSeal>,
+    fingerprint: Option<FingerprintSeal>,
+}
+
+#[derive(uniffi::Object)]
+pub struct PassApp {
+    cloud: CloudClient,
+    pass: PassClient,
+    store: Store,
+    keyring: Arc<dyn Keyring>,
+    state: Mutex<State>,
+}
+
+fn locked<'a>(s: &'a State) -> R<(&'a Unlocked, &'a PassAccount)> {
+    match (&s.unlocked, &s.account) {
+        (Some(u), Some(a)) => Ok((u, a)),
+        _ => Err(PassError::Locked),
+    }
+}
+
+impl PassApp {
+    fn guard(&self) -> MutexGuard<'_, State> {
+        self.state.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Opens the vault on this device with the account key: loads the sealed cache, and sets up the PIN again if one
+    /// was set (the PIN itself is kept sealed under the account key).
+    fn open_with(&self, s: &mut State, unlocked: Unlocked, from_password: bool) -> R<()> {
+        let cache = self.store.load_cache(&unlocked).unwrap_or_default();
+        s.opened = cache.open(&unlocked);
+        s.cache = cache;
+        if from_password {
+            if let Some(saved) = self.store.load_pin_saved()? {
+                let setup = quick::reseal_after_password(&saved, &unlocked.account_key, &unlocked.user_id)?;
+                quick::store_in_keyring(&KeyringBridge(self.keyring.clone()), &setup, &unlocked.user_id)?;
+                s.pin = Some(setup.seal);
+                s.fingerprint = setup.fingerprint;
+            }
+        }
+        s.unlocked = Some(unlocked);
+        Ok(())
+    }
+
+    fn after_change(&self, s: &mut State) -> R<()> {
+        let u = s.unlocked.as_ref().ok_or(PassError::Locked)?;
+        self.store.save_cache(u, &s.cache)?;
+        let opened = s.cache.open(u);
+        s.opened = opened;
+        Ok(())
+    }
+
+    /// Pass sign-in with a Cloud session, then unlock with `password` when it's what unlocks the vault.
+    fn finish_sign_in(&self, s: &mut State, cloud_token: &str, password: &str) -> R<SignInStep> {
+        let session = match self.pass.sign_in(cloud_token)? {
+            CloudSignIn::SignedIn { session, .. } => session,
+            CloudSignIn::SetupRequired { .. } => return Ok(SignInStep::SetupRequired),
+        };
+        let account = session.account.clone();
+        self.store.save_account(&account)?;
+        s.account = Some(account.clone());
+        s.pending = None;
+        if account.unlock_mode == UnlockMode::SecondPassword {
+            return Ok(SignInStep::SecondPassword);
+        }
+        let unlocked = unlock::with_password(&account, password)?;
+        self.open_with(s, unlocked, true)?;
+        Ok(SignInStep::Done)
+    }
+
+    fn pin_mode(&self) -> R<Option<quick::PinMode>> {
+        Ok(self.store.load_pin_saved()?.map(|p| p.mode))
+    }
+}
+
+#[uniffi::export]
+impl PassApp {
+    /// Loads what this device kept: the account (if signed in) and its Pass session from the keyring. Offline is fine.
+    #[uniffi::constructor]
+    pub fn new(config: AppConfig, keyring: Arc<dyn Keyring>) -> R<Arc<Self>> {
+        let dir = if config.data_dir.trim().is_empty() {
+            pass_core::store::default_dir().ok_or(PassError::Failed { reason: "no folder for app data".into() })?
+        } else {
+            config.data_dir.into()
+        };
+        let store = Store::open(dir)?;
+        let hook = keyring.clone();
+        let pass = PassClient::new(&config.pass_api, &config.device_name).on_refresh_token(move |t| {
+            let _ = hook.set(REFRESH_SECRET.into(), t.into());
+        });
+        let account = store.load_account()?;
+        if account.is_some() {
+            if let Some(refresh) = keyring.get(REFRESH_SECRET.into()) {
+                pass.resume(&refresh);
+            }
+        }
+        let mut state = State { account, ..State::default() };
+        // "Also when Pass starts": the seals from the keyring
+        if let Some(a) = &state.account {
+            if store.load_pin_saved()?.map(|p| p.mode) == Some(quick::PinMode::Start) {
+                let (pin, fp) = quick::load_from_keyring(&KeyringBridge(keyring.clone()), &a.user_id)?;
+                state.pin = pin;
+                state.fingerprint = fp;
+            }
+        }
+        let device = config.device_name.to_lowercase();
+        Ok(Arc::new(PassApp {
+            cloud: CloudClient::new(&config.cloud_api, if device.contains("windows") { "windows" } else { "linux" }),
+            pass,
+            store,
+            keyring,
+            state: Mutex::new(state),
+        }))
+    }
+
+    pub fn state(&self) -> AppState {
+        let s = self.guard();
+        match (&s.account, &s.unlocked) {
+            (None, _) => AppState::SignedOut,
+            (Some(a), Some(_)) => AppState::Unlocked { email: a.email.clone() },
+            (Some(a), None) => AppState::Locked {
+                email: a.email.clone(),
+                second_password: a.unlock_mode == UnlockMode::SecondPassword,
+                pin: s.pin.as_ref().is_some_and(|p| p.tries < quick::PIN_TRIES),
+                fingerprint: s.fingerprint.is_some(),
+            },
+        }
+    }
+
+    // ── Signing in
+
+    /// The VaultSpec username or email and the account password.
+    pub fn sign_in(&self, name: String, password: String) -> R<SignInStep> {
+        let password = Zeroizing::new(password);
+        let mut s = self.guard();
+        match self.cloud.sign_in(name.trim(), &password)? {
+            SignInResult::SignedIn(signed) => self.finish_sign_in(&mut s, &signed.session.access_token, &password),
+            SignInResult::TwoFactorRequired(p) => {
+                let methods = p.methods.clone();
+                s.pending = Some(Pending { name, password, two_factor: Some(p) });
+                Ok(SignInStep::TwoFactor { methods })
+            }
+            SignInResult::Failed { legacy: true } => match self.cloud.legacy_start(name.trim(), &password) {
+                Ok(how) => {
+                    s.pending = Some(Pending { name, password, two_factor: None });
+                    Ok(if how == LegacyStart::CodeSent { SignInStep::EmailCode } else { SignInStep::AuthenticatorCode })
+                }
+                Err(e) if matches!(&e, pass_core::Error::Api(a) if a.status == 401) => Ok(SignInStep::WrongPassword),
+                Err(e) => Err(e.into()),
+            },
+            SignInResult::Failed { legacy: false } => Ok(SignInStep::WrongPassword),
+        }
+    }
+
+    /// The code a sign-in asked for.
+    pub fn sign_in_code(&self, code: String) -> R<SignInStep> {
+        let mut s = self.guard();
+        let p = s.pending.take().ok_or(PassError::Failed { reason: "Start signing in again.".into() })?;
+        let token = match &p.two_factor {
+            Some(t) => self.cloud.complete_two_factor(t, &code)?.session.access_token,
+            None => self.cloud.legacy_finish(p.name.trim(), &p.password, &code)?.access_token,
+        };
+        self.finish_sign_in(&mut s, &token, &p.password)
+    }
+
+    /// Signs this device out: ends the Pass session, and erases the local cache, settings and keyring entries.
+    pub fn sign_out(&self) -> R<()> {
+        let mut s = self.guard();
+        let _ = self.pass.logout();
+        if let Some(a) = &s.account {
+            let _ = quick::forget_keyring(&KeyringBridge(self.keyring.clone()), &a.user_id);
+        }
+        let _ = self.keyring.delete(REFRESH_SECRET.into());
+        self.store.erase_all()?;
+        *s = State::default();
+        Ok(())
+    }
+
+    // ── Unlocking
+
+    /// With the password that unlocks the vault (the account password, or the second password). Works offline.
+    pub fn unlock(&self, password: String) -> R<()> {
+        let password = Zeroizing::new(password);
+        let mut s = self.guard();
+        let account = s.account.clone().ok_or(PassError::SignedOut)?;
+        let unlocked = unlock::with_password(&account, &password)?;
+        self.open_with(&mut s, unlocked, true)
+    }
+
+    pub fn unlock_with_pin(&self, pin: String) -> R<PinResult> {
+        let mut s = self.guard();
+        let account = s.account.clone().ok_or(PassError::SignedOut)?;
+        let Some(mut seal) = s.pin.take() else { return Ok(PinResult::Locked) };
+        let keyring = KeyringBridge(self.keyring.clone());
+        let at_start = self.pin_mode()? == Some(quick::PinMode::Start);
+        match quick::try_pin(pin.trim(), &mut seal, &account.user_id)? {
+            PinAttempt::Opened(key) => {
+                s.pin = Some(seal);
+                let unlocked = unlock::with_account_key(&account, key)?;
+                self.open_with(&mut s, unlocked, false)?;
+                Ok(PinResult::Unlocked)
+            }
+            PinAttempt::Wrong { left } => {
+                if at_start {
+                    let json = serde_json::to_string(&seal).map_err(|e| PassError::Failed { reason: e.to_string() })?;
+                    self.keyring.set(quick::pin_secret_name(&account.user_id), json)?;
+                }
+                s.pin = Some(seal);
+                Ok(PinResult::Wrong { tries_left: left })
+            }
+            PinAttempt::Locked => {
+                s.fingerprint = None;
+                let _ = quick::forget_keyring(&keyring, &account.user_id);
+                Ok(PinResult::Locked)
+            }
+        }
+    }
+
+    /// Call only after the fingerprint reader said yes.
+    pub fn unlock_with_fingerprint(&self) -> R<()> {
+        let mut s = self.guard();
+        let account = s.account.clone().ok_or(PassError::SignedOut)?;
+        let seal = s.fingerprint.clone().ok_or(PassError::Locked)?;
+        let key = quick::open_fingerprint_seal(&seal, &account.user_id)?;
+        let unlocked = unlock::with_account_key(&account, key)?;
+        self.open_with(&mut s, unlocked, false)
+    }
+
+    /// Forgets the open vault. The PIN keeps working until Pass quits (or always, with "also when Pass starts").
+    pub fn lock(&self) {
+        let mut s = self.guard();
+        s.unlocked = None;
+        s.opened = Opened::default();
+        s.cache = Cache::default();
+    }
+
+    // ── PIN
+
+    pub fn pin_settings(&self) -> R<Option<PinSettings>> {
+        Ok(self.store.load_pin_saved()?.map(|p| PinSettings {
+            mode: if p.mode == quick::PinMode::Start { PinMode::AtStart } else { PinMode::WhileOpen },
+            fingerprint: p.fingerprint,
+        }))
+    }
+
+    /// Sets or changes the PIN (6 to 12 digits), with the vault open.
+    pub fn set_pin(&self, pin: String, mode: PinMode, fingerprint: bool) -> R<()> {
+        let pin = Zeroizing::new(pin);
+        let mut s = self.guard();
+        let (u, _) = locked(&s)?;
+        if !quick::valid_pin(pin.trim()) {
+            return Err(PassError::Failed { reason: "A PIN is 6 to 12 digits.".into() });
+        }
+        let mode = if mode == PinMode::AtStart { quick::PinMode::Start } else { quick::PinMode::Open };
+        let setup = quick::set_up_pin(pin.trim(), mode, fingerprint, &u.account_key, &u.user_id)?;
+        quick::store_in_keyring(&KeyringBridge(self.keyring.clone()), &setup, &u.user_id)?;
+        self.store.save_pin_saved(&setup.saved)?;
+        s.pin = Some(setup.seal);
+        s.fingerprint = setup.fingerprint;
+        Ok(())
+    }
+
+    pub fn remove_pin(&self) -> R<()> {
+        let mut s = self.guard();
+        if let Some(a) = &s.account {
+            quick::forget_keyring(&KeyringBridge(self.keyring.clone()), &a.user_id)?;
+        }
+        self.store.delete_pin_saved()?;
+        s.pin = None;
+        s.fingerprint = None;
+        Ok(())
+    }
+
+    // ── Syncing and reading
+
+    pub fn sync(&self) -> R<SyncSummary> {
+        let mut s = self.guard();
+        locked(&s)?;
+        let result = self.pass.sync(s.cache.revision)?;
+        s.cache.apply(result);
+        self.after_change(&mut s)?;
+        Ok(SyncSummary { vaults: s.opened.vaults.len() as u32, items: s.opened.items.len() as u32, problems: s.opened.problems.len() as u32 })
+    }
+
+    pub fn vaults(&self) -> R<Vec<Vault>> {
+        let s = self.guard();
+        locked(&s)?;
+        Ok(s.opened
+            .vaults
+            .iter()
+            .map(|v| {
+                let role = v.role;
+                Vault {
+                    id: v.id.clone(),
+                    name: v.metadata["name"].as_str().map(str::trim).filter(|n| !n.is_empty()).unwrap_or("Vault").into(),
+                    icon: v.metadata["icon"].as_str().unwrap_or("").into(),
+                    role: role.into(),
+                    can_edit: role.rank() >= Role::Editor.rank(),
+                    can_rename: role.rank() >= Role::Admin.rank(),
+                    is_owner: s.cache.vaults.get(&v.id).is_some_and(|r| r.role == Role::Owner),
+                    org_id: v.org_id.clone(),
+                    items: s.opened.items.iter().filter(|i| i.vault_id == v.id).count() as u32,
+                }
+            })
+            .collect())
+    }
+
+    /// Items in one vault (or all), matching `query` (empty: everything), favourites first, then by title.
+    pub fn items(&self, vault_id: Option<String>, query: String) -> R<Vec<ItemSummary>> {
+        let s = self.guard();
+        locked(&s)?;
+        let q = query.trim();
+        let mut out: Vec<ItemSummary> = s
+            .opened
+            .items
+            .iter()
+            .filter(|i| vault_id.as_deref().is_none_or(|v| v == i.vault_id))
+            .filter_map(|i| {
+                let p = Payload::from_value(i.payload.clone())?;
+                if !q.is_empty() && !p.matches(q) {
+                    return None;
+                }
+                Some(ItemSummary {
+                    id: i.id.clone(),
+                    vault_id: i.vault_id.clone(),
+                    item_type: p.text("type").to_string(),
+                    title: p.display_title(),
+                    subtitle: p.subtitle(),
+                    favorite: p.favorite(),
+                    has_totp: !p.text("totp").is_empty(),
+                    files: p.attachments().len() as u32,
+                    updated_at: i.updated_at.clone(),
+                })
+            })
+            .collect();
+        out.sort_by(|a, b| b.favorite.cmp(&a.favorite).then_with(|| a.title.to_lowercase().cmp(&b.title.to_lowercase())));
+        Ok(out)
+    }
+
+    /// The item's whole payload as JSON text.
+    pub fn item_json(&self, item_id: String) -> R<String> {
+        let s = self.guard();
+        locked(&s)?;
+        let item = s.opened.items.iter().find(|i| i.id == item_id).ok_or(PassError::NotFound { what: "item".into() })?;
+        Ok(item.payload.to_string())
+    }
+
+    /// The item's current one-time code, if it has one that reads.
+    pub fn item_totp(&self, item_id: String) -> R<Option<TotpCode>> {
+        let s = self.guard();
+        locked(&s)?;
+        let item = s.opened.items.iter().find(|i| i.id == item_id).ok_or(PassError::NotFound { what: "item".into() })?;
+        Ok(item.payload.get("totp").and_then(Value::as_str).and_then(|t| totp_code(t.into())))
+    }
+
+    // ── Saving
+
+    /// Saves an item (a new one when `item_id` is None) and returns its id. 409 `version_conflict`: someone else
+    /// saved first; sync, then show both.
+    pub fn save_item(&self, vault_id: String, item_id: Option<String>, payload_json: String) -> R<String> {
+        let payload: Value = serde_json::from_str(&payload_json).map_err(|e| PassError::Failed { reason: format!("not an item: {e}") })?;
+        if !payload.is_object() {
+            return Err(PassError::Failed { reason: "not an item".into() });
+        }
+        let mut s = self.guard();
+        let u = s.unlocked.take().ok_or(PassError::Locked)?;
+        let saved = edit::save_item(&self.pass, &mut s.cache, &u, &vault_id, item_id.as_deref(), &payload);
+        s.unlocked = Some(u);
+        let saved = saved?;
+        self.after_change(&mut s)?;
+        Ok(saved.id)
+    }
+
+    pub fn delete_item(&self, item_id: String) -> R<()> {
+        let mut s = self.guard();
+        locked(&s)?;
+        edit::delete_item(&self.pass, &mut s.cache, &item_id)?;
+        self.after_change(&mut s)
+    }
+
+    /// Moves an item to another vault; returns its new id there.
+    pub fn move_item(&self, item_id: String, to_vault_id: String) -> R<String> {
+        let mut s = self.guard();
+        let u = s.unlocked.take().ok_or(PassError::Locked)?;
+        let moved = edit::move_item(&self.pass, &mut s.cache, &u, &item_id, &to_vault_id);
+        s.unlocked = Some(u);
+        let moved = moved?;
+        self.after_change(&mut s)?;
+        Ok(moved.id)
+    }
+
+    pub fn create_vault(&self, name: String) -> R<String> {
+        let mut s = self.guard();
+        let u = s.unlocked.take().ok_or(PassError::Locked)?;
+        let made = edit::create_vault(&self.pass, &mut s.cache, &u, name.trim());
+        s.unlocked = Some(u);
+        let made = made?;
+        self.after_change(&mut s)?;
+        Ok(made.id)
+    }
+
+    pub fn rename_vault(&self, vault_id: String, name: String) -> R<()> {
+        let mut s = self.guard();
+        let u = s.unlocked.take().ok_or(PassError::Locked)?;
+        let mut metadata = s.opened.vaults.iter().find(|v| v.id == vault_id).map(|v| v.metadata.clone()).unwrap_or(Value::Null);
+        if !metadata.is_object() {
+            metadata = serde_json::json!({});
+        }
+        metadata["name"] = name.trim().into();
+        let done = edit::update_vault_metadata(&self.pass, &mut s.cache, &u, &vault_id, &metadata);
+        s.unlocked = Some(u);
+        done?;
+        self.after_change(&mut s)
+    }
+
+    pub fn delete_vault(&self, vault_id: String) -> R<()> {
+        let mut s = self.guard();
+        locked(&s)?;
+        edit::delete_vault(&self.pass, &mut s.cache, &vault_id)?;
+        self.after_change(&mut s)
+    }
+
+    // ── Files
+
+    /// Encrypts and uploads the file at `path` for an item (which needn't be saved yet). Add the returned entry to
+    /// the item's `attachments` and save it; if that save is cancelled, [`PassApp::delete_file`] it.
+    pub fn upload_file(&self, vault_id: String, item_id: String, path: String, name: String, mime: String) -> R<String> {
+        let bytes = Zeroizing::new(std::fs::read(&path).map_err(|e| PassError::Failed { reason: e.to_string() })?);
+        let s = self.guard();
+        locked(&s)?;
+        let file = attachments::upload(&self.pass, &s.cache, &vault_id, &item_id, &name, &mime, &bytes)?;
+        serde_json::to_string(&file).map_err(|e| PassError::Failed { reason: e.to_string() })
+    }
+
+    pub fn files(&self, item_id: String) -> R<Vec<FileInfo>> {
+        let s = self.guard();
+        locked(&s)?;
+        let item = s.opened.items.iter().find(|i| i.id == item_id).ok_or(PassError::NotFound { what: "item".into() })?;
+        let p = Payload::from_value(item.payload.clone()).ok_or(PassError::NotFound { what: "item".into() })?;
+        Ok(p.attachments().into_iter().map(|a| FileInfo { id: a.id, name: a.name, mime: a.mime, size: a.size }).collect())
+    }
+
+    /// Downloads, checks and decrypts one of the item's files to `path`.
+    pub fn save_file(&self, item_id: String, file_id: String, path: String) -> R<()> {
+        let s = self.guard();
+        locked(&s)?;
+        let item = s.opened.items.iter().find(|i| i.id == item_id).ok_or(PassError::NotFound { what: "item".into() })?;
+        let p = Payload::from_value(item.payload.clone()).ok_or(PassError::NotFound { what: "item".into() })?;
+        let file = p.attachments().into_iter().find(|a| a.id == file_id).ok_or(PassError::NotFound { what: "file".into() })?;
+        let bytes = attachments::download(&self.pass, &item.vault_id, &file)?;
+        std::fs::write(&path, &*bytes).map_err(|e| PassError::Failed { reason: e.to_string() })
+    }
+
+    pub fn delete_file(&self, vault_id: String, file_id: String) -> R<()> {
+        let s = self.guard();
+        locked(&s)?;
+        attachments::delete(&self.pass, &s.cache, &vault_id, &file_id).map_err(Into::into)
+    }
+}
