@@ -196,14 +196,20 @@ fn cache_aad(user_id: &str) -> String {
 impl Store {
     /// Opens (and makes, if needed) the folder.
     pub fn open(dir: impl Into<PathBuf>) -> Result<Store, Error> {
-        let dir = dir.into();
-        fs::create_dir_all(&dir).map_err(io)?;
+        let store = Store { dir: dir.into() };
+        store.make_dir()?;
+        Ok(store)
+    }
+
+    /// The folder, private to this user. Made again after signing out erased it, for the next sign-in.
+    fn make_dir(&self) -> Result<(), Error> {
+        fs::create_dir_all(&self.dir).map_err(io)?;
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            fs::set_permissions(&dir, fs::Permissions::from_mode(0o700)).map_err(io)?;
+            fs::set_permissions(&self.dir, fs::Permissions::from_mode(0o700)).map_err(io)?;
         }
-        Ok(Store { dir })
+        Ok(())
     }
 
     pub fn dir(&self) -> &Path {
@@ -212,6 +218,9 @@ impl Store {
 
     /// Writes beside the target, flushes to disk, then renames over it, so a crash leaves the old file or the new.
     fn write(&self, name: &str, bytes: &[u8]) -> Result<(), Error> {
+        if !self.dir.is_dir() {
+            self.make_dir()?;
+        }
         let path = self.dir.join(name);
         let tmp = self.dir.join(format!(".{name}.tmp"));
         {
