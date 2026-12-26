@@ -27,6 +27,7 @@ use crate::vsp::{self, Envelope};
 
 const ACCOUNT_FILE: &str = "account.json";
 const CACHE_FILE: &str = "cache.vsp";
+const PIN_FILE: &str = "pin.json";
 /// Bumped when the cache's shape changes; an older or newer cache is dropped and synced again from 0.
 const CACHE_FORMAT: u32 = 1;
 
@@ -242,6 +243,23 @@ impl Store {
 
     pub fn save_account(&self, account: &PassAccount) -> Result<(), Error> {
         self.write(ACCOUNT_FILE, &serde_json::to_vec_pretty(account).map_err(|e| Error::Json(e.to_string()))?)
+    }
+
+    /// The PIN settings ([`crate::quick::PinSaved`]): the choice, and the PIN sealed under the account key.
+    pub fn load_pin_saved(&self) -> Result<Option<crate::quick::PinSaved>, Error> {
+        Ok(self.read(PIN_FILE)?.and_then(|b| serde_json::from_slice::<crate::quick::PinSaved>(&b).ok()).filter(|p| p.v == 1))
+    }
+
+    pub fn save_pin_saved(&self, saved: &crate::quick::PinSaved) -> Result<(), Error> {
+        self.write(PIN_FILE, &serde_json::to_vec_pretty(saved).map_err(|e| Error::Json(e.to_string()))?)
+    }
+
+    /// Turning PIN unlock off.
+    pub fn delete_pin_saved(&self) -> Result<(), Error> {
+        match fs::remove_file(self.dir.join(PIN_FILE)) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(io(e)),
+            _ => Ok(()),
+        }
     }
 
     /// The cache for this account. Missing, from another format, or from another account: empty, so the next sync

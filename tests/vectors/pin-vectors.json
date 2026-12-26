@@ -1,0 +1,36 @@
+{
+  "source": "pass-FE web/src/lib/pin.ts",
+  "account_key": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA",
+  "user_id": "9c8b7a6d-0000-4000-8000-000000000003",
+  "pin": "482915",
+  "pin_seal": {
+    "v": 1,
+    "salt": "kR2u3EovLqmHAQ8i9f8YIA",
+    "kdf": {
+      "alg": "argon2id",
+      "m": 1024,
+      "t": 2,
+      "p": 1
+    },
+    "sealed": {
+      "v": 1,
+      "n": "c-d3iAKZY1uYk0Ee",
+      "c": "fngsf7TmyMk5RNMJHbqNXy3jcPfgmeDD1iqTc2GvoDpXK5mPDaCxCwJIXuq117CP"
+    },
+    "tries": 0
+  },
+  "pin_box": {
+    "v": 1,
+    "n": "S1139KRvzmZ_eCGq",
+    "c": "4raZ0ZE6ASGQVCYoA2HoeYcQmoS84A"
+  },
+  "fingerprint_seal": {
+    "v": 1,
+    "k": "ZNzMRYM-R8_j4cQkKA-qd5-TNukxVnbKneliWVsOZlw",
+    "sealed": {
+      "v": 1,
+      "n": "ycrr63AEXRaDQRnK",
+      "c": "XZaLP2glH42hjWZvvcIUtqlszkH4MHyOm69k7VPk8TbEgSTGRbPG37aiVTvIzb5K"
+    }
+  }
+}

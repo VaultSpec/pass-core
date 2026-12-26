@@ -14,6 +14,7 @@ pub mod error;
 mod http;
 pub mod items;
 pub mod payload;
+pub mod quick;
 pub mod store;
 pub mod unlock;
 pub mod vsp;
