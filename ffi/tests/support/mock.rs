@@ -16,6 +16,8 @@ use vaultspec_account as account;
 pub const PASSWORD: &str = "Correct-Horse-Battery-Stäple-🔐";
 pub const SECOND: &str = "a long second password";
 pub const ACCOUNT_ID: &str = "0f3c2a1b-0000-4000-8000-0000000000aa";
+/// Passwords the mock breach API has "seen", and how often.
+pub const BREACHED: [(&str, u64); 2] = [("demo-pass-1", 3_861_493), ("password123", 2_254_650)];
 
 pub fn vectors() -> Value {
     serde_json::from_str(include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/vectors/test-vectors.json"))).unwrap()
@@ -49,6 +51,8 @@ pub struct Mock {
     pub recovery_codes_left: u32,
     pub deleted: bool,
     pub ended_sessions: Vec<String>,
+    /// Hash prefixes the breach check asked about.
+    pub ranges: Vec<String>,
 }
 
 fn reply(req: tiny_http::Request, status: u16, body: Value) {
@@ -75,6 +79,20 @@ fn handle(mock: &Mutex<Mock>, mut req: tiny_http::Request) {
     let (path, query) = (path.to_string(), query.to_string());
     let parts: Vec<&str> = path.trim_matches('/').split('/').collect();
     let mut m = mock.lock().unwrap();
+    // Have I Been Pwned's range API: these passwords are "breached", with padding lines as the real one sends
+    if let ("GET", ["range", prefix]) = (req.method().as_str(), parts.as_slice()) {
+        m.ranges.push(prefix.to_string());
+        let mut body = String::from("0018A45C4D1DEF81644B54AB7F969B88D65:0\r\n");
+        for (pw, n) in BREACHED {
+            let hash = pass_core::health::sha1_hex(pw);
+            if hash.starts_with(prefix) {
+                body.push_str(&format!("{}:{n}\r\n", &hash[5..]));
+            }
+        }
+        drop(m);
+        let _ = req.respond(tiny_http::Response::from_string(body));
+        return;
+    }
     // Cloud
     match (req.method().as_str(), path.as_str()) {
         ("POST", "/v2/login/start") => {
@@ -402,6 +420,7 @@ pub fn start_with(addr: &str, password: &str, second_password: bool, two_factor:
         recovery_codes_left: if two_factor { 10 } else { 0 },
         deleted: false,
         ended_sessions: Vec::new(),
+        ranges: Vec::new(),
     };
     let http = tiny_http::Server::http(addr).unwrap();
     let base = format!("http://{}", http.server_addr().to_ip().unwrap());

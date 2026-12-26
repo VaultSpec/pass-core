@@ -1,6 +1,6 @@
 //! Mock VaultSpec servers for trying the apps without a real account: the shared test account, signed in as "alex"
 //! with the test vectors' password. Run, then start an app with VAULTSPEC_CLOUD_API and VAULTSPEC_PASS_API set to
-//! the address printed. Options: --addr 0.0.0.0:8790, --password <a test password> (instead of the vectors' one),
+//! the address printed (and VAULTSPEC_BREACH_API, for the breach check). Options: --addr 0.0.0.0:8790, --password <a test password> (instead of the vectors' one),
 //! --two-factor (code 123456), --second-password ("a long second password"), --demo (adds sample items of many kinds,
 //! for checking how the apps draw them; card numbers are the networks' published test numbers).
 
@@ -41,7 +41,7 @@ impl vaultspec_pass_ffi::Keyring for Keys {
 fn demo(base: &str, password: &str) {
     use serde_json::json;
     let dir = std::env::temp_dir().join(format!("pass-mock-demo-{}", std::process::id()));
-    let config = vaultspec_pass_ffi::AppConfig { cloud_api: base.into(), pass_api: base.into(), device_name: "Linux".into(), data_dir: dir.to_string_lossy().into() };
+    let config = vaultspec_pass_ffi::AppConfig { cloud_api: base.into(), pass_api: base.into(), device_name: "Linux".into(), data_dir: dir.to_string_lossy().into(), breach_api: base.into() };
     let app = vaultspec_pass_ffi::PassApp::new(config, std::sync::Arc::new(Keys(Default::default()))).expect("demo client");
     app.sign_in("alex".into(), password.into()).expect("demo sign-in");
     app.sync().expect("demo sync");
@@ -51,8 +51,8 @@ fn demo(base: &str, password: &str) {
         json!({"type": "login", "title": "Proton Mail", "username": "alex@proton.me", "password": "demo-pass-2", "urls": ["https://account.proton.me"]}),
         json!({"type": "login", "title": "VaultSpec", "username": "alex", "password": "demo-pass-3", "urls": ["https://vaultspec.in"]}),
         json!({"type": "login", "title": "Kernel.org", "username": "alex", "password": "demo-pass-4", "urls": ["https://www.kernel.org"]}),
-        json!({"type": "login", "title": "Zephyr Intranet", "username": "alex", "password": "demo-pass-5", "urls": ["https://intranet.zephyr.local"]}),
-        json!({"type": "login", "title": "Mumbai Library", "username": "alex", "password": "demo-pass-6"}),
+        json!({"type": "login", "title": "Zephyr Intranet", "username": "alex", "password": "zephyr1", "urls": ["https://intranet.zephyr.local"]}),
+        json!({"type": "login", "title": "Mumbai Library", "username": "alex", "password": "demo-pass-4"}),
         json!({"type": "card", "title": "HDFC Millennia", "cardholder": "Alex Doe", "number": "5500 0000 0000 0004", "expiry": "08/29", "cvv": "123"}),
         json!({"type": "card", "title": "SBI SimplyCLICK", "cardholder": "Alex Doe", "number": "4111 1111 1111 1111", "expiry": "01/30", "cvv": "456"}),
         json!({"type": "card", "title": "Travel Card", "cardholder": "Alex Doe", "number": "6521 0000 0000 0000", "expiry": "03/28", "cvv": "789"}),
@@ -66,6 +66,10 @@ fn demo(base: &str, password: &str) {
             {"key": "LOG_LEVEL", "value": "debug", "secret": false},
             {"key": "STRIPE_KEY", "value": "sk_test_demo_000000", "secret": true}]}),
         json!({"type": "identity", "title": "Alex Doe", "full_name": "Alex Doe"}),
+        // For Password Health: Netflix's password is in the mock's breaches, Mumbai Library reuses Kernel.org's,
+        // Zephyr's is weak, and this token runs out soon
+        json!({"type": "api_credential", "title": "Deploy token", "username": "ci", "credential": "demo-token", "key_type": "Bearer",
+            "expires": pass_core::health::Day::from_days(pass_core::health::Day::today().days() + 9).iso()}),
         json!({"type": "login", "title": "Acme Console", "username": "alex@acme.example", "password": "demo-pass-7",
             "totp": "JBSWY3DPEHPK3PXP", "urls": ["https://console.acme.example", "https://admin.acme.example"],
             "notes": "Staff account. Rotate the password every quarter.",

@@ -22,7 +22,7 @@ Check("explains Google Authenticator exports", PassCore.TotpProblem("otpauth-mig
 
 var dir = Path.Combine(Path.GetTempPath(), "pass-ffi-" + Guid.NewGuid().ToString("N"));
 var keyring = new MemoryKeyring();
-var config = new AppConfig("http://127.0.0.1:9", "http://127.0.0.1:9", "Windows", dir);
+var config = new AppConfig("http://127.0.0.1:9", "http://127.0.0.1:9", "Windows", dir, "");
 using (var app = new PassApp(config, keyring)) {
     Check("a new app is signed out", app.State() is AppState.SignedOut);
     Throws<PassException.SignedOut>("unlocking while signed out", () => app.Unlock("x"));
@@ -32,6 +32,8 @@ using (var app = new PassApp(config, keyring)) {
     Throws<PassException.Locked>("account settings while locked", () => app.AccountInfo());
     Throws<PassException.Locked>("two-step sign-in while locked", () => app.TwoStep());
     Throws<PassException.Locked>("changing the account password while locked", () => app.ChangeAccountPassword("a", "b"));
+    Throws<PassException.Locked>("password health while locked", () => app.PasswordHealth(30));
+    Throws<PassException.Locked>("the breach check while locked", () => app.CheckBreaches(new NoProgress()));
     keyring.Set("pass-refresh", "old");
     app.SignOut();
     Check("signing out clears the keyring through the callback", keyring.Get("pass-refresh") == null && keyring.Deletes > 0);
@@ -47,4 +49,8 @@ class MemoryKeyring : Keyring {
     public string? Get(string name) { lock (entries) return entries.TryGetValue(name, out var v) ? v : null; }
     public void Set(string name, string value) { lock (entries) entries[name] = value; }
     public void Delete(string name) { lock (entries) { entries.Remove(name); Deletes++; } }
+}
+
+class NoProgress : BreachProgress {
+    public bool Progress(double done) => false;
 }

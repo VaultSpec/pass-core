@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 
 use serde_json::{json, Value};
 use support::mock::{start, vectors, PASSWORD, SECOND};
-use vaultspec_pass_ffi::{AppConfig, AppState, Keyring, PassApp, PassError, PinMode, PinResult, PinSettings, SignInStep, VaultRole};
+use vaultspec_pass_ffi::{AppConfig, AppState, BreachProgress, HealthReport, Keyring, PassApp, PassError, PinMode, PinResult, PinSettings, SignInStep, VaultRole};
 
 #[derive(Default)]
 struct MemoryKeyring(Mutex<BTreeMap<String, String>>);
@@ -33,7 +33,7 @@ impl MemoryKeyring {
 }
 
 fn app(base: &str, dir: &std::path::Path, keyring: &Arc<MemoryKeyring>) -> Arc<PassApp> {
-    let config = AppConfig { cloud_api: base.into(), pass_api: base.into(), device_name: "Linux".into(), data_dir: dir.to_string_lossy().into() };
+    let config = AppConfig { cloud_api: base.into(), pass_api: base.into(), device_name: "Linux".into(), data_dir: dir.to_string_lossy().into(), breach_api: base.into() };
     PassApp::new(config, keyring.clone()).unwrap()
 }
 
@@ -321,4 +321,78 @@ fn account_changes_need_the_kept_cloud_session() {
     // An expired one
     keyring.set("pass-cloud".into(), r#"{"refresh":"stale","v2":true}"#.into()).unwrap();
     assert_eq!(failed(app.two_step()), "Your VaultSpec sign-in has expired. Sign out and sign in again to change it.");
+}
+
+struct Steps(std::sync::Mutex<Vec<f64>>, bool);
+
+impl BreachProgress for Steps {
+    fn progress(&self, done: f64) -> bool {
+        self.0.lock().unwrap().push(done);
+        self.1
+    }
+}
+
+#[test]
+fn password_health_and_the_breach_check() {
+    let (base, mock) = start(false, false);
+    let dir = tempfile::tempdir().unwrap();
+    let keyring = Arc::new(MemoryKeyring::default());
+    let app = app(&base, dir.path(), &keyring);
+    assert!(app.password_health(30).is_err(), "signed out");
+    app.sign_in("alex".into(), PASSWORD.into()).unwrap();
+    app.sync().unwrap();
+    let vault = app.vaults().unwrap()[0].id.clone();
+    let save = |v: serde_json::Value| app.save_item(vault.clone(), None, v.to_string()).unwrap();
+    let strong = "kT9#vQ2!mZ7@xL4$w-river";
+    let netflix = save(serde_json::json!({"type": "login", "title": "Netflix", "password": "demo-pass-1"}));
+    let a = save(serde_json::json!({"type": "login", "title": "Alpha", "password": strong}));
+    let b = save(serde_json::json!({"type": "wifi", "title": "Home Wi-Fi", "password": strong}));
+    let weak = save(serde_json::json!({"type": "login", "title": "Old Forum", "password": "abc"}));
+    let soon = save(serde_json::json!({"type": "api_credential", "title": "Deploy token", "credential": "abc", "expires": "2000-01-01"}));
+    save(serde_json::json!({"type": "api_credential", "title": "Far off", "expires": "2999-01-01"}));
+
+    let r = app.password_health(30).unwrap();
+    let ids = |r: &HealthReport| r.problems.iter().map(|p| p.item.id.clone()).collect::<Vec<_>>();
+    assert_eq!(r.breached, None, "not checked yet");
+    assert!(r.checked >= 5, "the sample item counts too: {}", r.checked);
+    assert_eq!(r.reused, 2);
+    let pa = r.problems.iter().find(|p| p.item.id == a).unwrap();
+    assert_eq!((pa.reused_with.clone(), pa.why.as_str(), pa.can_edit), (vec!["Home Wi-Fi".to_string()], "Same password as Home Wi-Fi", true));
+    let pw = r.problems.iter().find(|p| p.item.id == weak).unwrap();
+    assert!(pw.weak && pw.why == "Easy to guess");
+    assert!(ids(&r).iter().position(|i| *i == a) < ids(&r).iter().position(|i| *i == weak), "reused before weak");
+    assert!(!ids(&r).contains(&soon), "keys aren't judged");
+    assert_eq!(r.expiring.len(), 1);
+    assert_eq!((r.expiring[0].item.id.as_str(), r.expiring[0].date.as_str()), (soon.as_str(), "2000-01-01"));
+    assert!(r.expiring[0].days_left < 0);
+    assert_eq!(app.expiring_count(30).unwrap(), 1);
+    assert!(r.score.is_some() && !r.word.is_empty());
+
+    // Stopping keeps nothing
+    assert_eq!(failed(app.check_breaches(Arc::new(Steps(Default::default(), false)))), "Stopped.");
+    assert_eq!(app.password_health(30).unwrap().breached, None);
+
+    let steps = Arc::new(Steps(Default::default(), true));
+    assert_eq!(app.check_breaches(steps.clone()).unwrap(), 1);
+    assert_eq!(*steps.0.lock().unwrap().last().unwrap(), 1.0);
+    for prefix in &mock.lock().unwrap().ranges {
+        assert_eq!(prefix.len(), 5, "only five characters of a hash leave");
+    }
+    let r = app.password_health(30).unwrap();
+    assert_eq!(r.breached, Some(1));
+    assert_eq!(r.problems[0].item.id, netflix, "breaches first");
+    assert_eq!(r.problems[0].breached, 3_861_493);
+    assert!(r.problems[0].why.starts_with("Found in a data breach"));
+
+    // A changed password isn't the one found
+    app.save_item(vault.clone(), Some(netflix.clone()), serde_json::json!({"type": "login", "title": "Netflix", "password": "a fresh, long passphrase 2027"}).to_string()).unwrap();
+    let r = app.password_health(30).unwrap();
+    assert_eq!(r.breached, Some(0));
+    assert!(!ids(&r).contains(&netflix));
+
+    // Locking forgets the check
+    app.lock();
+    app.unlock(PASSWORD.into()).unwrap();
+    assert_eq!(app.password_health(30).unwrap().breached, None);
+    let _ = b;
 }

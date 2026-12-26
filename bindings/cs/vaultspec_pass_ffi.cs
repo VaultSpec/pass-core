@@ -687,6 +687,10 @@ static class _UniFFILib {
         ulong @callbackData,_UniFFILib.UniffiForeignFutureStructVoid @result
     );
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void UniffiCallbackInterfaceBreachProgressMethod0(
+        ulong @uniffiHandle,double @done,ref sbyte @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
+    );
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void UniffiCallbackInterfaceKeyringMethod0(
         ulong @uniffiHandle,RustBuffer @name,ref RustBuffer @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
     );
@@ -698,6 +702,12 @@ static class _UniFFILib {
     public delegate void UniffiCallbackInterfaceKeyringMethod2(
         ulong @uniffiHandle,RustBuffer @name,IntPtr @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
     );
+    [StructLayout(LayoutKind.Sequential)]
+    public struct UniffiVTableCallbackInterfaceBreachProgress
+    {
+        public IntPtr @progress;
+        public IntPtr @uniffiFree;
+    }
     [StructLayout(LayoutKind.Sequential)]
     public struct UniffiVTableCallbackInterfaceKeyring
     {
@@ -886,13 +896,41 @@ static class _UniFFILib {
     
     
     
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
         _UniFFILib.uniffiCheckApiChecksums();
         
+        UniffiCallbackInterfaceBreachProgress.Register();
         UniffiCallbackInterfaceKeyring.Register();
         }
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr uniffi_vaultspec_pass_ffi_fn_clone_breachprogress(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_free_breachprogress(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_init_callback_vtable_breachprogress(ref _UniFFILib.UniffiVTableCallbackInterfaceBreachProgress @vtable
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_vaultspec_pass_ffi_fn_method_breachprogress_progress(IntPtr @ptr,double @done,ref UniffiRustCallStatus _uniffi_out_err
+    );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern IntPtr uniffi_vaultspec_pass_ffi_fn_clone_keyring(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
@@ -947,6 +985,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern uint uniffi_vaultspec_pass_ffi_fn_method_passapp_check_breaches(IntPtr @ptr,IntPtr @progress,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_create_vault(IntPtr @ptr,RustBuffer @name,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -971,6 +1013,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern uint uniffi_vaultspec_pass_ffi_fn_method_passapp_expiring_count(IntPtr @ptr,uint @withinDays,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_files(IntPtr @ptr,RustBuffer @itemId,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -992,6 +1038,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_move_item(IntPtr @ptr,RustBuffer @itemId,RustBuffer @toVaultId,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_password_health(IntPtr @ptr,uint @withinDays,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1427,6 +1477,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_breachprogress_progress(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_keyring_get(
     );
 
@@ -1455,6 +1509,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_check_breaches(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_create_vault(
     );
 
@@ -1479,6 +1537,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_expiring_count(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_files(
     );
 
@@ -1500,6 +1562,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_move_item(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_password_health(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1703,6 +1769,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_breachprogress_progress();
+            if (checksum != 33234) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_breachprogress_progress` checksum `33234`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_keyring_get();
             if (checksum != 58748) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_keyring_get` checksum `58748`, library returned `{checksum}`");
@@ -1745,6 +1817,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_check_breaches();
+            if (checksum != 64082) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_check_breaches` checksum `64082`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_create_vault();
             if (checksum != 44448) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_create_vault` checksum `44448`, library returned `{checksum}`");
@@ -1781,6 +1859,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_expiring_count();
+            if (checksum != 10427) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_expiring_count` checksum `10427`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_files();
             if (checksum != 5427) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_files` checksum `5427`, library returned `{checksum}`");
@@ -1814,6 +1898,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_move_item();
             if (checksum != 48215) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_move_item` checksum `48215`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_password_health();
+            if (checksum != 14289) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_password_health` checksum `14289`, library returned `{checksum}`");
             }
         }
         {
@@ -2092,6 +2182,32 @@ class FfiConverterUInt64: FfiConverter<ulong, ulong> {
 
 
 
+class FfiConverterInt64: FfiConverter<long, long> {
+    public static FfiConverterInt64 INSTANCE = new FfiConverterInt64();
+
+    public override long Lift(long value) {
+        return value;
+    }
+
+    public override long Read(BigEndianStream stream) {
+        return stream.ReadLong();
+    }
+
+    public override long Lower(long value) {
+        return value;
+    }
+
+    public override int AllocationSize(long value) {
+        return 8;
+    }
+
+    public override void Write(long value, BigEndianStream stream) {
+        stream.WriteLong(value);
+    }
+}
+
+
+
 class FfiConverterDouble: FfiConverter<double, double> {
     public static FfiConverterDouble INSTANCE = new FfiConverterDouble();
 
@@ -2207,6 +2323,233 @@ class FfiConverterByteArray: FfiConverterRustBuffer<byte[]> {
     public override void Write(byte[] value, BigEndianStream stream) {
         stream.WriteInt(value.Length);
         stream.WriteBytes(value);
+    }
+}
+
+
+
+/// <summary>
+/// Told how far the breach check has got.
+/// </summary>
+public interface BreachProgress {
+    /// <summary>
+    /// `done` is 0–1. Return false to stop.
+    /// </summary>
+    bool Progress(double @done);
+}
+/// <summary>
+/// Told how far the breach check has got.
+/// </summary>
+public class BreachProgressImpl : BreachProgress, IDisposable {
+    protected IntPtr pointer;
+    private int _wasDestroyed = 0;
+    private long _callCounter = 1;
+
+    public BreachProgressImpl(IntPtr pointer) {
+        this.pointer = pointer;
+    }
+
+    ~BreachProgressImpl() {
+        Destroy();
+    }
+
+    protected void FreeRustArcPtr() {
+        _UniffiHelpers.RustCall((ref UniffiRustCallStatus status) => {
+            _UniFFILib.uniffi_vaultspec_pass_ffi_fn_free_breachprogress(this.pointer, ref status);
+        });
+    }
+
+    protected IntPtr CloneRustArcPtr() {
+        return _UniffiHelpers.RustCall((ref UniffiRustCallStatus status) => {
+            return _UniFFILib.uniffi_vaultspec_pass_ffi_fn_clone_breachprogress(this.pointer, ref status);
+        });
+    }
+
+    public void Destroy()
+    {
+        // Only allow a single call to this method.
+        if (Interlocked.CompareExchange(ref _wasDestroyed, 1, 0) == 0)
+        {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (Interlocked.Decrement(ref _callCounter) == 0)
+            {
+                FreeRustArcPtr();
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        Destroy();
+        GC.SuppressFinalize(this); // Suppress finalization to avoid unnecessary GC overhead.
+    }
+
+    private void IncrementCallCounter() 
+    {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        long count;
+        do
+        {
+            count = Interlocked.Read(ref _callCounter);
+            if (count == 0L) throw new System.ObjectDisposedException(String.Format("'{0}' object has already been destroyed", this.GetType().Name));
+            if (count == long.MaxValue) throw new System.OverflowException(String.Format("'{0}' call counter would overflow", this.GetType().Name));
+
+        } while (Interlocked.CompareExchange(ref _callCounter, count + 1, count) != count);
+    }
+
+    private void DecrementCallCounter() 
+    {
+        // This decrement always matches the increment we performed above.
+        if (Interlocked.Decrement(ref _callCounter) == 0) {
+            FreeRustArcPtr();
+        }
+    }
+
+    internal void CallWithPointer(Action<IntPtr> action)
+    {
+        IncrementCallCounter();
+        try {
+            action(CloneRustArcPtr());
+        }
+        finally {
+            DecrementCallCounter();
+        }
+    }
+
+    internal T CallWithPointer<T>(Func<IntPtr, T> func)
+    {   
+        IncrementCallCounter();
+        try {
+            return func(CloneRustArcPtr());
+        }
+        finally {
+            DecrementCallCounter();
+        }
+    }
+
+    
+    /// <summary>
+    /// `done` is 0–1. Return false to stop.
+    /// </summary>
+    public bool Progress(double @done) {
+        return CallWithPointer(thisPtr => FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_breachprogress_progress(thisPtr, FfiConverterDouble.INSTANCE.Lower(@done), ref _status)
+)));
+    }
+    
+    
+
+    
+}
+class UniffiCallbackInterfaceBreachProgress {
+    static void Progress(ulong @uniffiHandle,double @done,ref sbyte @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err) {
+        var handle = @uniffiHandle;
+        if (FfiConverterTypeBreachProgress.INSTANCE.handleMap.TryGet(handle, out var uniffiObject)) {
+            var result =
+            uniffiObject.Progress(
+                FfiConverterDouble.INSTANCE.Lift(@done));
+            @uniffiOutReturn = FfiConverterBoolean.INSTANCE.Lower(result);
+        } else {
+            throw new InternalException($"No callback in handlemap '{handle}'");
+        }
+    }
+
+    static void UniffiFree(ulong @handle) {
+        FfiConverterTypeBreachProgress.INSTANCE.handleMap.Remove(@handle);
+    }
+    static _UniFFILib.UniffiCallbackInterfaceBreachProgressMethod0 _m0 = new _UniFFILib.UniffiCallbackInterfaceBreachProgressMethod0(Progress);
+    static _UniFFILib.UniffiCallbackInterfaceFree _callback_interface_free = new _UniFFILib.UniffiCallbackInterfaceFree(UniffiFree);
+
+    public static _UniFFILib.UniffiVTableCallbackInterfaceBreachProgress _vtable = new _UniFFILib.UniffiVTableCallbackInterfaceBreachProgress {
+        @progress = Marshal.GetFunctionPointerForDelegate(_m0),
+        @uniffiFree = Marshal.GetFunctionPointerForDelegate(_callback_interface_free)
+    };
+
+    public static void Register() {
+        _UniFFILib.uniffi_vaultspec_pass_ffi_fn_init_callback_vtable_breachprogress(ref UniffiCallbackInterfaceBreachProgress._vtable);
+    }
+}
+
+class ConcurrentHandleMap<T> where T: notnull {
+    Dictionary<ulong, T> map = new Dictionary<ulong, T>();
+
+    Object lock_ = new Object();
+    ulong currentHandle = 0;
+
+    public ulong Insert(T obj) {
+        lock (lock_) {
+            currentHandle += 1;
+            map[currentHandle] = obj;
+            return currentHandle;
+        }
+    }
+
+    public bool TryGet(ulong handle, out T result) {
+        lock (lock_) {
+            #pragma warning disable 8601 // Possible null reference assignment
+            return map.TryGetValue(handle, out result);
+            #pragma warning restore 8601
+        }
+    }
+
+    public T Get(ulong handle) {
+        if (TryGet(handle, out var result)) {
+            return result;
+        } else {
+            throw new InternalException("ConcurrentHandleMap: Invalid handle");
+        }
+    }
+
+    public bool Remove(ulong handle) {
+        return Remove(handle, out T result);
+    }
+
+    public bool Remove(ulong handle, out T result) {
+        lock (lock_) {
+            // Possible null reference assignment
+            #pragma warning disable 8601
+            if (map.TryGetValue(handle, out result)) {
+            #pragma warning restore 8601
+                map.Remove(handle);
+                return true;
+            } else {
+                return false;
+            }
+        }
+    }
+}
+static class UniffiCallbackResponseStatus {
+    public static sbyte SUCCESS = 0;
+    public static sbyte ERROR = 1;
+    public static sbyte UNEXPECTED_ERROR = 2;
+}
+
+class FfiConverterTypeBreachProgress: FfiConverter<BreachProgress, IntPtr> {
+    public ConcurrentHandleMap<BreachProgress> handleMap = new ConcurrentHandleMap<BreachProgress>();
+    
+    public static FfiConverterTypeBreachProgress INSTANCE = new FfiConverterTypeBreachProgress();
+
+
+    public override IntPtr Lower(BreachProgress value) {
+        return (IntPtr)handleMap.Insert(value);
+    }
+
+    public override BreachProgress Lift(IntPtr value) {
+        return new BreachProgressImpl(value);
+    }
+
+    public override BreachProgress Read(BigEndianStream stream) {
+        return Lift(new IntPtr(stream.ReadLong()));
+    }
+
+    public override int AllocationSize(BreachProgress value) {
+        return 8;
+    }
+
+    public override void Write(BreachProgress value, BigEndianStream stream) {
+        stream.WriteLong(Lower(value).ToInt64());
     }
 }
 
@@ -2427,59 +2770,8 @@ class UniffiCallbackInterfaceKeyring {
     }
 }
 
-class ConcurrentHandleMap<T> where T: notnull {
-    Dictionary<ulong, T> map = new Dictionary<ulong, T>();
 
-    Object lock_ = new Object();
-    ulong currentHandle = 0;
 
-    public ulong Insert(T obj) {
-        lock (lock_) {
-            currentHandle += 1;
-            map[currentHandle] = obj;
-            return currentHandle;
-        }
-    }
-
-    public bool TryGet(ulong handle, out T result) {
-        lock (lock_) {
-            #pragma warning disable 8601 // Possible null reference assignment
-            return map.TryGetValue(handle, out result);
-            #pragma warning restore 8601
-        }
-    }
-
-    public T Get(ulong handle) {
-        if (TryGet(handle, out var result)) {
-            return result;
-        } else {
-            throw new InternalException("ConcurrentHandleMap: Invalid handle");
-        }
-    }
-
-    public bool Remove(ulong handle) {
-        return Remove(handle, out T result);
-    }
-
-    public bool Remove(ulong handle, out T result) {
-        lock (lock_) {
-            // Possible null reference assignment
-            #pragma warning disable 8601
-            if (map.TryGetValue(handle, out result)) {
-            #pragma warning restore 8601
-                map.Remove(handle);
-                return true;
-            } else {
-                return false;
-            }
-        }
-    }
-}
-static class UniffiCallbackResponseStatus {
-    public static sbyte SUCCESS = 0;
-    public static sbyte ERROR = 1;
-    public static sbyte UNEXPECTED_ERROR = 2;
-}
 
 class FfiConverterTypeKeyring: FfiConverter<Keyring, IntPtr> {
     public ConcurrentHandleMap<Keyring> handleMap = new ConcurrentHandleMap<Keyring>();
@@ -2526,6 +2818,13 @@ public interface IPassApp {
     void ChangeAccountPassword(string @current, string @new);
     /// <exception cref="PassException"></exception>
     void ChangeSecondPassword(string @current, string @new);
+    /// <summary>
+    /// Asks Have I Been Pwned about every password, for this session only. Passwords never leave the device: only the
+    /// first five characters of each one's SHA-1 are sent, and the padded answer is compared here. Blocks; call it off
+    /// the UI thread. Returns how many items were found.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    uint CheckBreaches(BreachProgress @progress);
     /// <exception cref="PassException"></exception>
     string CreateVault(string @name);
     /// <exception cref="PassException"></exception>
@@ -2542,6 +2841,11 @@ public interface IPassApp {
     void DeleteVault(string @vaultId);
     /// <exception cref="PassException"></exception>
     Device[] Devices();
+    /// <summary>
+    /// How many credentials end within `within_days` (or already have), for a reminder or a menu.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    uint ExpiringCount(uint @withinDays);
     /// <exception cref="PassException"></exception>
     FileInfo[] Files(string @itemId);
     /// <summary>
@@ -2568,6 +2872,11 @@ public interface IPassApp {
     /// </summary>
     /// <exception cref="PassException"></exception>
     string MoveItem(string @itemId, string @toVaultId);
+    /// <summary>
+    /// Weak, reused and (once checked) breached passwords, and credentials that end within `within_days`.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    HealthReport PasswordHealth(uint @withinDays);
     /// <exception cref="PassException"></exception>
     PinSettings? PinSettings();
     /// <exception cref="PassException"></exception>
@@ -2820,6 +3129,20 @@ public class PassApp : IPassApp, IDisposable {
     
     
     
+    /// <summary>
+    /// Asks Have I Been Pwned about every password, for this session only. Passwords never leave the device: only the
+    /// first five characters of each one's SHA-1 are sent, and the padded answer is compared here. Blocks; call it off
+    /// the UI thread. Returns how many items were found.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public uint CheckBreaches(BreachProgress @progress) {
+        return CallWithPointer(thisPtr => FfiConverterUInt32.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_check_breaches(thisPtr, FfiConverterTypeBreachProgress.INSTANCE.Lower(@progress), ref _status)
+)));
+    }
+    
+    
     /// <exception cref="PassException"></exception>
     public string CreateVault(string @name) {
         return CallWithPointer(thisPtr => FfiConverterString.INSTANCE.Lift(
@@ -2878,6 +3201,18 @@ public class PassApp : IPassApp, IDisposable {
         return CallWithPointer(thisPtr => FfiConverterSequenceTypeDevice.INSTANCE.Lift(
     _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_devices(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// How many credentials end within `within_days` (or already have), for a reminder or a menu.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public uint ExpiringCount(uint @withinDays) {
+        return CallWithPointer(thisPtr => FfiConverterUInt32.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_expiring_count(thisPtr, FfiConverterUInt32.INSTANCE.Lower(@withinDays), ref _status)
 )));
     }
     
@@ -2947,6 +3282,18 @@ public class PassApp : IPassApp, IDisposable {
         return CallWithPointer(thisPtr => FfiConverterString.INSTANCE.Lift(
     _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_move_item(thisPtr, FfiConverterString.INSTANCE.Lower(@itemId), FfiConverterString.INSTANCE.Lower(@toVaultId), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// Weak, reused and (once checked) breached passwords, and credentials that end within `within_days`.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public HealthReport PasswordHealth(uint @withinDays) {
+        return CallWithPointer(thisPtr => FfiConverterTypeHealthReport.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_password_health(thisPtr, FfiConverterUInt32.INSTANCE.Lower(@withinDays), ref _status)
 )));
     }
     
@@ -3362,6 +3709,9 @@ class FfiConverterTypeAccountInfo: FfiConverterRustBuffer<AccountInfo> {
 /// <param name="data_dir">
 /// Where the sealed cache and settings live. Empty: the platform's default.
 /// </param>
+/// <param name="breach_api">
+/// Have I Been Pwned's range API, for the breach check. Empty: `https://api.pwnedpasswords.com`.
+/// </param>
 public record AppConfig (
     /// <summary>
     /// `https://api.vaultspec.in`
@@ -3378,7 +3728,11 @@ public record AppConfig (
     /// <summary>
     /// Where the sealed cache and settings live. Empty: the platform's default.
     /// </summary>
-    string @dataDir
+    string @dataDir, 
+    /// <summary>
+    /// Have I Been Pwned's range API, for the breach check. Empty: `https://api.pwnedpasswords.com`.
+    /// </summary>
+    string @breachApi
 ) {
 }
 
@@ -3390,7 +3744,8 @@ class FfiConverterTypeAppConfig: FfiConverterRustBuffer<AppConfig> {
             @cloudApi: FfiConverterString.INSTANCE.Read(stream),
             @passApi: FfiConverterString.INSTANCE.Read(stream),
             @deviceName: FfiConverterString.INSTANCE.Read(stream),
-            @dataDir: FfiConverterString.INSTANCE.Read(stream)
+            @dataDir: FfiConverterString.INSTANCE.Read(stream),
+            @breachApi: FfiConverterString.INSTANCE.Read(stream)
         );
     }
 
@@ -3399,7 +3754,8 @@ class FfiConverterTypeAppConfig: FfiConverterRustBuffer<AppConfig> {
             + FfiConverterString.INSTANCE.AllocationSize(value.@cloudApi)
             + FfiConverterString.INSTANCE.AllocationSize(value.@passApi)
             + FfiConverterString.INSTANCE.AllocationSize(value.@deviceName)
-            + FfiConverterString.INSTANCE.AllocationSize(value.@dataDir);
+            + FfiConverterString.INSTANCE.AllocationSize(value.@dataDir)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@breachApi);
     }
 
     public override void Write(AppConfig value, BigEndianStream stream) {
@@ -3407,6 +3763,7 @@ class FfiConverterTypeAppConfig: FfiConverterRustBuffer<AppConfig> {
             FfiConverterString.INSTANCE.Write(value.@passApi, stream);
             FfiConverterString.INSTANCE.Write(value.@deviceName, stream);
             FfiConverterString.INSTANCE.Write(value.@dataDir, stream);
+            FfiConverterString.INSTANCE.Write(value.@breachApi, stream);
     }
 }
 
@@ -3504,6 +3861,52 @@ class FfiConverterTypeDevice: FfiConverterRustBuffer<Device> {
 
 
 
+/// <param name="date">
+/// `2026-12-31`
+/// </param>
+/// <param name="days_left">
+/// Days from today; negative once it has passed.
+/// </param>
+public record ExpiringItem (
+    ItemSummary @item, 
+    /// <summary>
+    /// `2026-12-31`
+    /// </summary>
+    string @date, 
+    /// <summary>
+    /// Days from today; negative once it has passed.
+    /// </summary>
+    long @daysLeft
+) {
+}
+
+class FfiConverterTypeExpiringItem: FfiConverterRustBuffer<ExpiringItem> {
+    public static FfiConverterTypeExpiringItem INSTANCE = new FfiConverterTypeExpiringItem();
+
+    public override ExpiringItem Read(BigEndianStream stream) {
+        return new ExpiringItem(
+            @item: FfiConverterTypeItemSummary.INSTANCE.Read(stream),
+            @date: FfiConverterString.INSTANCE.Read(stream),
+            @daysLeft: FfiConverterInt64.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(ExpiringItem value) {
+        return 0
+            + FfiConverterTypeItemSummary.INSTANCE.AllocationSize(value.@item)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@date)
+            + FfiConverterInt64.INSTANCE.AllocationSize(value.@daysLeft);
+    }
+
+    public override void Write(ExpiringItem value, BigEndianStream stream) {
+            FfiConverterTypeItemSummary.INSTANCE.Write(value.@item, stream);
+            FfiConverterString.INSTANCE.Write(value.@date, stream);
+            FfiConverterInt64.INSTANCE.Write(value.@daysLeft, stream);
+    }
+}
+
+
+
 /// <param name="kind">
 /// `text`, `concealed`, `totp`, `url`, `email`, `phone`, `date`, `month_year`, `multiline`, `number`,
 /// `concealed_multiline`.
@@ -3583,6 +3986,169 @@ class FfiConverterTypeFileInfo: FfiConverterRustBuffer<FileInfo> {
             FfiConverterString.INSTANCE.Write(value.@name, stream);
             FfiConverterString.INSTANCE.Write(value.@mime, stream);
             FfiConverterUInt64.INSTANCE.Write(value.@size, stream);
+    }
+}
+
+
+
+/// <param name="breached">
+/// How often its password was seen in breaches; 0 if it wasn't, or the check hasn't run.
+/// </param>
+/// <param name="reused_with">
+/// Titles of the other items with the same password.
+/// </param>
+/// <param name="why">
+/// Why, ready to show: "Found in a data breach · Same password as Netflix and 1 more · Easy to guess".
+/// </param>
+/// <param name="can_edit">
+/// Its vault lets you change it.
+/// </param>
+public record HealthProblem (
+    ItemSummary @item, 
+    /// <summary>
+    /// How often its password was seen in breaches; 0 if it wasn't, or the check hasn't run.
+    /// </summary>
+    ulong @breached, 
+    /// <summary>
+    /// Titles of the other items with the same password.
+    /// </summary>
+    string[] @reusedWith, 
+    bool @weak, 
+    /// <summary>
+    /// Why, ready to show: "Found in a data breach · Same password as Netflix and 1 more · Easy to guess".
+    /// </summary>
+    string @why, 
+    /// <summary>
+    /// Its vault lets you change it.
+    /// </summary>
+    bool @canEdit
+) {
+}
+
+class FfiConverterTypeHealthProblem: FfiConverterRustBuffer<HealthProblem> {
+    public static FfiConverterTypeHealthProblem INSTANCE = new FfiConverterTypeHealthProblem();
+
+    public override HealthProblem Read(BigEndianStream stream) {
+        return new HealthProblem(
+            @item: FfiConverterTypeItemSummary.INSTANCE.Read(stream),
+            @breached: FfiConverterUInt64.INSTANCE.Read(stream),
+            @reusedWith: FfiConverterSequenceString.INSTANCE.Read(stream),
+            @weak: FfiConverterBoolean.INSTANCE.Read(stream),
+            @why: FfiConverterString.INSTANCE.Read(stream),
+            @canEdit: FfiConverterBoolean.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HealthProblem value) {
+        return 0
+            + FfiConverterTypeItemSummary.INSTANCE.AllocationSize(value.@item)
+            + FfiConverterUInt64.INSTANCE.AllocationSize(value.@breached)
+            + FfiConverterSequenceString.INSTANCE.AllocationSize(value.@reusedWith)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@weak)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@why)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@canEdit);
+    }
+
+    public override void Write(HealthProblem value, BigEndianStream stream) {
+            FfiConverterTypeItemSummary.INSTANCE.Write(value.@item, stream);
+            FfiConverterUInt64.INSTANCE.Write(value.@breached, stream);
+            FfiConverterSequenceString.INSTANCE.Write(value.@reusedWith, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@weak, stream);
+            FfiConverterString.INSTANCE.Write(value.@why, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@canEdit, stream);
+    }
+}
+
+
+
+/// <summary>
+/// Password Health: a score, what to change first, and what's about to expire.
+/// </summary>
+/// <param name="score">
+/// Share of passwords that need nothing, 0–100; None with no passwords to check.
+/// </param>
+/// <param name="word">
+/// "Excellent", "Good", "Needs work" or "At risk"; empty without a score.
+/// </param>
+/// <param name="checked">
+/// Items with a password.
+/// </param>
+/// <param name="breached">
+/// Passwords found in breaches; None until the breach check has run since unlocking.
+/// </param>
+/// <param name="problems">
+/// Worst first: found in a breach, then reused, then weak.
+/// </param>
+/// <param name="expiring">
+/// Soonest first, including those already past.
+/// </param>
+public record HealthReport (
+    /// <summary>
+    /// Share of passwords that need nothing, 0–100; None with no passwords to check.
+    /// </summary>
+    uint? @score, 
+    /// <summary>
+    /// "Excellent", "Good", "Needs work" or "At risk"; empty without a score.
+    /// </summary>
+    string @word, 
+    /// <summary>
+    /// Items with a password.
+    /// </summary>
+    uint @checked, 
+    uint @weak, 
+    uint @reused, 
+    /// <summary>
+    /// Passwords found in breaches; None until the breach check has run since unlocking.
+    /// </summary>
+    uint? @breached, 
+    /// <summary>
+    /// Worst first: found in a breach, then reused, then weak.
+    /// </summary>
+    HealthProblem[] @problems, 
+    /// <summary>
+    /// Soonest first, including those already past.
+    /// </summary>
+    ExpiringItem[] @expiring
+) {
+}
+
+class FfiConverterTypeHealthReport: FfiConverterRustBuffer<HealthReport> {
+    public static FfiConverterTypeHealthReport INSTANCE = new FfiConverterTypeHealthReport();
+
+    public override HealthReport Read(BigEndianStream stream) {
+        return new HealthReport(
+            @score: FfiConverterOptionalUInt32.INSTANCE.Read(stream),
+            @word: FfiConverterString.INSTANCE.Read(stream),
+            @checked: FfiConverterUInt32.INSTANCE.Read(stream),
+            @weak: FfiConverterUInt32.INSTANCE.Read(stream),
+            @reused: FfiConverterUInt32.INSTANCE.Read(stream),
+            @breached: FfiConverterOptionalUInt32.INSTANCE.Read(stream),
+            @problems: FfiConverterSequenceTypeHealthProblem.INSTANCE.Read(stream),
+            @expiring: FfiConverterSequenceTypeExpiringItem.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(HealthReport value) {
+        return 0
+            + FfiConverterOptionalUInt32.INSTANCE.AllocationSize(value.@score)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@word)
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@checked)
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@weak)
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@reused)
+            + FfiConverterOptionalUInt32.INSTANCE.AllocationSize(value.@breached)
+            + FfiConverterSequenceTypeHealthProblem.INSTANCE.AllocationSize(value.@problems)
+            + FfiConverterSequenceTypeExpiringItem.INSTANCE.AllocationSize(value.@expiring);
+    }
+
+    public override void Write(HealthReport value, BigEndianStream stream) {
+            FfiConverterOptionalUInt32.INSTANCE.Write(value.@score, stream);
+            FfiConverterString.INSTANCE.Write(value.@word, stream);
+            FfiConverterUInt32.INSTANCE.Write(value.@checked, stream);
+            FfiConverterUInt32.INSTANCE.Write(value.@weak, stream);
+            FfiConverterUInt32.INSTANCE.Write(value.@reused, stream);
+            FfiConverterOptionalUInt32.INSTANCE.Write(value.@breached, stream);
+            FfiConverterSequenceTypeHealthProblem.INSTANCE.Write(value.@problems, stream);
+            FfiConverterSequenceTypeExpiringItem.INSTANCE.Write(value.@expiring, stream);
     }
 }
 
@@ -4908,6 +5474,37 @@ class FfiConverterTypeVaultRole: FfiConverterRustBuffer<VaultRole> {
 
 
 
+class FfiConverterOptionalUInt32: FfiConverterRustBuffer<uint?> {
+    public static FfiConverterOptionalUInt32 INSTANCE = new FfiConverterOptionalUInt32();
+
+    public override uint? Read(BigEndianStream stream) {
+        if (stream.ReadByte() == 0) {
+            return null;
+        }
+        return FfiConverterUInt32.INSTANCE.Read(stream);
+    }
+
+    public override int AllocationSize(uint? value) {
+        if (value == null) {
+            return 1;
+        } else {
+            return 1 + FfiConverterUInt32.INSTANCE.AllocationSize((uint)value);
+        }
+    }
+
+    public override void Write(uint? value, BigEndianStream stream) {
+        if (value == null) {
+            stream.WriteByte(0);
+        } else {
+            stream.WriteByte(1);
+            FfiConverterUInt32.INSTANCE.Write((uint)value, stream);
+        }
+    }
+}
+
+
+
+
 class FfiConverterOptionalString: FfiConverterRustBuffer<string?> {
     public static FfiConverterOptionalString INSTANCE = new FfiConverterOptionalString();
 
@@ -5217,6 +5814,52 @@ class FfiConverterSequenceTypeDevice: FfiConverterRustBuffer<Device[]> {
 
 
 
+class FfiConverterSequenceTypeExpiringItem: FfiConverterRustBuffer<ExpiringItem[]> {
+    public static FfiConverterSequenceTypeExpiringItem INSTANCE = new FfiConverterSequenceTypeExpiringItem();
+
+    public override ExpiringItem[]  Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        if (length == 0) {
+            return [];
+        }
+
+        var result = new ExpiringItem[(length)];
+        var readFn = FfiConverterTypeExpiringItem.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result[i] = readFn(stream);
+        }
+        return result;
+    }
+
+    public override int AllocationSize(ExpiringItem[]  value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeExpiringItem.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(ExpiringItem[] value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Length);
+        var writerFn = FfiConverterTypeExpiringItem.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
 class FfiConverterSequenceTypeFieldInfo: FfiConverterRustBuffer<FieldInfo[]> {
     public static FfiConverterSequenceTypeFieldInfo INSTANCE = new FfiConverterSequenceTypeFieldInfo();
 
@@ -5302,6 +5945,52 @@ class FfiConverterSequenceTypeFileInfo: FfiConverterRustBuffer<FileInfo[]> {
 
         stream.WriteInt(value.Length);
         var writerFn = FfiConverterTypeFileInfo.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeHealthProblem: FfiConverterRustBuffer<HealthProblem[]> {
+    public static FfiConverterSequenceTypeHealthProblem INSTANCE = new FfiConverterSequenceTypeHealthProblem();
+
+    public override HealthProblem[]  Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        if (length == 0) {
+            return [];
+        }
+
+        var result = new HealthProblem[(length)];
+        var readFn = FfiConverterTypeHealthProblem.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result[i] = readFn(stream);
+        }
+        return result;
+    }
+
+    public override int AllocationSize(HealthProblem[]  value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeHealthProblem.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(HealthProblem[] value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Length);
+        var writerFn = FfiConverterTypeHealthProblem.INSTANCE.Write;
         value.ForEach(item => writerFn(item, stream));
     }
 }

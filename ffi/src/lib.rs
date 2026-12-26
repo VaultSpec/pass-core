@@ -11,6 +11,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use pass_core::api::{CloudSignIn, PassAccount, PassClient, Role, UnlockMode};
 use pass_core::cloud::{CloudClient, CloudSession, LegacyStart, SignInResult, TwoFactorPending, TwoFactorState};
+use pass_core::health::{self, Day, Health};
 use pass_core::passwords;
 use pass_core::payload::{ItemType, Payload, Totp};
 use pass_core::quick::{self, FingerprintSeal, PinAttempt, PinSeal};
@@ -107,6 +108,15 @@ pub struct AppConfig {
     pub device_name: String,
     /// Where the sealed cache and settings live. Empty: the platform's default.
     pub data_dir: String,
+    /// Have I Been Pwned's range API, for the breach check. Empty: `https://api.pwnedpasswords.com`.
+    pub breach_api: String,
+}
+
+/// Told how far the breach check has got.
+#[uniffi::export(with_foreign)]
+pub trait BreachProgress: Send + Sync {
+    /// `done` is 0–1. Return false to stop.
+    fn progress(&self, done: f64) -> bool;
 }
 
 // ─── What the app shows ──────────────────────────────────────────────────────
@@ -206,6 +216,48 @@ pub struct ItemSummary {
     pub updated_at: String,
     /// What the item shows as its picture.
     pub logo: ItemLogo,
+}
+
+/// Password Health: a score, what to change first, and what's about to expire.
+#[derive(uniffi::Record, Clone, Debug)]
+pub struct HealthReport {
+    /// Share of passwords that need nothing, 0–100; None with no passwords to check.
+    pub score: Option<u32>,
+    /// "Excellent", "Good", "Needs work" or "At risk"; empty without a score.
+    pub word: String,
+    /// Items with a password.
+    pub checked: u32,
+    pub weak: u32,
+    pub reused: u32,
+    /// Passwords found in breaches; None until the breach check has run since unlocking.
+    pub breached: Option<u32>,
+    /// Worst first: found in a breach, then reused, then weak.
+    pub problems: Vec<HealthProblem>,
+    /// Soonest first, including those already past.
+    pub expiring: Vec<ExpiringItem>,
+}
+
+#[derive(uniffi::Record, Clone, Debug)]
+pub struct HealthProblem {
+    pub item: ItemSummary,
+    /// How often its password was seen in breaches; 0 if it wasn't, or the check hasn't run.
+    pub breached: u64,
+    /// Titles of the other items with the same password.
+    pub reused_with: Vec<String>,
+    pub weak: bool,
+    /// Why, ready to show: "Found in a data breach · Same password as Netflix and 1 more · Easy to guess".
+    pub why: String,
+    /// Its vault lets you change it.
+    pub can_edit: bool,
+}
+
+#[derive(uniffi::Record, Clone, Debug)]
+pub struct ExpiringItem {
+    pub item: ItemSummary,
+    /// `2026-12-31`
+    pub date: String,
+    /// Days from today; negative once it has passed.
+    pub days_left: i64,
 }
 
 /// What Settings ▸ Account shows without asking the server.
@@ -446,6 +498,8 @@ struct State {
     fingerprint: Option<FingerprintSeal>,
     /// A Cloud access token, reused for a few minutes (refresh tokens work once).
     cloud_access: Option<(String, std::time::Instant)>,
+    /// The last breach check since unlocking: item ID → times seen, and each item's version then.
+    breach: Option<(std::collections::HashMap<String, u64>, std::collections::HashMap<String, u64>)>,
 }
 
 struct KeptCloud {
@@ -480,6 +534,22 @@ pub struct PassApp {
     store: Store,
     keyring: Arc<dyn Keyring>,
     state: Mutex<State>,
+    breach_api: String,
+}
+
+fn summary(i: &pass_core::store::OpenItem, p: &Payload) -> ItemSummary {
+    ItemSummary {
+        id: i.id.clone(),
+        vault_id: i.vault_id.clone(),
+        item_type: p.text("type").to_string(),
+        title: p.display_title(),
+        subtitle: p.subtitle(),
+        favorite: p.favorite(),
+        has_totp: !p.text("totp").is_empty(),
+        files: p.attachments().len() as u32,
+        updated_at: i.updated_at.clone(),
+        logo: item_logo(p),
+    }
 }
 
 fn locked<'a>(s: &'a State) -> R<(&'a Unlocked, &'a PassAccount)> {
@@ -622,6 +692,7 @@ impl PassApp {
             store,
             keyring,
             state: Mutex::new(state),
+            breach_api: if config.breach_api.trim().is_empty() { health::PWNED_API.into() } else { config.breach_api.trim().into() },
         }))
     }
 
@@ -754,6 +825,7 @@ impl PassApp {
         s.opened = Opened::default();
         s.cache = Cache::default();
         s.cloud_access = None;
+        s.breach = None;
     }
 
     // ── PIN
@@ -845,18 +917,7 @@ impl PassApp {
                 if !q.is_empty() && !p.matches(q) {
                     return None;
                 }
-                Some(ItemSummary {
-                    id: i.id.clone(),
-                    vault_id: i.vault_id.clone(),
-                    item_type: p.text("type").to_string(),
-                    title: p.display_title(),
-                    subtitle: p.subtitle(),
-                    favorite: p.favorite(),
-                    has_totp: !p.text("totp").is_empty(),
-                    files: p.attachments().len() as u32,
-                    updated_at: i.updated_at.clone(),
-                    logo: item_logo(&p),
-                })
+                Some(summary(i, &p))
             })
             .collect();
         out.sort_by(|a, b| a.title.to_lowercase().cmp(&b.title.to_lowercase()).then_with(|| a.id.cmp(&b.id)));
@@ -1277,5 +1338,101 @@ impl PassApp {
             passwords::delete_account(&self.pass, a, &password).map_err(|e| wrong(e.into(), what))?;
         }
         self.sign_out()
+    }
+
+    // ── Password Health
+
+    /// Weak, reused and (once checked) breached passwords, and credentials that end within `within_days`.
+    pub fn password_health(&self, within_days: u32) -> R<HealthReport> {
+        let s = self.guard();
+        locked(&s)?;
+        let opened: Vec<(&pass_core::store::OpenItem, Payload)> =
+            s.opened.items.iter().filter_map(|i| Payload::from_value(i.payload.clone()).map(|p| (i, p))).collect();
+        let h = Health::new(opened.iter().map(|(i, p)| (i.id.as_str(), p)), Day::today(), within_days);
+        // A password changed since the check isn't the one found.
+        let breached: Option<std::collections::HashMap<String, u64>> = s.breach.as_ref().map(|(found, versions)| {
+            found
+                .iter()
+                .filter(|(id, _)| opened.iter().any(|(i, _)| &i.id == *id && versions.get(*id) == Some(&i.version)))
+                .map(|(id, n)| (id.clone(), *n))
+                .collect()
+        });
+        let problems = h.problems(breached.as_ref().unwrap_or(&Default::default()));
+        let score = h.score(&problems);
+        let find = |id: &str| opened.iter().find(|(i, _)| i.id == id);
+        let editable = |vault: &str| s.opened.vaults.iter().any(|v| v.id == vault && v.role.rank() >= Role::Editor.rank());
+        let today = Day::today().days();
+        Ok(HealthReport {
+            score,
+            word: score.map(|n| Health::word(n).to_string()).unwrap_or_default(),
+            checked: h.checked.len() as u32,
+            weak: problems.iter().filter(|p| p.weak).count() as u32,
+            reused: problems.iter().filter(|p| !p.reused_with.is_empty()).count() as u32,
+            breached: breached.as_ref().map(|_| problems.iter().filter(|p| p.breached > 0).count() as u32),
+            problems: problems
+                .iter()
+                .filter_map(|pr| {
+                    let (i, p) = find(&pr.id)?;
+                    let others: Vec<String> = pr.reused_with.iter().filter_map(|o| find(o).map(|(_, op)| op.display_title())).collect();
+                    let mut why = vec![];
+                    if pr.breached > 0 {
+                        why.push("Found in a data breach".to_string());
+                    }
+                    if let Some(first) = others.first() {
+                        why.push(if others.len() > 1 { format!("Same password as {first} and {} more", others.len() - 1) } else { format!("Same password as {first}") });
+                    }
+                    if pr.weak {
+                        why.push("Easy to guess".into());
+                    }
+                    Some(HealthProblem {
+                        item: summary(i, p),
+                        breached: pr.breached,
+                        reused_with: others,
+                        weak: pr.weak,
+                        why: why.join(" · "),
+                        can_edit: editable(&i.vault_id),
+                    })
+                })
+                .collect(),
+            expiring: h
+                .expiring
+                .iter()
+                .filter_map(|e| {
+                    let (i, p) = find(&e.id)?;
+                    Some(ExpiringItem { item: summary(i, p), date: e.date.iso(), days_left: e.date.days() - today })
+                })
+                .collect(),
+        })
+    }
+
+    /// How many credentials end within `within_days` (or already have), for a reminder or a menu.
+    pub fn expiring_count(&self, within_days: u32) -> R<u32> {
+        let s = self.guard();
+        locked(&s)?;
+        let opened: Vec<(String, Payload)> = s.opened.items.iter().filter_map(|i| Payload::from_value(i.payload.clone()).map(|p| (i.id.clone(), p))).collect();
+        Ok(Health::new(opened.iter().map(|(id, p)| (id.as_str(), p)), Day::today(), within_days).expiring.len() as u32)
+    }
+
+    /// Asks Have I Been Pwned about every password, for this session only. Passwords never leave the device: only the
+    /// first five characters of each one's SHA-1 are sent, and the padded answer is compared here. Blocks; call it off
+    /// the UI thread. Returns how many items were found.
+    pub fn check_breaches(&self, progress: Arc<dyn BreachProgress>) -> R<u32> {
+        let (items, versions): (Vec<(String, Payload)>, std::collections::HashMap<String, u64>) = {
+            let s = self.guard();
+            locked(&s)?;
+            let items = s.opened.items.iter().filter_map(|i| Payload::from_value(i.payload.clone()).map(|p| (i.id.clone(), p))).collect();
+            (items, s.opened.items.iter().map(|i| (i.id.clone(), i.version)).collect())
+        };
+        // Not holding the lock: this takes a while.
+        let found = health::breach_check(items.iter().map(|(id, p)| (id.as_str(), p)), &self.breach_api, health::fetch_range, |d| progress.progress(d))
+            .map_err(|e| match e {
+                health::BreachError::Unavailable => failed("Have I Been Pwned couldn't be reached. Try again later."),
+                health::BreachError::Stopped => failed("Stopped."),
+            })?;
+        let mut s = self.guard();
+        locked(&s)?;
+        let n = found.values().filter(|n| **n > 0).count() as u32;
+        s.breach = Some((found, versions));
+        Ok(n)
     }
 }
