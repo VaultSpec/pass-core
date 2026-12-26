@@ -128,6 +128,21 @@ pub struct RemoteVault {
     pub needs_new_key: bool,
 }
 
+/// What starting again would erase: show it before going on.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct StartAgain {
+    /// Personal vaults you own: erased, also for the people they're shared with.
+    pub personal_vaults: u64,
+    /// Vaults others shared with you: you lose them until someone shares them again.
+    pub shared_with_me: u64,
+    /// Organisations you're in: you wait in each until someone confirms your new keys.
+    #[serde(default)]
+    pub orgs: Vec<String>,
+    /// Organisations where you're the last owner: hand over first; starting again is refused until then.
+    #[serde(default)]
+    pub last_owner_of: Vec<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 pub struct UploadSlot {
     pub id: String,
@@ -365,6 +380,23 @@ impl PassClient {
         body["cloud_token"] = json!(cloud_token);
         body["device_name"] = json!(self.device_name);
         let session: Session = self.open_call("POST", "/auth/setup", body)?;
+        self.adopt(&session.access_token, &session.refresh_token);
+        Ok(session)
+    }
+
+    /// Start again, step 1: what would be erased, and an emailed code (none if `last_owner_of` isn't empty).
+    /// Nothing has happened yet.
+    pub fn start_again(&self, cloud_token: &str) -> Result<StartAgain, Error> {
+        self.open_call("POST", "/auth/start-again", json!({ "cloud_token": cloud_token }))
+    }
+
+    /// Start again, step 2: new keys in place of the old, with the emailed code. 409 `last_owner`.
+    pub fn start_again_finish(&self, cloud_token: &str, code: &str, registration: &Registration) -> Result<Session, Error> {
+        let mut body = serde_json::to_value(registration).map_err(|e| Error::Json(e.to_string()))?;
+        body["cloud_token"] = json!(cloud_token);
+        body["code"] = json!(code.trim());
+        body["device_name"] = json!(self.device_name);
+        let session: Session = self.open_call("POST", "/auth/start-again/finish", body)?;
         self.adopt(&session.access_token, &session.refresh_token);
         Ok(session)
     }

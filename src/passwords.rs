@@ -6,7 +6,7 @@
 
 use zeroize::Zeroizing;
 
-use crate::api::{AccountProof, PassAccount, PassClient, Session, UnlockMode};
+use crate::api::{AccountProof, PassAccount, PassClient, Session, StartAgain, UnlockMode};
 use crate::encoding::b64;
 use crate::error::Error;
 use crate::unlock::{self, Unlocked};
@@ -113,4 +113,37 @@ pub fn recover_finish(pass: &PassClient, started: RecoveryStarted, code: &str, p
 /// local store and keyring entries.
 pub fn delete_account(pass: &PassClient, account: &PassAccount, password: &str) -> Result<(), Error> {
     pass.delete_account(&current_auth_key(account, password)?)
+}
+
+// ─── Start again (api.md "Start again") ──────────────────────────────────────
+// The last resort, when both the unlock password and the recovery key are lost. Personal vaults are erased (also for
+// the people they're shared with), every device is signed out, and organisations wait for someone to confirm the new
+// keys. The web app does it; the native apps may too.
+
+/// Step 1: what would be erased. Show it, and stop if `last_owner_of` isn't empty (they must hand over first).
+pub fn start_again_check(pass: &PassClient, cloud_token: &str) -> Result<StartAgain, Error> {
+    pass.start_again(cloud_token)
+}
+
+/// New keys, made after the account password was checked with Cloud. Show [`StartAgainReady::recovery_kit`] as the
+/// new recovery kit before asking for the emailed code.
+pub struct StartAgainReady {
+    new: vsp::NewAccount,
+    pub recovery_kit: Zeroizing<String>,
+}
+
+/// Step 2. `proof` must come from [`crate::cloud::CloudClient::account_proof`] with the account password, which then
+/// unlocks the new vault (`unlock_mode` `account`).
+pub fn start_again_prepare(account_password: &str, _proof: &AccountProof) -> Result<StartAgainReady, Error> {
+    let new = vsp::create_account(account_password, DEFAULT_KDF)?;
+    let recovery_kit = Zeroizing::new(vsp::recovery_key_to_text(&new.recovery_key));
+    Ok(StartAgainReady { new, recovery_kit })
+}
+
+/// Step 3: the emailed code. The old keys are gone after this; the vault opens here with the new ones. Then erase
+/// the local cache and PIN ([`crate::store::Store::erase_all`], [`crate::quick::forget_keyring`]) and sync from 0.
+pub fn start_again_finish(pass: &PassClient, cloud_token: &str, code: &str, ready: StartAgainReady) -> Result<(Session, Unlocked), Error> {
+    let session = pass.start_again_finish(cloud_token, code, &ready.new.registration)?;
+    let unlocked = unlock::with_account_key(&session.account, ready.new.account_key)?;
+    Ok((session, unlocked))
 }
