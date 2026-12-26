@@ -37,6 +37,18 @@ pub struct Mock {
     pub vaults: BTreeMap<String, Value>,
     pub items: BTreeMap<String, Value>,
     pub revision: u64,
+    /// The VaultSpec account password, for the routes that take it in the clear (two-step sign-in, version 1).
+    pub password: String,
+    /// authKey of the password that unlocks the vault now.
+    pub auth_key: String,
+    pub cloud_refreshes: u32,
+    pub reauth: Option<String>,
+    pub registering: Option<String>,
+    pub totp: bool,
+    pub totp_setup: Option<String>,
+    pub recovery_codes_left: u32,
+    pub deleted: bool,
+    pub ended_sessions: Vec<String>,
 }
 
 fn reply(req: tiny_http::Request, status: u16, body: Value) {
@@ -91,6 +103,107 @@ fn handle(mock: &Mutex<Mock>, mut req: tiny_http::Request) {
             let a = m.cloud_account.clone();
             return reply(req, 200, json!({ "accessToken": "cloud-access", "refreshToken": "cloud-refresh", "account": a }));
         }
+        ("POST", "/v1/auth/refresh") => {
+            if !body["refreshToken"].as_str().unwrap_or("").starts_with("cloud-refresh") {
+                return reply(req, 401, json!({ "error": "unauthorized", "message": "Sign in again." }));
+            }
+            m.cloud_refreshes += 1;
+            let n = m.cloud_refreshes;
+            return reply(req, 200, json!({ "accessToken": format!("cloud-access-{n}"), "refreshToken": format!("cloud-refresh-{n}") }));
+        }
+        _ => {}
+    }
+    // Cloud, signed in
+    if path.starts_with("/v1/account") || path.starts_with("/v2/") {
+        if !auth.as_deref().unwrap_or("").starts_with("Bearer cloud-access") {
+            return reply(req, 401, json!({ "error": "unauthorized", "message": "Expired." }));
+        }
+        let wrong = || json!({ "error": "invalid_credentials", "message": "Wrong password." });
+        return match (req.method().as_str(), path.as_str()) {
+            ("GET", "/v2/account") => {
+                let a = m.cloud_account.clone();
+                reply(req, 200, a)
+            }
+            ("POST", "/v2/reauth/start") => {
+                let server = account::opaque::load_server_setup(&m.setup).unwrap();
+                let start = account::opaque::server_login_start(&mut OsRng, &server, Some(&m.record), ACCOUNT_ID.as_bytes(), body["startLoginRequest"].as_str().unwrap()).unwrap();
+                m.logins.insert("reauth".into(), start.state);
+                reply(req, 200, json!({ "loginId": "reauth", "loginResponse": start.response }))
+            }
+            ("POST", "/v2/reauth/finish") => {
+                let state = m.logins.remove("reauth").unwrap();
+                if account::opaque::server_login_finish(&state, body["finishLoginRequest"].as_str().unwrap()).is_err() {
+                    return reply(req, 401, json!({ "error": "login_failed", "message": "Wrong password." }));
+                }
+                m.reauth = Some("reauth-ok".into());
+                reply(req, 200, json!({ "reauthToken": "reauth-ok" }))
+            }
+            ("POST", "/v2/password/start") => {
+                assert_eq!(body["reauthToken"], "reauth-ok");
+                let server = account::opaque::load_server_setup(&m.setup).unwrap();
+                let response = account::opaque::server_registration_response(&server, ACCOUNT_ID.as_bytes(), body["registrationRequest"].as_str().unwrap()).unwrap();
+                m.registering = Some("yes".into());
+                reply(req, 200, json!({ "registrationResponse": response }))
+            }
+            ("POST", "/v2/password/finish") => {
+                assert!(m.registering.take().is_some());
+                m.record = account::opaque::server_registration_finish(body["registrationRecord"].as_str().unwrap()).unwrap();
+                m.cloud_account["passwordSlot"] = body["passwordSlot"].clone();
+                m.cloud_refreshes += 1;
+                let n = m.cloud_refreshes;
+                reply(req, 200, json!({ "accessToken": format!("cloud-access-{n}"), "refreshToken": format!("cloud-refresh-{n}") }))
+            }
+            ("GET", "/v1/account/2fa") => {
+                let st = two_step(&m, None);
+                reply(req, 200, st)
+            }
+            ("POST", "/v1/account/2fa/totp/setup") => {
+                if body["password"] != m.password.as_str() {
+                    return reply(req, 401, wrong());
+                }
+                let method = body["method"].as_str().unwrap_or("other").to_string();
+                m.totp_setup = Some(method.clone());
+                reply(req, 200, json!({ "secret": "JBSWY3DPEHPK3PXP", "uri": "otpauth://totp/VaultSpec:alex?secret=JBSWY3DPEHPK3PXP&issuer=VaultSpec", "method": method }))
+            }
+            ("GET", "/v1/account/2fa/totp/setup") => {
+                // VaultSpec Authenticator "scans" at once
+                let claimed = m.totp_setup.as_deref() == Some("vaultspec");
+                reply(req, 200, json!({ "claimed": claimed }))
+            }
+            ("POST", "/v1/account/2fa/totp/enable") => {
+                let ok = body["code"] == "123456" || (body.get("code").is_none() && m.totp_setup.as_deref() == Some("vaultspec"));
+                if m.totp_setup.is_none() || !ok {
+                    return reply(req, 400, json!({ "error": "invalid_code", "message": "That code isn't right." }));
+                }
+                m.totp_setup = None;
+                m.totp = true;
+                m.two_factor = true;
+                m.recovery_codes_left = 10;
+                let st = two_step(&m, Some(10));
+                reply(req, 200, st)
+            }
+            ("POST", "/v1/account/2fa/totp/disable") | ("POST", "/v1/account/2fa/recovery-codes") => {
+                if body["password"] != m.password.as_str() {
+                    return reply(req, 401, wrong());
+                }
+                if body["code"] != "123456" {
+                    return reply(req, 400, json!({ "error": "invalid_code", "message": "That code isn't right." }));
+                }
+                let disable = path.ends_with("disable");
+                if disable {
+                    m.totp = false;
+                    m.two_factor = false;
+                    m.recovery_codes_left = 0;
+                } else {
+                    m.recovery_codes_left = 10;
+                }
+                let st = two_step(&m, (!disable).then_some(10));
+                reply(req, 200, st)
+            }
+            _ => reply(req, 404, json!({ "error": "not_found", "message": url })),
+        };
+    }
+    match (req.method().as_str(), path.as_str()) {
         ("POST", "/auth/cloud") => {
             assert_eq!(body["cloud_token"], "cloud-access");
             let session = json!({ "access_token": "access-1", "refresh_token": "refresh-1", "expires_in": 900, "account": m.pass_account });
@@ -117,6 +230,39 @@ fn handle(mock: &Mutex<Mock>, mut req: tiny_http::Request) {
         ("POST", ["auth", "logout"]) => {
             m.logouts += 1;
             m.access = "signed-out".into();
+            reply(req, 204, Value::Null)
+        }
+        ("POST", ["auth", "password"]) => {
+            if body["current_auth_key"] != m.auth_key.as_str() {
+                return reply(req, 401, json!({ "error": "invalid_credentials", "message": "Wrong password." }));
+            }
+            take_credentials(&mut m, &body["new"], body["unlock_mode"].as_str().unwrap());
+            reply(req, 204, Value::Null)
+        }
+        ("POST", ["auth", "second-password", "reset"]) => {
+            let proven = body["account_reauth_token"] == "reauth-ok" || body["account_password"] == m.password.as_str();
+            if !proven || !body["cloud_token"].as_str().unwrap_or("").starts_with("cloud-access") || body["signature"].is_null() {
+                return reply(req, 401, json!({ "error": "invalid_credentials", "message": "Wrong password." }));
+            }
+            take_credentials(&mut m, &body["new"], "second_password");
+            reply(req, 204, Value::Null)
+        }
+        ("DELETE", ["auth", "account"]) => {
+            if body["auth_key"] != m.auth_key.as_str() {
+                return reply(req, 401, json!({ "error": "invalid_credentials", "message": "Wrong password." }));
+            }
+            m.deleted = true;
+            reply(req, 204, Value::Null)
+        }
+        ("GET", ["auth", "sessions"]) => {
+            let mut list = vec![json!({ "id": "s-this", "device_name": "Linux", "created_at": "2026-12-01T09:00:00Z", "last_used_at": "2026-12-27T09:00:00Z", "current": true })];
+            if !m.ended_sessions.iter().any(|e| e == "s-phone") {
+                list.push(json!({ "id": "s-phone", "device_name": "iPhone", "created_at": "2026-11-20T18:30:00Z", "last_used_at": "2026-12-26T21:10:00Z", "current": false }));
+            }
+            reply(req, 200, json!(list))
+        }
+        ("DELETE", ["auth", "sessions", id]) => {
+            m.ended_sessions.push(id.to_string());
             reply(req, 204, Value::Null)
         }
         ("GET", ["sync"]) => {
@@ -173,6 +319,23 @@ fn handle(mock: &Mutex<Mock>, mut req: tiny_http::Request) {
     }
 }
 
+fn two_step(m: &Mock, codes: Option<usize>) -> Value {
+    let mut v = json!({ "totp": m.totp, "enabledAt": if m.totp { json!("2026-12-27T10:00:00Z") } else { Value::Null }, "recoveryCodesLeft": m.recovery_codes_left, "approvers": 0 });
+    if let Some(n) = codes {
+        v["recoveryCodes"] = json!((0..n).map(|i| format!("RC{i:02}-ABCD-EFGH")).collect::<Vec<_>>());
+    }
+    v
+}
+
+/// A new unlock password: the account as the server now keeps it.
+fn take_credentials(m: &mut Mock, new: &Value, mode: &str) {
+    m.auth_key = new["auth_key"].as_str().unwrap().into();
+    m.pass_account["kdf"] = new["kdf"].clone();
+    m.pass_account["salt"] = new["salt"].clone();
+    m.pass_account["account_key_password"] = new["account_key_password"].clone();
+    m.pass_account["unlock_mode"] = json!(mode);
+}
+
 pub fn start(second_password: bool, two_factor: bool) -> (String, Arc<Mutex<Mock>>) {
     start_at("127.0.0.1:0", second_password, two_factor)
 }
@@ -212,6 +375,7 @@ pub fn start_with(addr: &str, password: &str, second_password: bool, two_factor:
         "account_key_password": sealed, "private_keys": a["private_keys"], "key_version": 1,
         "unlock_mode": if second_password { "second_password" } else { "account" }
     });
+    let auth_key = vsp::auth_key_for(if second_password { SECOND } else { password }, pass_account["salt"].as_str().unwrap(), &serde_json::from_value(pass_account["kdf"].clone()).unwrap()).unwrap();
     let remote_vault = json!({ "id": vault["vault_id"], "role": "owner", "metadata": null, "wrapped_key": vault["wrapped_vault_key"], "revision": 1, "key_epoch": 1 });
     let remote_item = json!({ "id": vault["item_id"], "vault_id": vault["vault_id"], "data": vault["item_envelope"], "version": 1, "revision": 2, "updated_at": "2026-12-01T00:00:00Z" });
     let mock = Mock {
@@ -228,6 +392,16 @@ pub fn start_with(addr: &str, password: &str, second_password: bool, two_factor:
         vaults: BTreeMap::from([(vault["vault_id"].as_str().unwrap().into(), remote_vault)]),
         items: BTreeMap::from([(vault["item_id"].as_str().unwrap().into(), remote_item)]),
         revision: 2,
+        password: password.into(),
+        auth_key,
+        cloud_refreshes: 0,
+        reauth: None,
+        registering: None,
+        totp: two_factor,
+        totp_setup: None,
+        recovery_codes_left: if two_factor { 10 } else { 0 },
+        deleted: false,
+        ended_sessions: Vec::new(),
     };
     let http = tiny_http::Server::http(addr).unwrap();
     let base = format!("http://{}", http.server_addr().to_ip().unwrap());

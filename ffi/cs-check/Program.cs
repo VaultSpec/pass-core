@@ -29,6 +29,9 @@ using (var app = new PassApp(config, keyring)) {
     Throws<PassException.Locked>("listing vaults while locked", () => app.Vaults());
     Throws<PassException.Offline>("signing in with no connection", () => app.SignIn("alex", "password"));
     Throws<PassException.Locked>("setting a PIN while locked", () => app.SetPin("123456", PinMode.AtStart, false));
+    Throws<PassException.Locked>("account settings while locked", () => app.AccountInfo());
+    Throws<PassException.Locked>("two-step sign-in while locked", () => app.TwoStep());
+    Throws<PassException.Locked>("changing the account password while locked", () => app.ChangeAccountPassword("a", "b"));
     keyring.Set("pass-refresh", "old");
     app.SignOut();
     Check("signing out clears the keyring through the callback", keyring.Get("pass-refresh") == null && keyring.Deletes > 0);

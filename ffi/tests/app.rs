@@ -200,3 +200,125 @@ fn free_functions() {
     assert_eq!(vaultspec_pass_ffi::totp_code("JBSWY3DPEHPK3PXP".into()).unwrap().period, 30);
     assert!(vaultspec_pass_ffi::totp_code("nope!".into()).is_none());
 }
+
+fn failed(r: Result<impl std::fmt::Debug, PassError>) -> String {
+    match r {
+        Err(PassError::Failed { reason }) => reason,
+        other => panic!("expected Failed, got {other:?}"),
+    }
+}
+
+#[test]
+fn account_password_second_password_and_deleting() {
+    let (base, mock) = start(false, false);
+    let dir = tempfile::tempdir().unwrap();
+    let keyring = Arc::new(MemoryKeyring::default());
+    let app = app(&base, dir.path(), &keyring);
+    assert!(matches!(app.account_info(), Err(PassError::Locked)));
+    app.sign_in("alex".into(), PASSWORD.into()).unwrap();
+    assert!(keyring.names().contains(&"pass-cloud".to_string()), "the Cloud session is kept for account changes");
+    let info = app.account_info().unwrap();
+    assert_eq!((info.email.as_str(), info.second_password, info.password_min, info.can_change), ("alex@vaultspec.me", false, 10, true));
+    assert_eq!(info.fingerprint.split(' ').count(), 8);
+
+    // The account password: checked first, too short refused, then the vault is sealed with the new one as well
+    assert_eq!(failed(app.change_account_password("wrong".into(), "new password 2027".into())), "Incorrect account password.");
+    assert_eq!(failed(app.change_account_password(PASSWORD.into(), "short".into())), "Use at least 10 characters.");
+    app.change_account_password(PASSWORD.into(), "new password 2027".into()).unwrap();
+    mock.lock().unwrap().password = "new password 2027".into();
+    app.lock();
+    assert!(matches!(app.unlock(PASSWORD.into()), Err(PassError::WrongPassword)));
+    app.unlock("new password 2027".into()).unwrap();
+    // …and it signs in at Cloud with the new one
+    let other = tempfile::tempdir().unwrap();
+    let second_device = self::app(&base, other.path(), &Arc::new(MemoryKeyring::default()));
+    assert_eq!(second_device.sign_in("alex".into(), "new password 2027".into()).unwrap(), SignInStep::Done);
+
+    // A second password
+    assert_eq!(failed(app.add_second_password("new password 2027".into(), "new password 2027".into())), "Use a different password from your account password.");
+    assert_eq!(failed(app.add_second_password("nope".into(), "second one 2027".into())), "Incorrect account password.");
+    app.add_second_password("new password 2027".into(), "second one 2027".into()).unwrap();
+    assert!(app.account_info().unwrap().second_password);
+    app.lock();
+    assert!(matches!(app.state(), AppState::Locked { second_password: true, .. }));
+    app.unlock("second one 2027".into()).unwrap();
+    assert_eq!(failed(app.change_second_password("wrong".into(), "second two 2027".into())), "Incorrect second password.");
+    app.change_second_password("second one 2027".into(), "second two 2027".into()).unwrap();
+    // Forgot it: a new one from here, with the account password
+    assert_eq!(failed(app.reset_second_password("wrong".into(), "second three 2027".into())), "Incorrect account password.");
+    app.reset_second_password("new password 2027".into(), "second three 2027".into()).unwrap();
+    app.lock();
+    app.unlock("second three 2027".into()).unwrap();
+    // Back to the account password
+    assert_eq!(failed(app.remove_second_password("second three 2027".into(), "wrong".into())), "Incorrect account password.");
+    app.remove_second_password("second three 2027".into(), "new password 2027".into()).unwrap();
+    app.lock();
+    app.unlock("new password 2027".into()).unwrap();
+    assert!(!app.account_info().unwrap().second_password);
+
+    // Devices
+    let devices = app.devices().unwrap();
+    assert_eq!(devices.len(), 2);
+    assert!(devices[0].current && devices[1].name == "iPhone");
+    app.sign_out_device("s-phone".into()).unwrap();
+    assert_eq!(app.devices().unwrap().len(), 1);
+
+    // Deleting the Pass data signs this device out
+    assert_eq!(failed(app.delete_pass_data("wrong".into())), "Incorrect password.");
+    app.delete_pass_data("new password 2027".into()).unwrap();
+    assert!(mock.lock().unwrap().deleted);
+    assert_eq!(app.state(), AppState::SignedOut);
+    assert!(!keyring.names().contains(&"pass-cloud".to_string()));
+}
+
+#[test]
+fn two_step_sign_in_on_and_off() {
+    let (base, mock) = start(false, false);
+    let dir = tempfile::tempdir().unwrap();
+    let keyring = Arc::new(MemoryKeyring::default());
+    let app = app(&base, dir.path(), &keyring);
+    app.sign_in("alex".into(), PASSWORD.into()).unwrap();
+    assert!(!app.two_step().unwrap().on);
+
+    // Another app: turned on with its code
+    assert_eq!(failed(app.two_step_setup("wrong".into(), false)), "Incorrect account password.");
+    let setup = app.two_step_setup(PASSWORD.into(), false).unwrap();
+    assert!(setup.uri.starts_with("otpauth://") && setup.method == "other");
+    assert!(!app.two_step_scanned().unwrap());
+    assert!(app.two_step_enable(Some("000000".into())).is_err());
+    let on = app.two_step_enable(Some("123 456".into())).unwrap();
+    assert!(on.on && on.recovery_codes.len() == 10 && on.recovery_codes_left == 10);
+    assert!(app.two_step().unwrap().recovery_codes.is_empty(), "recovery codes are shown once");
+
+    // Signing in now asks for the code
+    let other = tempfile::tempdir().unwrap();
+    let second_device = self::app(&base, other.path(), &Arc::new(MemoryKeyring::default()));
+    assert!(matches!(second_device.sign_in("alex".into(), PASSWORD.into()).unwrap(), SignInStep::TwoFactor { .. }));
+
+    // New codes, then off
+    assert_eq!(app.two_step_new_codes(PASSWORD.into(), "123456".into()).unwrap().recovery_codes.len(), 10);
+    assert!(!app.two_step_disable(PASSWORD.into(), "123456".into()).unwrap().on);
+
+    // VaultSpec Authenticator: turned on by scanning, no code
+    app.two_step_setup(PASSWORD.into(), true).unwrap();
+    assert!(app.two_step_scanned().unwrap());
+    assert!(app.two_step_enable(None).unwrap().on);
+    // Refresh tokens work once: each fresh Cloud token came from the last refresh
+    assert!(mock.lock().unwrap().cloud_refreshes >= 1);
+}
+
+#[test]
+fn account_changes_need_the_kept_cloud_session() {
+    let (base, _mock) = start(false, false);
+    let dir = tempfile::tempdir().unwrap();
+    let keyring = Arc::new(MemoryKeyring::default());
+    let app = app(&base, dir.path(), &keyring);
+    app.sign_in("alex".into(), PASSWORD.into()).unwrap();
+    // As after signing in with an older app, which didn't keep it
+    keyring.delete("pass-cloud".into()).unwrap();
+    assert!(!app.account_info().unwrap().can_change);
+    assert_eq!(failed(app.two_step()), "Sign out and sign in again to change your account here.");
+    // An expired one
+    keyring.set("pass-cloud".into(), r#"{"refresh":"stale","v2":true}"#.into()).unwrap();
+    assert_eq!(failed(app.two_step()), "Your VaultSpec sign-in has expired. Sign out and sign in again to change it.");
+}

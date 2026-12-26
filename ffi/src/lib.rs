@@ -10,7 +10,8 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use pass_core::api::{CloudSignIn, PassAccount, PassClient, Role, UnlockMode};
-use pass_core::cloud::{CloudClient, LegacyStart, SignInResult, TwoFactorPending};
+use pass_core::cloud::{CloudClient, CloudSession, LegacyStart, SignInResult, TwoFactorPending, TwoFactorState};
+use pass_core::passwords;
 use pass_core::payload::{ItemType, Payload, Totp};
 use pass_core::quick::{self, FingerprintSeal, PinAttempt, PinSeal};
 use pass_core::store::{Cache, Opened, Store};
@@ -91,6 +92,10 @@ impl quick::SecretStore for KeyringBridge {
 }
 
 const REFRESH_SECRET: &str = "pass-refresh";
+/// The VaultSpec Cloud session, kept for account changes (password, two-step sign-in): `{"refresh": …, "v2": true}`.
+const CLOUD_SECRET: &str = "pass-cloud";
+/// The shortest new account password (version 2 accounts); version 1 accounts take 8.
+pub const ACCOUNT_PASSWORD_MIN: u32 = 10;
 
 #[derive(uniffi::Record, Clone, Debug)]
 pub struct AppConfig {
@@ -201,6 +206,61 @@ pub struct ItemSummary {
     pub updated_at: String,
     /// What the item shows as its picture.
     pub logo: ItemLogo,
+}
+
+/// What Settings ▸ Account shows without asking the server.
+#[derive(uniffi::Record, Clone, Debug, PartialEq, Eq)]
+pub struct AccountInfo {
+    pub email: String,
+    /// The account's public key fingerprint, for comparing with what others see.
+    pub fingerprint: String,
+    /// A second password, not the account password, unlocks the vault.
+    pub second_password: bool,
+    /// The shortest new password this account takes.
+    pub password_min: u32,
+    /// Account changes need the VaultSpec sign-in this device kept; false after signing in with an older app.
+    pub can_change: bool,
+}
+
+#[derive(uniffi::Record, Clone, Debug, PartialEq, Eq)]
+pub struct TwoStep {
+    /// An authenticator app is needed to sign in (instead of an emailed code).
+    pub on: bool,
+    /// When it was turned on (ISO 8601), if known.
+    pub since: Option<String>,
+    pub recovery_codes_left: u32,
+    /// Phones with VaultSpec Authenticator that approve sign-ins with a tap.
+    pub approvers: u32,
+    /// Only right after turning it on or asking for new ones: show them once.
+    pub recovery_codes: Vec<String>,
+}
+
+impl From<TwoFactorState> for TwoStep {
+    fn from(t: TwoFactorState) -> Self {
+        TwoStep { on: t.totp, since: t.enabled_at, recovery_codes_left: t.recovery_codes_left, approvers: t.approvers.unwrap_or(0), recovery_codes: t.recovery_codes.unwrap_or_default() }
+    }
+}
+
+/// A new authenticator secret, before it's turned on.
+#[derive(uniffi::Record, Clone, Debug, PartialEq, Eq)]
+pub struct TwoStepSetup {
+    /// For typing into an app that can't scan.
+    pub secret: String,
+    /// The otpauth:// link to show as a QR code.
+    pub uri: String,
+    /// "vaultspec" (VaultSpec Authenticator can turn it on by scanning) or "other".
+    pub method: String,
+}
+
+/// A device signed in to this Pass account.
+#[derive(uniffi::Record, Clone, Debug, PartialEq, Eq)]
+pub struct Device {
+    pub id: String,
+    pub name: String,
+    pub signed_in_at: String,
+    pub last_used_at: Option<String>,
+    /// This device.
+    pub current: bool,
 }
 
 #[derive(uniffi::Record, Clone, Debug)]
@@ -384,6 +444,33 @@ struct State {
     opened: Opened,
     pin: Option<PinSeal>,
     fingerprint: Option<FingerprintSeal>,
+    /// A Cloud access token, reused for a few minutes (refresh tokens work once).
+    cloud_access: Option<(String, std::time::Instant)>,
+}
+
+struct KeptCloud {
+    refresh: String,
+    v2: bool,
+}
+
+fn failed(reason: &str) -> PassError {
+    PassError::Failed { reason: reason.into() }
+}
+
+/// A wrong password, said the way the account settings say it.
+fn wrong(e: PassError, what: &str) -> PassError {
+    match e {
+        PassError::WrongPassword => failed(&format!("Incorrect {what}.")),
+        PassError::Server { code, .. } if code == "login_failed" || code == "invalid_credentials" => failed(&format!("Incorrect {what}.")),
+        other => other,
+    }
+}
+
+fn check_new(new: &str, min: u32) -> R<()> {
+    if (new.chars().count() as u32) < min {
+        return Err(failed(&format!("Use at least {min} characters.")));
+    }
+    Ok(())
 }
 
 #[derive(uniffi::Object)]
@@ -449,6 +536,43 @@ impl PassApp {
         let unlocked = unlock::with_password(&account, password)?;
         self.open_with(s, unlocked, true)?;
         Ok(SignInStep::Done)
+    }
+
+    fn keep_cloud(&self, session: &CloudSession, v2: bool) {
+        let json = serde_json::json!({ "refresh": session.refresh_token, "v2": v2 });
+        let _ = self.keyring.set(CLOUD_SECRET.into(), json.to_string());
+    }
+
+    fn kept_cloud(&self) -> Option<KeptCloud> {
+        let v: Value = serde_json::from_str(&self.keyring.get(CLOUD_SECRET.into())?).ok()?;
+        Some(KeptCloud { refresh: v["refresh"].as_str()?.into(), v2: v["v2"].as_bool().unwrap_or(true) })
+    }
+
+    /// A Cloud access token for an account change, refreshing the kept session (and keeping its new refresh token).
+    fn cloud_access(&self, s: &mut State) -> R<(String, bool)> {
+        let kept = self.kept_cloud().ok_or_else(|| failed("Sign out and sign in again to change your account here."))?;
+        if let Some((token, at)) = &s.cloud_access {
+            if at.elapsed() < std::time::Duration::from_secs(600) {
+                return Ok((token.clone(), kept.v2));
+            }
+        }
+        let fresh = match self.cloud.refresh(&kept.refresh) {
+            Ok(f) => f,
+            Err(pass_core::Error::Api(a)) if a.status == 401 => {
+                return Err(failed("Your VaultSpec sign-in has expired. Sign out and sign in again to change it."));
+            }
+            Err(e) => return Err(e.into()),
+        };
+        self.keep_cloud(&fresh, kept.v2);
+        s.cloud_access = Some((fresh.access_token.clone(), std::time::Instant::now()));
+        Ok((fresh.access_token, kept.v2))
+    }
+
+    /// Saves the account after its unlock password changed.
+    fn replace_account(&self, s: &mut State, account: PassAccount) -> R<()> {
+        self.store.save_account(&account)?;
+        s.account = Some(account);
+        Ok(())
     }
 
     fn keep_pin_in_keyring(&self, user_id: &str, seal: &PinSeal) -> R<()> {
@@ -522,7 +646,10 @@ impl PassApp {
         let password = Zeroizing::new(password);
         let mut s = self.guard();
         match self.cloud.sign_in(name.trim(), &password)? {
-            SignInResult::SignedIn(signed) => self.finish_sign_in(&mut s, &signed.session.access_token, &password),
+            SignInResult::SignedIn(signed) => {
+                self.keep_cloud(&signed.session, true);
+                self.finish_sign_in(&mut s, &signed.session.access_token, &password)
+            }
             SignInResult::TwoFactorRequired(p) => {
                 let methods = p.methods.clone();
                 s.pending = Some(Pending { name, password, two_factor: Some(p) });
@@ -544,10 +671,12 @@ impl PassApp {
     pub fn sign_in_code(&self, code: String) -> R<SignInStep> {
         let mut s = self.guard();
         let p = s.pending.take().ok_or(PassError::Failed { reason: "Start signing in again.".into() })?;
-        let token = match &p.two_factor {
-            Some(t) => self.cloud.complete_two_factor(t, &code)?.session.access_token,
-            None => self.cloud.legacy_finish(p.name.trim(), &p.password, &code)?.access_token,
+        let (session, v2) = match &p.two_factor {
+            Some(t) => (self.cloud.complete_two_factor(t, &code)?.session, true),
+            None => (self.cloud.legacy_finish(p.name.trim(), &p.password, &code)?, false),
         };
+        self.keep_cloud(&session, v2);
+        let token = session.access_token;
         self.finish_sign_in(&mut s, &token, &p.password)
     }
 
@@ -559,6 +688,7 @@ impl PassApp {
             let _ = quick::forget_keyring(&KeyringBridge(self.keyring.clone()), &a.user_id);
         }
         let _ = self.keyring.delete(REFRESH_SECRET.into());
+        let _ = self.keyring.delete(CLOUD_SECRET.into());
         self.store.erase_all()?;
         *s = State::default();
         Ok(())
@@ -623,6 +753,7 @@ impl PassApp {
         s.unlocked = None;
         s.opened = Opened::default();
         s.cache = Cache::default();
+        s.cloud_access = None;
     }
 
     // ── PIN
@@ -935,5 +1066,216 @@ pub fn card_choices(key: String) -> Vec<String> {
         "card_type" => pass_core::logo::networks().iter().map(|n| n.name().to_string()).collect(),
         "bank_name" => pass_core::logo::banks().iter().map(|b| b.name.to_string()).collect(),
         _ => vec![],
+    }
+}
+
+// ─── Account security (Mac Settings ▸ Account) ───────────────────────────────
+// Every call needs the vault open. Wrong passwords come back as `Failed` with the text to show.
+
+#[uniffi::export]
+impl PassApp {
+    pub fn account_info(&self) -> R<AccountInfo> {
+        let s = self.guard();
+        let (u, a) = locked(&s)?;
+        let kept = self.kept_cloud();
+        Ok(AccountInfo {
+            email: a.email.clone(),
+            fingerprint: u.public_keys.fingerprint(),
+            second_password: a.unlock_mode == UnlockMode::SecondPassword,
+            password_min: if kept.as_ref().is_some_and(|k| !k.v2) { 8 } else { ACCOUNT_PASSWORD_MIN },
+            can_change: kept.is_some(),
+        })
+    }
+
+    /// The VaultSpec account password (also what signs in to the other VaultSpec apps). When it unlocks the vault,
+    /// the vault is sealed with the new one too; other devices are signed out of Pass.
+    pub fn change_account_password(&self, current: String, new: String) -> R<()> {
+        let (current, new) = (Zeroizing::new(current), Zeroizing::new(new));
+        let mut s = self.guard();
+        let (_, account) = locked(&s)?;
+        let account = account.clone();
+        let (token, v2) = self.cloud_access(&mut s)?;
+        check_new(&new, if v2 { ACCOUNT_PASSWORD_MIN } else { 8 })?;
+        // Checked before anything changes, so the vault is never sealed with a password it doesn't know
+        if account.unlock_mode == UnlockMode::Account {
+            unlock::with_password(&account, &current).map_err(|e| wrong(e.into(), "account password"))?;
+        }
+        let next = if v2 {
+            let cloud_account = self.cloud.account(&token)?;
+            self.cloud.change_password_for(&token, &cloud_account, &current, &new).map_err(|e| wrong(e.into(), "account password"))?
+        } else {
+            self.cloud.legacy_change_password(&token, &current, &new).map_err(|e| wrong(e.into(), "account password"))?
+        };
+        self.keep_cloud(&next, v2);
+        s.cloud_access = Some((next.access_token.clone(), std::time::Instant::now()));
+        let (u, a) = locked(&s)?;
+        let updated = passwords::account_password_changed(&self.pass, a, u, &current, &new)?;
+        self.replace_account(&mut s, updated)
+    }
+
+    /// Extra security: from now on a second password, not the account password, unlocks the vault.
+    pub fn add_second_password(&self, account_password: String, new: String) -> R<()> {
+        let (account_password, new) = (Zeroizing::new(account_password), Zeroizing::new(new));
+        let mut s = self.guard();
+        let (u, a) = locked(&s)?;
+        if a.unlock_mode == UnlockMode::SecondPassword {
+            return Err(failed("You already have a second password."));
+        }
+        check_new(&new, passwords::SECOND_PASSWORD_MIN as u32)?;
+        if *new == *account_password {
+            return Err(failed("Use a different password from your account password."));
+        }
+        unlock::with_password(a, &account_password).map_err(|e| wrong(e.into(), "account password"))?;
+        let updated = passwords::set_second_password(&self.pass, a, u, &account_password, &new, 0)?;
+        self.replace_account(&mut s, updated)
+    }
+
+    pub fn change_second_password(&self, current: String, new: String) -> R<()> {
+        let (current, new) = (Zeroizing::new(current), Zeroizing::new(new));
+        let mut s = self.guard();
+        let (u, a) = locked(&s)?;
+        if a.unlock_mode != UnlockMode::SecondPassword {
+            return Err(failed("You don't have a second password."));
+        }
+        check_new(&new, passwords::SECOND_PASSWORD_MIN as u32)?;
+        unlock::with_password(a, &current).map_err(|e| wrong(e.into(), "second password"))?;
+        let updated = passwords::set_second_password(&self.pass, a, u, &current, &new, 0)?;
+        self.replace_account(&mut s, updated)
+    }
+
+    /// Back to unlocking with the account password, which VaultSpec checks first.
+    pub fn remove_second_password(&self, second: String, account_password: String) -> R<()> {
+        let (second, account_password) = (Zeroizing::new(second), Zeroizing::new(account_password));
+        let mut s = self.guard();
+        let (_, a) = locked(&s)?;
+        if a.unlock_mode != UnlockMode::SecondPassword {
+            return Err(failed("You don't have a second password."));
+        }
+        unlock::with_password(a, &second).map_err(|e| wrong(e.into(), "second password"))?;
+        let (token, v2) = self.cloud_access(&mut s)?;
+        let proof = self.cloud.account_proof(v2, &token, &account_password).map_err(|e| wrong(e.into(), "account password"))?;
+        let (u, a) = locked(&s)?;
+        let updated = passwords::remove_second_password(&self.pass, a, u, &second, &account_password, &proof)?;
+        self.replace_account(&mut s, updated)
+    }
+
+    /// Forgot the second password: a new one from here, where the vault is open, with the account password. There's
+    /// no email reset: it never reaches VaultSpec.
+    pub fn reset_second_password(&self, account_password: String, new: String) -> R<()> {
+        let (account_password, new) = (Zeroizing::new(account_password), Zeroizing::new(new));
+        let mut s = self.guard();
+        let (_, a) = locked(&s)?;
+        if a.unlock_mode != UnlockMode::SecondPassword {
+            return Err(failed("You don't have a second password."));
+        }
+        check_new(&new, passwords::SECOND_PASSWORD_MIN as u32)?;
+        if *new == *account_password {
+            return Err(failed("Use a different password from your account password."));
+        }
+        let (token, v2) = self.cloud_access(&mut s)?;
+        let proof = self.cloud.account_proof(v2, &token, &account_password).map_err(|e| wrong(e.into(), "account password"))?;
+        let (u, a) = locked(&s)?;
+        let updated = passwords::reset_second_password(&self.pass, a, u, &token, &proof, &new, 0).map_err(|e| wrong(e.into(), "account password"))?;
+        self.replace_account(&mut s, updated)
+    }
+
+    // ── Two-step sign-in
+
+    pub fn two_step(&self) -> R<TwoStep> {
+        let mut s = self.guard();
+        locked(&s)?;
+        let (token, _) = self.cloud_access(&mut s)?;
+        Ok(self.cloud.two_factor(&token)?.into())
+    }
+
+    /// Starts setting up an authenticator app. `vaultspec`: VaultSpec Authenticator (it can approve sign-ins and turn
+    /// this on by scanning); otherwise any app, turned on with its code.
+    pub fn two_step_setup(&self, account_password: String, vaultspec: bool) -> R<TwoStepSetup> {
+        let account_password = Zeroizing::new(account_password);
+        if account_password.is_empty() {
+            return Err(failed("Enter your account password."));
+        }
+        let mut s = self.guard();
+        locked(&s)?;
+        let (token, _) = self.cloud_access(&mut s)?;
+        let method = if vaultspec { "vaultspec" } else { "other" };
+        let setup = self.cloud.totp_setup(&token, &account_password, method).map_err(|e| wrong(e.into(), "account password"))?;
+        Ok(TwoStepSetup { secret: setup.secret, uri: setup.uri, method: setup.method.unwrap_or_else(|| method.into()) })
+    }
+
+    /// Whether VaultSpec Authenticator has scanned the setup QR code (then turn it on with no code).
+    pub fn two_step_scanned(&self) -> R<bool> {
+        let mut s = self.guard();
+        locked(&s)?;
+        let (token, _) = self.cloud_access(&mut s)?;
+        Ok(self.cloud.totp_setup_claimed(&token)?)
+    }
+
+    /// Turns it on with the app's 6-digit code, or with none after VaultSpec Authenticator scanned. The answer has
+    /// the recovery codes, to show once.
+    pub fn two_step_enable(&self, code: Option<String>) -> R<TwoStep> {
+        let mut s = self.guard();
+        locked(&s)?;
+        let (token, _) = self.cloud_access(&mut s)?;
+        Ok(self.cloud.totp_enable(&token, code.as_deref())?.into())
+    }
+
+    /// Back to emailed codes: the account password and an authenticator or recovery code.
+    pub fn two_step_disable(&self, account_password: String, code: String) -> R<TwoStep> {
+        let account_password = Zeroizing::new(account_password);
+        let mut s = self.guard();
+        locked(&s)?;
+        let (token, _) = self.cloud_access(&mut s)?;
+        Ok(self.cloud.totp_disable(&token, &account_password, &code)?.into())
+    }
+
+    /// Ten new recovery codes; the old ones stop working.
+    pub fn two_step_new_codes(&self, account_password: String, code: String) -> R<TwoStep> {
+        let account_password = Zeroizing::new(account_password);
+        let mut s = self.guard();
+        locked(&s)?;
+        let (token, _) = self.cloud_access(&mut s)?;
+        Ok(self.cloud.new_recovery_codes(&token, &account_password, &code)?.into())
+    }
+
+    // ── Devices
+
+    pub fn devices(&self) -> R<Vec<Device>> {
+        let s = self.guard();
+        locked(&s)?;
+        Ok(self
+            .pass
+            .sessions()?
+            .into_iter()
+            .map(|d| Device {
+                id: d.id,
+                name: d.device_name.filter(|n| !n.trim().is_empty()).unwrap_or_else(|| "Unknown device".into()),
+                signed_in_at: d.created_at,
+                last_used_at: d.last_used_at,
+                current: d.current,
+            })
+            .collect())
+    }
+
+    /// Signs another device out.
+    pub fn sign_out_device(&self, id: String) -> R<()> {
+        let s = self.guard();
+        locked(&s)?;
+        Ok(self.pass.end_session(&id)?)
+    }
+
+    // ── Deleting
+
+    /// Deletes the Pass vaults and everything in them, on every device (Mac "Delete Pass Data"), with the password
+    /// that unlocks the vault. The VaultSpec account and Authenticator backups stay. Then this device signs out.
+    pub fn delete_pass_data(&self, password: String) -> R<()> {
+        let password = Zeroizing::new(password);
+        {
+            let s = self.guard();
+            let (_, a) = locked(&s)?;
+            let what = if a.unlock_mode == UnlockMode::SecondPassword { "second password" } else { "password" };
+            passwords::delete_account(&self.pass, a, &password).map_err(|e| wrong(e.into(), what))?;
+        }
+        self.sign_out()
     }
 }

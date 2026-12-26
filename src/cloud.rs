@@ -88,6 +88,33 @@ pub enum SignInResult {
     Failed { legacy: bool },
 }
 
+/// Two-step sign-in on the VaultSpec account. With `totp` on, sign-in asks for an authenticator code instead of an
+/// emailed one.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TwoFactorState {
+    pub totp: bool,
+    #[serde(default)]
+    pub enabled_at: Option<String>,
+    #[serde(default)]
+    pub recovery_codes_left: u32,
+    /// Phones with VaultSpec Authenticator that approve sign-ins with a tap.
+    #[serde(default)]
+    pub approvers: Option<u32>,
+    /// Only after turning it on or asking for new ones; shown once.
+    #[serde(default)]
+    pub recovery_codes: Option<Vec<String>>,
+}
+
+/// A new authenticator secret, before it's turned on. `uri` is the otpauth:// link for the QR code.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct TotpSetup {
+    pub secret: String,
+    pub uri: String,
+    #[serde(default)]
+    pub method: Option<String>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum LegacyStart {
@@ -274,16 +301,21 @@ impl CloudClient {
 
     /// New account password; the account key and everything under it stay. Signs other devices out.
     pub fn change_password(&self, signed_in: &SignedIn, current: &str, new: &str) -> Result<CloudSession, Error> {
-        let (reauth_token, export_key) = self.reauth_with_key(&signed_in.session.access_token, current)?;
+        self.change_password_for(&signed_in.session.access_token, &signed_in.account, current, new)
+    }
+
+    /// The same, from any later session: `account` as [`CloudClient::account`] returns it.
+    pub fn change_password_for(&self, access_token: &str, account: &Account, current: &str, new: &str) -> Result<CloudSession, Error> {
+        let (reauth_token, export_key) = self.reauth_with_key(access_token, current)?;
         // Opened again from the current password, so it works long after sign-in too
-        let account_key = Self::unlock(&signed_in.account, &export_key)?;
+        let account_key = Self::unlock(account, &export_key)?;
         let reg = account::opaque::client_registration_start(&mut OsRng, new).map_err(|_| Error::Kdf)?;
         #[derive(Deserialize)]
         #[serde(rename_all = "camelCase")]
         struct Start {
             registration_response: String,
         }
-        let token = Some(signed_in.session.access_token.as_str());
+        let token = Some(access_token);
         let s: Start = self.call(
             "POST",
             "/v2/password/start",
@@ -291,7 +323,7 @@ impl CloudClient {
             token,
         )?;
         let fin = account::opaque::client_registration_finish(&mut OsRng, &reg.state, new, &s.registration_response).map_err(|_| Error::Kdf)?;
-        let slot = account::seal(&mut OsRng, &account::enc_key(&fin.export_key), account_key.as_ref(), &account::aad_password_slot(&signed_in.account.id));
+        let slot = account::seal(&mut OsRng, &account::enc_key(&fin.export_key), account_key.as_ref(), &account::aad_password_slot(&account.id));
         self.call(
             "POST",
             "/v2/password/finish",
@@ -305,8 +337,58 @@ impl CloudClient {
         self.call("POST", "/v1/account/password", Some(json!({ "currentPassword": current, "newPassword": new })), Some(access_token))
     }
 
+    /// The signed-in version 2 account.
+    pub fn account(&self, access_token: &str) -> Result<Account, Error> {
+        self.call("GET", "/v2/account", None, Some(access_token))
+    }
+
+    // ── Two-step sign-in (same routes for version 1 and 2 accounts)
+
+    pub fn two_factor(&self, access_token: &str) -> Result<TwoFactorState, Error> {
+        self.call("GET", "/v1/account/2fa", None, Some(access_token))
+    }
+
+    /// Starts setting up an authenticator, after the account password. `method` "vaultspec" puts a claim in the QR
+    /// code, so VaultSpec Authenticator signed in to the same account can approve sign-ins; "other" is any app.
+    pub fn totp_setup(&self, access_token: &str, password: &str, method: &str) -> Result<TotpSetup, Error> {
+        self.call("POST", "/v1/account/2fa/totp/setup", Some(json!({ "password": password, "method": method })), Some(access_token))
+    }
+
+    /// Whether VaultSpec Authenticator has scanned the setup QR code.
+    pub fn totp_setup_claimed(&self, access_token: &str) -> Result<bool, Error> {
+        #[derive(Deserialize)]
+        struct R {
+            claimed: bool,
+        }
+        Ok(self.call::<R>("GET", "/v1/account/2fa/totp/setup", None, Some(access_token))?.claimed)
+    }
+
+    /// Turns it on with the app's code; with none, once VaultSpec Authenticator has scanned the QR code. The answer
+    /// carries the recovery codes, shown once.
+    pub fn totp_enable(&self, access_token: &str, code: Option<&str>) -> Result<TwoFactorState, Error> {
+        let body = match code.map(digits).filter(|c| !c.is_empty()) {
+            Some(c) => json!({ "code": c }),
+            None => json!({}),
+        };
+        self.call("POST", "/v1/account/2fa/totp/enable", Some(body), Some(access_token))
+    }
+
+    /// Back to emailed codes: the account password and an authenticator or recovery code.
+    pub fn totp_disable(&self, access_token: &str, password: &str, code: &str) -> Result<TwoFactorState, Error> {
+        self.call("POST", "/v1/account/2fa/totp/disable", Some(json!({ "password": password, "code": code.trim() })), Some(access_token))
+    }
+
+    /// Ten new recovery codes; the old ones stop working.
+    pub fn new_recovery_codes(&self, access_token: &str, password: &str, code: &str) -> Result<TwoFactorState, Error> {
+        self.call("POST", "/v1/account/2fa/recovery-codes", Some(json!({ "password": password, "code": code.trim() })), Some(access_token))
+    }
+
     /// A new Cloud session pair. The refresh token is single use.
     pub fn refresh(&self, refresh_token: &str) -> Result<CloudSession, Error> {
         self.call("POST", "/v1/auth/refresh", Some(json!({ "refreshToken": refresh_token })), None)
     }
+}
+
+fn digits(code: &str) -> String {
+    code.chars().filter(|c| !c.is_whitespace()).collect()
 }
