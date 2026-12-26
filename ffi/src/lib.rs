@@ -365,6 +365,11 @@ impl PassApp {
         Ok(SignInStep::Done)
     }
 
+    fn keep_pin_in_keyring(&self, user_id: &str, seal: &PinSeal) -> R<()> {
+        let json = serde_json::to_string(seal).map_err(|e| PassError::Failed { reason: e.to_string() })?;
+        self.keyring.set(quick::pin_secret_name(user_id), json)
+    }
+
     fn pin_mode(&self) -> R<Option<quick::PinMode>> {
         Ok(self.store.load_pin_saved()?.map(|p| p.mode))
     }
@@ -492,6 +497,10 @@ impl PassApp {
         let at_start = self.pin_mode()? == Some(quick::PinMode::Start);
         match quick::try_pin(pin.trim(), &mut seal, &account.user_id)? {
             PinAttempt::Opened(key) => {
+                // The count of wrong tries went back to 0: the keyring's copy too, or earlier misses come back at start
+                if at_start {
+                    self.keep_pin_in_keyring(&account.user_id, &seal)?;
+                }
                 s.pin = Some(seal);
                 let unlocked = unlock::with_account_key(&account, key)?;
                 self.open_with(&mut s, unlocked, false)?;
@@ -499,8 +508,7 @@ impl PassApp {
             }
             PinAttempt::Wrong { left } => {
                 if at_start {
-                    let json = serde_json::to_string(&seal).map_err(|e| PassError::Failed { reason: e.to_string() })?;
-                    self.keyring.set(quick::pin_secret_name(&account.user_id), json)?;
+                    self.keep_pin_in_keyring(&account.user_id, &seal)?;
                 }
                 s.pin = Some(seal);
                 Ok(PinResult::Wrong { tries_left: left })

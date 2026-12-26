@@ -27,3 +27,7 @@ zeroize = "1"
 
 [dev-dependencies]
 tempfile = "3"
+tiny_http = "0.12"
+hex = "0.4"
+rand08 = { package = "rand", version = "0.8" }
+vaultspec-account = { git = "https://github.com/VaultSpec/vaultspec-account", rev = "121fc9f41c81903456969db74062a851a1445622" }
