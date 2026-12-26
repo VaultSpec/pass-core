@@ -103,6 +103,17 @@ pub struct CloudClient {
     http: Http,
 }
 
+fn wrong_password() -> Error {
+    Error::Api(crate::error::ApiError {
+        status: 401,
+        code: "login_failed".into(),
+        message: "Wrong password.".into(),
+        retry_after: None,
+        current_version: None,
+        key_epoch: None,
+    })
+}
+
 pub fn is_outside_email(name: &str) -> bool {
     match name.rfind('@') {
         Some(at) if at > 0 => !DOMAINS.contains(&name[at + 1..].trim().to_lowercase().as_str()),
@@ -225,6 +236,73 @@ impl CloudClient {
             Some(json!({ "email": email, "password": password, "code": code.trim(), "app": self.app, "device": "web" })),
             None,
         )
+    }
+
+    /// A fresh password check (account spec §4.4): a reauth token, and OPAQUE's export key, which reopens the
+    /// password slot on this device.
+    fn reauth_with_key(&self, access_token: &str, password: &str) -> Result<(String, Zeroizing<Vec<u8>>), Error> {
+        let start = account::opaque::client_login_start(&mut OsRng, password).map_err(|_| Error::Kdf)?;
+        let s: LoginStart = self.call("POST", "/v2/reauth/start", Some(json!({ "startLoginRequest": start.request })), Some(access_token))?;
+        let fin = account::opaque::client_login_finish(&mut OsRng, &start.state, password, &s.login_response).map_err(|_| wrong_password())?;
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct R {
+            reauth_token: String,
+        }
+        let r: R = self.call(
+            "POST",
+            "/v2/reauth/finish",
+            Some(json!({ "loginId": s.login_id, "finishLoginRequest": fin.finalization })),
+            Some(access_token),
+        )?;
+        Ok((r.reauth_token, Zeroizing::new(fin.export_key)))
+    }
+
+    /// Proves the account password again (version 2). Wrong password: 401 `login_failed`.
+    pub fn reauth(&self, access_token: &str, password: &str) -> Result<String, Error> {
+        Ok(self.reauth_with_key(access_token, password)?.0)
+    }
+
+    /// The account password, proven the way this account takes it, for Pass calls that need it.
+    pub fn account_proof(&self, version2: bool, access_token: &str, password: &str) -> Result<crate::api::AccountProof, Error> {
+        if version2 {
+            return Ok(crate::api::AccountProof::ReauthToken(self.reauth(access_token, password)?));
+        }
+        self.call::<Value>("POST", "/v1/account/verify-password", Some(json!({ "password": password })), Some(access_token))?;
+        Ok(crate::api::AccountProof::Password(password.into()))
+    }
+
+    /// New account password; the account key and everything under it stay. Signs other devices out.
+    pub fn change_password(&self, signed_in: &SignedIn, current: &str, new: &str) -> Result<CloudSession, Error> {
+        let (reauth_token, export_key) = self.reauth_with_key(&signed_in.session.access_token, current)?;
+        // Opened again from the current password, so it works long after sign-in too
+        let account_key = Self::unlock(&signed_in.account, &export_key)?;
+        let reg = account::opaque::client_registration_start(&mut OsRng, new).map_err(|_| Error::Kdf)?;
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Start {
+            registration_response: String,
+        }
+        let token = Some(signed_in.session.access_token.as_str());
+        let s: Start = self.call(
+            "POST",
+            "/v2/password/start",
+            Some(json!({ "reauthToken": reauth_token, "registrationRequest": reg.request })),
+            token,
+        )?;
+        let fin = account::opaque::client_registration_finish(&mut OsRng, &reg.state, new, &s.registration_response).map_err(|_| Error::Kdf)?;
+        let slot = account::seal(&mut OsRng, &account::enc_key(&fin.export_key), account_key.as_ref(), &account::aad_password_slot(&signed_in.account.id));
+        self.call(
+            "POST",
+            "/v2/password/finish",
+            Some(json!({ "reauthToken": reauth_token, "registrationRecord": fin.record, "passwordSlot": slot })),
+            token,
+        )
+    }
+
+    /// Version 1 accounts: the password change at Cloud. Returns a new session pair.
+    pub fn legacy_change_password(&self, access_token: &str, current: &str, new: &str) -> Result<CloudSession, Error> {
+        self.call("POST", "/v1/account/password", Some(json!({ "currentPassword": current, "newPassword": new })), Some(access_token))
     }
 
     /// A new Cloud session pair. The refresh token is single use.

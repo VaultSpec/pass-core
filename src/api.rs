@@ -8,7 +8,15 @@ use serde_json::{json, Value};
 use crate::error::Error;
 use crate::http::Http;
 use crate::items::ItemData;
-use crate::vsp::{Envelope, Kdf, KeysJson, Registration, Signature, WrappedKey};
+use crate::vsp::{Credentials, Envelope, Kdf, KeysJson, Registration, Signature, WrappedKey};
+
+/// How the VaultSpec account password is proven to Pass: sent as it is (version 1 accounts), or a reauth token from
+/// OPAQUE (version 2, [`crate::cloud::CloudClient::reauth`]).
+#[derive(Clone, PartialEq, Eq)]
+pub enum AccountProof {
+    Password(String),
+    ReauthToken(String),
+}
 
 pub const PRODUCTION: &str = "https://pass-api.vaultspec.in";
 
@@ -266,6 +274,55 @@ impl PassClient {
         let session: Session = self.open_call("POST", "/auth/setup", body)?;
         self.adopt(&session.access_token, &session.refresh_token);
         Ok(session)
+    }
+
+    /// Any unlock-password change: the same account key sealed with the new password. Other devices are signed out.
+    pub fn change_password(&self, current_auth_key: &str, unlock_mode: UnlockMode, new: &Credentials) -> Result<(), Error> {
+        self.call::<Value>(
+            "POST",
+            "/auth/password",
+            Some(json!({ "current_auth_key": current_auth_key, "unlock_mode": unlock_mode, "new": new })),
+        )
+        .map(|_| ())
+    }
+
+    /// Recovery step 1: the recovery key proves itself; Pass emails a code and returns the recovery slot.
+    pub fn recover_start(&self, email: &str, recovery_auth_key: &str) -> Result<Envelope, Error> {
+        #[derive(Deserialize)]
+        struct R {
+            account_key_recovery: Envelope,
+        }
+        let r: R = self.open_call("POST", "/auth/recover/start", json!({ "email": email, "recovery_auth_key": recovery_auth_key }))?;
+        Ok(r.account_key_recovery)
+    }
+
+    /// Recovery step 2: the emailed code and the new unlock password. Every other device is signed out.
+    pub fn recover_finish(&self, email: &str, recovery_auth_key: &str, code: &str, new: &Credentials, unlock_mode: UnlockMode) -> Result<Session, Error> {
+        let session: Session = self.open_call(
+            "POST",
+            "/auth/recover/finish",
+            json!({
+                "email": email, "recovery_auth_key": recovery_auth_key, "code": code.trim(), "new": new,
+                "unlock_mode": unlock_mode, "device_name": self.device_name
+            }),
+        )?;
+        self.adopt(&session.access_token, &session.refresh_token);
+        Ok(session)
+    }
+
+    /// Forgot the second password: replaced from a device where the vault is open, signed with the account's keys.
+    pub fn reset_second_password(&self, cloud_token: &str, proof: &AccountProof, new: &Credentials, signature: &Signature) -> Result<(), Error> {
+        let mut body = json!({ "cloud_token": cloud_token, "new": new, "signature": signature, "unlock_mode": "second_password" });
+        match proof {
+            AccountProof::Password(p) => body["account_password"] = json!(p),
+            AccountProof::ReauthToken(t) => body["account_reauth_token"] = json!(t),
+        }
+        self.call::<Value>("POST", "/auth/second-password/reset", Some(body)).map(|_| ())
+    }
+
+    /// Deletes the Pass account (not the VaultSpec account), with authKey from the current unlock password.
+    pub fn delete_account(&self, auth_key: &str) -> Result<(), Error> {
+        self.call::<Value>("DELETE", "/auth/account", Some(json!({ "auth_key": auth_key }))).map(|_| ())
     }
 
     /// Ends this session on the server, then forgets its tokens.

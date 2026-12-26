@@ -478,3 +478,30 @@ pub fn open_private_keys(account_key: &[u8], sealed: &Envelope) -> Result<Privat
     let json: KeysJson = decrypt_json(account_key, sealed, aad::PRIVATE_KEYS)?;
     PrivateKeys::from_json(&json)
 }
+
+/// New unlock-password credentials sealing the same account key, for `/auth/password` and recovery.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Credentials {
+    pub kdf: Kdf,
+    pub salt: String,
+    pub auth_key: String,
+    pub account_key_password: Envelope,
+}
+
+pub fn new_credentials(password: &str, account_key: &[u8; 32], kdf: Kdf) -> Result<Credentials, Error> {
+    let salt: [u8; 16] = random();
+    let master = derive_master_key(password, &salt, &kdf)?;
+    Ok(Credentials {
+        kdf,
+        salt: b64(&salt),
+        auth_key: b64(derive_auth_key(master.as_ref()).as_ref()),
+        account_key_password: seal(derive_enc_key(master.as_ref()).as_ref(), account_key, aad::ACCOUNT_KEY_PASSWORD)?,
+    })
+}
+
+/// authKey from a password, to prove it to the server (`current_auth_key`, `/auth/account`).
+pub fn auth_key_for(password: &str, salt_b64: &str, kdf: &Kdf) -> Result<String, Error> {
+    let salt = unb64(salt_b64).map_err(|_| Error::Protocol("bad salt".into()))?;
+    let master = derive_master_key(password, &salt, kdf)?;
+    Ok(b64(derive_auth_key(master.as_ref()).as_ref()))
+}

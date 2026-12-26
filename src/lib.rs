@@ -13,6 +13,7 @@ pub mod edit;
 pub mod error;
 mod http;
 pub mod items;
+pub mod passwords;
 pub mod payload;
 pub mod quick;
 pub mod store;
