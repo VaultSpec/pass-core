@@ -184,6 +184,23 @@ impl Payload {
         }
     }
 
+    /// Files on the item, in display order (protocol §6, Attachments).
+    pub fn attachments(&self) -> Vec<crate::attachments::Attachment> {
+        self.0
+            .get("attachments")
+            .and_then(Value::as_array)
+            .map(|a| a.iter().filter_map(|f| serde_json::from_value(f.clone()).ok()).collect())
+            .unwrap_or_default()
+    }
+
+    pub fn set_attachments(&mut self, files: &[crate::attachments::Attachment]) {
+        if files.is_empty() {
+            self.0.remove("attachments");
+        } else {
+            self.0.insert("attachments".into(), serde_json::to_value(files).unwrap_or(Value::Array(vec![])));
+        }
+    }
+
     pub fn custom_fields(&self) -> Vec<CustomField> {
         self.0
             .get("fields")

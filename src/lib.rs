@@ -7,6 +7,7 @@
 //! [`unlock::with_password`] → [`api::PassClient::sync`] → [`items::open_vault_key`] and [`items::open_item`]. [`store::Store`] keeps it all between runs.
 
 pub mod api;
+pub mod attachments;
 pub mod cloud;
 pub mod encoding;
 pub mod edit;
@@ -17,6 +18,7 @@ pub mod org;
 pub mod passwords;
 pub mod payload;
 pub mod quick;
+pub mod rotate;
 pub mod store;
 pub mod unlock;
 pub mod vsp;

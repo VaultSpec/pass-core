@@ -50,11 +50,12 @@ pub fn create_vault(pass: &PassClient, cache: &mut Cache, unlocked: &Unlocked, n
 
 /// Replaces a vault's metadata (its name, and whatever else the owner set). Admins and owners.
 pub fn update_vault_metadata(pass: &PassClient, cache: &mut Cache, unlocked: &Unlocked, vault_id: &str, metadata: &Value) -> Result<(), Error> {
-    let v = vault(cache, vault_id)?;
+    let v = vault(cache, vault_id)?.clone();
     if !matches!(v.effective_role(), Role::Owner | Role::Admin) {
         return Err(Error::Forbidden);
     }
-    let key = items::open_vault_key(unlocked, v, &crate::org::my_teams(&cache.orgs))?;
+    let key = items::open_vault_key(unlocked, &v, &crate::org::my_teams(&cache.orgs))?;
+    crate::rotate::check_before_writing(cache, unlocked, &v, &key)?;
     let sealed = items::seal_vault_metadata(&key, vault_id, metadata)?;
     let updated = pass.update_vault(vault_id, &sealed, v.key_epoch)?;
     cache.vaults.insert(updated.id.clone(), updated);
@@ -81,7 +82,7 @@ pub fn save_item(
     item_id: Option<&str>,
     payload: &Value,
 ) -> Result<RemoteItem, Error> {
-    let v = vault(cache, vault_id)?;
+    let v = vault(cache, vault_id)?.clone();
     if !can_edit(v.effective_role()) {
         return Err(Error::Forbidden);
     }
@@ -92,8 +93,9 @@ pub fn save_item(
         }
         None => (new_id(), 0),
     };
-    let key = items::open_vault_key(unlocked, v, &crate::org::my_teams(&cache.orgs))?;
-    let data = seal_for(cache, v, &key, &id, payload)?;
+    let key = items::open_vault_key(unlocked, &v, &crate::org::my_teams(&cache.orgs))?;
+    crate::rotate::check_before_writing(cache, unlocked, &v, &key)?;
+    let data = seal_for(cache, &v, &key, &id, payload)?;
     let saved = pass.put_item(vault_id, &id, &data, expected, v.key_epoch)?;
     cache.items.insert(saved.id.clone(), saved.clone());
     Ok(saved)
@@ -112,17 +114,18 @@ pub fn delete_item(pass: &PassClient, cache: &mut Cache, item_id: &str) -> Resul
 /// Moves an item to another vault: a new id there, sealed with that vault's key. The old one becomes a tombstone.
 pub fn move_item(pass: &PassClient, cache: &mut Cache, unlocked: &Unlocked, item_id: &str, to_vault_id: &str) -> Result<RemoteItem, Error> {
     let item = cache.items.get(item_id).ok_or(Error::NotFound("item"))?.clone();
-    let from = vault(cache, &item.vault_id)?;
-    let to = vault(cache, to_vault_id)?;
+    let from = vault(cache, &item.vault_id)?.clone();
+    let to = vault(cache, to_vault_id)?.clone();
     if !can_edit(from.effective_role()) || !can_edit(to.effective_role()) {
         return Err(Error::Forbidden);
     }
     let data = item.data.as_ref().ok_or(Error::NotFound("item"))?;
-    let from_key = items::open_vault_key(unlocked, from, &crate::org::my_teams(&cache.orgs))?;
+    let from_key = items::open_vault_key(unlocked, &from, &crate::org::my_teams(&cache.orgs))?;
     let payload = items::open_item_json(&from_key, from.key_epoch, &from.id, item_id, data)?;
-    let to_key = items::open_vault_key(unlocked, to, &crate::org::my_teams(&cache.orgs))?;
+    let to_key = items::open_vault_key(unlocked, &to, &crate::org::my_teams(&cache.orgs))?;
+    crate::rotate::check_before_writing(cache, unlocked, &to, &to_key)?;
     let new_id = new_id();
-    let sealed = seal_for(cache, to, &to_key, &new_id, &payload)?;
+    let sealed = seal_for(cache, &to, &to_key, &new_id, &payload)?;
     let moved = pass.move_item(&item.vault_id, item_id, item.version, to_vault_id, &new_id, &sealed, to.key_epoch)?;
     cache.items.remove(item_id);
     cache.items.insert(moved.id.clone(), moved.clone());

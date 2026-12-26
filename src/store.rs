@@ -41,6 +41,12 @@ pub struct Cache {
     pub orgs: Vec<Value>,
     #[serde(default)]
     pub personal_key_changes: bool,
+    /// The highest key epoch accepted for each vault; a lower one is refused ([`crate::rotate::check_before_writing`]).
+    #[serde(default)]
+    pub accepted_epochs: BTreeMap<String, u64>,
+    /// Each person's key hash, remembered the first time ([`crate::rotate::check_pin`]).
+    #[serde(default)]
+    pub key_pins: BTreeMap<String, String>,
 }
 
 impl Cache {

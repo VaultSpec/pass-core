@@ -72,6 +72,47 @@ impl Http {
     }
 }
 
+impl Http {
+    /// Uploads bytes to a presigned storage URL: exactly `headers`, and never an `Authorization` header.
+    pub(crate) fn put_bytes(&self, url: &str, headers: &[(String, String)], bytes: &[u8]) -> Result<(), Error> {
+        let mut req = self.agent().put(url).timeout(Duration::from_secs(300));
+        for (k, v) in headers {
+            req = req.set(k, v);
+        }
+        match req.send_bytes(bytes) {
+            Ok(_) => Ok(()),
+            Err(ureq::Error::Status(status, r)) => Err(Error::Api(storage_error(status, r))),
+            Err(ureq::Error::Transport(_)) => Err(Error::Offline),
+        }
+    }
+
+    /// Downloads from a presigned storage URL, refusing more than `max` bytes.
+    pub(crate) fn get_bytes(&self, url: &str, max: usize) -> Result<Vec<u8>, Error> {
+        use std::io::Read;
+        let res = match self.agent().get(url).timeout(Duration::from_secs(300)).call() {
+            Ok(r) => r,
+            Err(ureq::Error::Status(status, r)) => return Err(Error::Api(storage_error(status, r))),
+            Err(ureq::Error::Transport(_)) => return Err(Error::Offline),
+        };
+        let mut out = Vec::new();
+        res.into_reader().take(max as u64 + 1).read_to_end(&mut out).map_err(|_| Error::Offline)?;
+        if out.len() > max {
+            return Err(Error::Protocol("the file is larger than it should be".into()));
+        }
+        Ok(out)
+    }
+}
+
+/// Storage answers in XML, not the API's JSON.
+fn storage_error(status: u16, _r: ureq::Response) -> ApiError {
+    let (code, message) = match status {
+        403 => ("link_expired", "The file link expired. Try again."),
+        404 => ("not_found", "The file isn't there."),
+        _ => ("storage_error", "The file couldn't be transferred. Try again."),
+    };
+    ApiError { status, code: code.into(), message: message.into(), retry_after: None, current_version: None, key_epoch: None }
+}
+
 fn header_number(r: &ureq::Response, name: &str) -> Option<u64> {
     r.header(name).and_then(|v| v.trim().parse().ok())
 }

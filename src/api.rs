@@ -123,6 +123,80 @@ pub struct RemoteVault {
     /// Routes to this vault through teams you're in; the highest role of all counts.
     #[serde(default)]
     pub teams: Vec<crate::org::TeamRoute>,
+    /// Someone lost the vault: whoever can should give it a new key ([`crate::rotate`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub needs_new_key: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct UploadSlot {
+    pub id: String,
+    pub upload_url: String,
+    #[serde(default)]
+    pub upload_headers: std::collections::BTreeMap<String, String>,
+    #[serde(default)]
+    pub expires_in: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct DownloadLink {
+    pub id: String,
+    pub download_url: String,
+    /// Encrypted bytes.
+    pub size: u64,
+    #[serde(default)]
+    pub expires_in: u64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub struct AttachmentUsage {
+    pub used: u64,
+    pub limit: u64,
+    pub max_file_size: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct UserKeys {
+    pub user_id: String,
+    #[serde(default)]
+    pub email: String,
+    pub public_keys: KeysJson,
+    pub public_keys_signature: Signature,
+    #[serde(default = "one")]
+    pub key_version: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct VaultMember {
+    pub user_id: String,
+    #[serde(default)]
+    pub email: String,
+    pub role: Role,
+    #[serde(default)]
+    pub added_by: Option<String>,
+    #[serde(default)]
+    pub grant_signature: Option<Signature>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct VaultTeamShare {
+    pub team_id: String,
+    #[serde(default)]
+    pub name: String,
+    pub role: Role,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct VaultMembers {
+    pub members: Vec<VaultMember>,
+    #[serde(default)]
+    pub teams: Vec<VaultTeamShare>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub struct Rotated {
+    pub key_epoch: u64,
+    pub revision: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -414,6 +488,57 @@ impl PassClient {
                 "data": data, "to_key_epoch": to_key_epoch
             })),
         )
+    }
+
+    // ─── Attachments (api.md "Attachments") ──────────────────────────────────
+
+    /// Reserves an upload of `size` encrypted bytes.
+    pub fn reserve_attachment(&self, vault: &str, item: &str, id: &str, size: usize) -> Result<UploadSlot, Error> {
+        self.call("POST", &format!("/vaults/{}/items/{}/attachments", encode(vault), encode(item)), Some(json!({ "id": id, "size": size })))
+    }
+
+    /// Uploads to the reserved slot (to storage, not the API).
+    pub fn upload(&self, slot: &UploadSlot, blob: &[u8]) -> Result<(), Error> {
+        let headers: Vec<(String, String)> = slot.upload_headers.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+        self.http.put_bytes(&slot.upload_url, &headers, blob)
+    }
+
+    /// Checks the upload. 409 `upload_missing`: retry shortly; 422 `size_mismatch`: start again.
+    pub fn complete_attachment(&self, vault: &str, id: &str) -> Result<(), Error> {
+        self.call::<Value>("POST", &format!("/vaults/{}/attachments/{}/complete", encode(vault), encode(id)), None).map(|_| ())
+    }
+
+    pub fn attachment_link(&self, vault: &str, id: &str) -> Result<DownloadLink, Error> {
+        self.call("GET", &format!("/vaults/{}/attachments/{}", encode(vault), encode(id)), None)
+    }
+
+    pub fn download(&self, link: &DownloadLink) -> Result<Vec<u8>, Error> {
+        self.http.get_bytes(&link.download_url, link.size as usize)
+    }
+
+    pub fn delete_attachment(&self, vault: &str, id: &str) -> Result<(), Error> {
+        self.call::<Value>("DELETE", &format!("/vaults/{}/attachments/{}", encode(vault), encode(id)), None).map(|_| ())
+    }
+
+    pub fn attachment_usage(&self) -> Result<AttachmentUsage, Error> {
+        self.call("GET", "/attachments/usage", None)
+    }
+
+    // ─── People and vault keys ───────────────────────────────────────────────
+
+    /// Someone's public keys, unverified: check them with [`crate::org::verify_user_keys`].
+    pub fn user_keys(&self, user_id: &str) -> Result<UserKeys, Error> {
+        self.call("GET", &format!("/auth/keys/{}", encode(user_id)), None)
+    }
+
+    pub fn members(&self, vault: &str) -> Result<VaultMembers, Error> {
+        self.call("GET", &format!("/vaults/{}/members", encode(vault)), None)
+    }
+
+    /// All or nothing. 409 `key_changed`, `vault_changed`, `recovery_changed`, `team_key_first`: sync and start again.
+    pub fn rotate_vault_key(&self, vault: &str, body: &crate::rotate::RotateBody) -> Result<Rotated, Error> {
+        let body = serde_json::to_value(body).map_err(|e| Error::Json(e.to_string()))?;
+        self.call("POST", &format!("/vaults/{}/rotate-key", encode(vault)), Some(body))
     }
 
     /// Everything changed since `since` (0: the whole state), with every page joined. Store the new `revision`
