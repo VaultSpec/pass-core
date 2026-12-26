@@ -199,6 +199,8 @@ pub struct ItemSummary {
     pub has_totp: bool,
     pub files: u32,
     pub updated_at: String,
+    /// What the item shows as its picture.
+    pub logo: ItemLogo,
 }
 
 #[derive(uniffi::Record, Clone, Debug)]
@@ -241,7 +243,74 @@ pub struct FileInfo {
     pub size: u64,
 }
 
+/// A card network's mark. `slug` names its bundled logo ([`brand_glyph`]); RuPay has none and is drawn as a wordmark.
+#[derive(uniffi::Record, Clone, Debug, PartialEq, Eq)]
+pub struct NetworkMark {
+    pub name: String,
+    pub short_name: String,
+    pub slug: Option<String>,
+    pub rgb: u32,
+}
+
+/// An Indian bank's mark: its logo in white on its colour, or its monogram.
+#[derive(uniffi::Record, Clone, Debug, PartialEq, Eq)]
+pub struct BankMark {
+    pub name: String,
+    pub monogram: String,
+    pub slug: Option<String>,
+    pub rgb: u32,
+}
+
+/// What an item shows as its picture, the same on every app (protocol § Website icons).
+#[derive(uniffi::Enum, Clone, Debug, PartialEq, Eq)]
+pub enum ItemLogo {
+    /// The item type's glyph in its tile.
+    Type,
+    /// VaultSpec's own logo, for its websites.
+    VaultSpec,
+    /// A bundled brand logo ([`brand_glyph`]) in `rgb` on a disc.
+    Brand { slug: String, rgb: u32 },
+    /// The initial in a colour of `hue`; `site_host`'s own icon ([`PassApp::site_icon`]) replaces it if there is one.
+    Initial { letter: String, hue: u32, site_host: Option<String> },
+    /// A card: its bank's mark with the network in the corner, or the network alone.
+    Card { network: Option<NetworkMark>, bank: Option<BankMark> },
+    Bank { bank: BankMark },
+}
+
+fn network_mark(n: pass_core::logo::Network) -> NetworkMark {
+    NetworkMark { name: n.name().into(), short_name: n.short_name().into(), slug: n.slug().map(String::from), rgb: n.rgb() }
+}
+
+fn bank_mark(b: pass_core::logo::Bank) -> BankMark {
+    BankMark { name: b.name.into(), monogram: b.monogram.into(), slug: b.slug.map(String::from), rgb: b.rgb }
+}
+
+fn item_logo(p: &Payload) -> ItemLogo {
+    use pass_core::logo::Logo;
+    match pass_core::logo::logo(p) {
+        Logo::Type => ItemLogo::Type,
+        Logo::VaultSpec => ItemLogo::VaultSpec,
+        Logo::Brand(slug) => ItemLogo::Brand { slug: slug.into(), rgb: pass_core::logo::brand(slug).map(|b| b.rgb).unwrap_or(0) },
+        Logo::Initial { letter, hue, site } => ItemLogo::Initial { letter, hue, site_host: site },
+        Logo::Card { network, bank } => ItemLogo::Card { network: network.map(network_mark), bank: bank.map(bank_mark) },
+        Logo::Bank(b) => ItemLogo::Bank { bank: bank_mark(b) },
+    }
+}
+
 // ─── Free functions ──────────────────────────────────────────────────────────
+
+/// A bundled brand logo's SVG path, in a 24 × 24 viewport (Simple Icons, CC0).
+#[uniffi::export]
+pub fn brand_glyph(slug: String) -> Option<String> {
+    pass_core::logo::brand(&slug).map(|b| b.path.to_string())
+}
+
+/// The logo for what's being typed in an editor (a login's websites and title, a card's network, bank and number).
+#[uniffi::export]
+pub fn logo_for(payload_json: String) -> ItemLogo {
+    serde_json::from_str(&payload_json).ok().and_then(Payload::from_value).map(|p| item_logo(&p)).unwrap_or(ItemLogo::Type)
+}
+
 
 /// Every item type with its fields, in the order the apps show them.
 #[uniffi::export]
@@ -640,6 +709,7 @@ impl PassApp {
                     has_totp: !p.text("totp").is_empty(),
                     files: p.attachments().len() as u32,
                     updated_at: i.updated_at.clone(),
+                    logo: item_logo(&p),
                 })
             })
             .collect();
@@ -667,6 +737,12 @@ impl PassApp {
 
     /// Saves an item (a new one when `item_id` is None) and returns its id. 409 `version_conflict`: someone else
     /// saved first; sync, then show both.
+    /// A website's own icon (PNG, ICO, JPEG, GIF or WebP), fetched only from that site and cached on this device; None
+    /// if it has none or can't be reached. Slow: call it off the UI thread, for the `site_host` of an [`ItemLogo`].
+    pub fn site_icon(&self, site_host: String) -> Option<Vec<u8>> {
+        pass_core::logo::site_icon(&site_host, &self.store.dir().join("site-icons"))
+    }
+
     pub fn save_item(&self, vault_id: String, item_id: Option<String>, payload_json: String) -> R<String> {
         let payload: Value = serde_json::from_str(&payload_json).map_err(|e| PassError::Failed { reason: format!("not an item: {e}") })?;
         if !payload.is_object() {

@@ -14,6 +14,7 @@ pub mod edit;
 pub mod error;
 mod http;
 pub mod items;
+pub mod logo;
 pub mod org;
 pub mod passwords;
 pub mod payload;

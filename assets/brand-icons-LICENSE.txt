@@ -1,0 +1,4 @@
+brand-icons.tsv: brand glyphs from Simple Icons (https://simpleicons.org), released under CC0 1.0 Universal
+(https://creativecommons.org/publicdomain/zero/1.0/). Each line is: slug, brand colour (hex), other names the
+apps match (| separated), and the glyph's SVG path in a 24 x 24 viewport. Brand names and logos remain the
+trademarks of their owners; they are shown only to help people recognise their own saved logins.
