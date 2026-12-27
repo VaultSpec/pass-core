@@ -199,6 +199,12 @@ pub struct VaultTeamShare {
     #[serde(default)]
     pub name: String,
     pub role: Role,
+    #[serde(default)]
+    pub team_epoch: u64,
+    #[serde(default)]
+    pub added_by: Option<String>,
+    #[serde(default)]
+    pub grant_signature: Option<Signature>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -826,7 +832,7 @@ impl PassClient {
 }
 
 /// Percent-encodes a path or query piece.
-fn encode(s: &str) -> String {
+pub(crate) fn encode(s: &str) -> String {
     s.bytes()
         .map(|b| match b {
             b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (b as char).to_string(),

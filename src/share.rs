@@ -241,7 +241,7 @@ pub fn check_in_log(state: &OrgState, who: &Someone) -> Result<(), Error> {
 }
 
 /// The organisation's recovery key, if it's the one its signed record names.
-fn recovery_key(org: &Value, state: &OrgState) -> Result<(Vec<u8>, u64), Error> {
+pub fn recovery_key(org: &Value, state: &OrgState) -> Result<(Vec<u8>, u64), Error> {
     let xwing = org["recovery_public"].as_str().and_then(|k| unb64(k).ok());
     match (xwing, &state.recovery) {
         (Some(x), Some(r)) if r.epoch == num(org, "recovery_epoch") && org::xwing_key_hash(&x) == r.key_hash => Ok((x, r.epoch)),

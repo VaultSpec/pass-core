@@ -70,6 +70,13 @@ pub struct Mock {
     pub events: Vec<Value>,
     /// This account hasn't set up Pass yet.
     pub needs_setup: bool,
+    /// Organisation teams (`GET /orgs/{id}/teams`), and the teams each vault is shared with.
+    pub org_teams: BTreeMap<String, Vec<Value>>,
+    pub vault_teams: BTreeMap<String, Vec<Value>>,
+    /// Keys of people who sign organisation records in the tests.
+    pub signers: BTreeMap<String, vsp::PrivateKeys>,
+    /// Bodies of key changes: ("vault" | "team", id, body).
+    pub key_changes: Vec<(String, String, Value)>,
     /// Product keys stored in the VaultSpec account, by product.
     pub product_keys: BTreeMap<String, Value>,
     /// The unlock_mode of each second-password reset.
@@ -84,7 +91,7 @@ fn reply(req: tiny_http::Request, status: u16, body: Value) {
 }
 
 impl Mock {
-    fn bump(&mut self) -> u64 {
+    pub fn bump(&mut self) -> u64 {
         self.revision += 1;
         self.revision
     }
@@ -407,7 +414,8 @@ fn handle(mock: &Mutex<Mock>, mut req: tiny_http::Request) {
         ("GET", ["vaults", id, "members"]) => {
             let members = m.members.get(*id).cloned().unwrap_or_default();
             let invites = m.invites.get(*id).cloned().unwrap_or_default();
-            reply(req, 200, json!({ "members": members, "invites": invites, "teams": [] }))
+            let teams = m.vault_teams.get(*id).cloned().unwrap_or_default();
+            reply(req, 200, json!({ "members": members, "invites": invites, "teams": teams }))
         }
         ("POST", ["vaults", id, "members"]) => {
             let user = body["user_id"].as_str().unwrap().to_string();
@@ -517,6 +525,84 @@ fn handle(mock: &Mutex<Mock>, mut req: tiny_http::Request) {
             let entries: Vec<Value> = log["entries"].as_array().unwrap().iter().filter(|e| e["seq"].as_u64().unwrap() > after).cloned().collect();
             reply(req, 200, json!({ "entries": entries, "keys": log["keys"] }))
         }
+        ("GET", ["attachments", "usage"]) => reply(req, 200, json!({ "used": 1_048_576, "limit": 1_073_741_824, "max_file_size": 104_857_600 })),
+        ("GET", ["orgs", id, "teams"]) => reply(req, 200, json!(m.org_teams.get(*id).cloned().unwrap_or_default())),
+        ("POST", ["orgs", org, "teams", team, "rotate-key"]) => {
+            let entry: pass_core::org::LogEntry = serde_json::from_value(body["entry"].clone()).unwrap();
+            let (org, team) = (org.to_string(), team.to_string());
+            m.org_logs.get_mut(&org).unwrap()["entries"].as_array_mut().unwrap().push(body["entry"].clone());
+            set_head(&mut m, &org, &entry);
+            let epoch = entry.args[1].parse::<u64>().unwrap();
+            let alex = m.pass_account["user_id"].as_str().unwrap().to_string();
+            for t in m.org_teams.get_mut(&org).unwrap().iter_mut().filter(|t| t["id"] == team.as_str()) {
+                t["epoch"] = json!(epoch);
+                t["public"][epoch.to_string()] = body["public"].clone();
+                let kept: Vec<Value> = t["members"].as_array().unwrap().iter().filter(|x| body["members"].get(x["user_id"].as_str().unwrap()).is_some()).cloned().collect();
+                t["members"] = json!(kept);
+            }
+            let record = m.orgs.iter_mut().find(|o| o["id"] == org.as_str()).unwrap();
+            for t in record["teams"].as_array_mut().unwrap().iter_mut().filter(|t| t["id"] == team.as_str()) {
+                t["epoch"] = json!(epoch);
+                t["keys"][epoch.to_string()] = body["members"][&alex]["wrapped"].clone();
+            }
+            m.key_changes.push(("team".into(), team, body));
+            reply(req, 200, json!({}))
+        }
+        ("PUT", ["vaults", vault, "teams", team]) => {
+            let name = m.org_teams.values().flatten().find(|t| t["id"] == *team).map(|t| t["name"].clone()).unwrap_or(Value::Null);
+            let alex = m.pass_account["user_id"].clone();
+            let list = m.vault_teams.entry(vault.to_string()).or_default();
+            list.retain(|t| t["team_id"] != *team);
+            list.push(json!({ "team_id": team, "name": name, "role": body["role"], "team_epoch": body["team_epoch"], "added_by": alex, "grant_signature": body["grant_signature"], "wrapped_key": body["wrapped_key"] }));
+            reply(req, 200, json!({}))
+        }
+        ("DELETE", ["vaults", vault, "teams", team]) => {
+            if let Some(l) = m.vault_teams.get_mut(*vault) {
+                l.retain(|t| t["team_id"] != *team);
+            }
+            reply(req, 204, Value::Null)
+        }
+        ("POST", ["vaults", id, "rotate-key"]) => {
+            let id = id.to_string();
+            let from = m.vaults[&id]["key_epoch"].as_u64().unwrap();
+            if body["from_epoch"].as_u64() != Some(from) {
+                return reply(req, 409, json!({ "error": "conflict", "message": "The key changed meanwhile." }));
+            }
+            let alex = m.pass_account["user_id"].as_str().unwrap().to_string();
+            let rev = m.bump();
+            let v = m.vaults.get_mut(&id).unwrap();
+            v["key_epoch"] = json!(from + 1);
+            v["metadata"] = body["metadata"].clone();
+            v["wrapped_key"] = body["members"][&alex]["wrapped_key"].clone();
+            v["grant_signature"] = body["members"][&alex]["grant_signature"].clone();
+            v["added_by"] = json!(alex);
+            v["needs_new_key"] = json!(false);
+            v["revision"] = json!(rev);
+            for (item, change) in body["items"].as_object().unwrap().clone() {
+                let rev = m.bump();
+                let i = m.items.get_mut(&item).unwrap();
+                if change.get("k").is_some() {
+                    // The server moves a version 2 item to the new epoch with its rewrapped key
+                    i["data"]["k"] = change["k"].clone();
+                    i["data"]["e"] = json!(from + 1);
+                } else {
+                    i["data"] = change["data"].clone();
+                }
+                i["version"] = json!(i["version"].as_u64().unwrap() + 1);
+                i["revision"] = json!(rev);
+            }
+            if let (Some(list), Some(teams)) = (m.vault_teams.get_mut(&id), body["teams"].as_object()) {
+                for t in list.iter_mut() {
+                    if let Some(k) = teams.get(t["team_id"].as_str().unwrap()) {
+                        t["wrapped_key"] = k["wrapped_key"].clone();
+                        t["team_epoch"] = k["team_epoch"].clone();
+                        t["grant_signature"] = k["grant_signature"].clone();
+                    }
+                }
+            }
+            m.key_changes.push(("vault".into(), id, body));
+            reply(req, 200, json!({ "key_epoch": from + 1, "revision": rev }))
+        }
         ("GET", ["orgs", id, "people"]) => reply(req, 200, json!(m.org_people.get(*id).cloned().unwrap_or_default())),
         ("POST", ["orgs", _, "events"]) => {
             let events = body["events"].as_array().cloned().unwrap_or_default();
@@ -625,6 +711,10 @@ pub fn start_with(addr: &str, password: &str, second_password: bool, two_factor:
         joins: BTreeMap::new(),
         events: Vec::new(),
         needs_setup: false,
+        org_teams: BTreeMap::new(),
+        vault_teams: BTreeMap::new(),
+        signers: BTreeMap::new(),
+        key_changes: Vec::new(),
         product_keys: BTreeMap::new(),
         resets: Vec::new(),
     };
@@ -736,4 +826,80 @@ pub fn sharing_demo(mock: &Arc<Mutex<Mock>>) {
         json!({ "user_id": alex, "email": "alex@vaultspec.me", "role": "admin", "added_by": PRIYA, "grant_signature": signature }),
     ]);
     m.joins.insert(ORG.into(), (record, vec![vault], vec![item]));
+}
+
+pub const PLATFORM: &str = "7e7e7e7e-0000-4000-8000-0000000000f1";
+
+fn set_head(m: &mut Mock, org: &str, entry: &pass_core::org::LogEntry) {
+    if let Some(record) = m.orgs.iter_mut().find(|o| o["id"] == org) {
+        record["log_seq"] = json!(entry.seq);
+        record["log_head"] = json!(pass_core::org::entry_hash(entry));
+    }
+}
+
+/// Appends an entry to an organisation's record, signed by `signer` (in `signers`).
+pub fn org_append(m: &mut Mock, org: &str, signer: &str, kind: &str, args: Vec<String>) {
+    let log = m.org_logs[org].clone();
+    let entries: Vec<pass_core::org::LogEntry> = serde_json::from_value(log["entries"].clone()).unwrap();
+    let keys: Vec<vsp::PublicKeys> = log["keys"].as_object().unwrap().values().map(|k| vsp::PublicKeys::from_json(&serde_json::from_value(k.clone()).unwrap()).unwrap()).collect();
+    let state = pass_core::org::verify_log(&entries, &keys, None).unwrap();
+    let e = pass_core::org::new_entry(&m.signers[signer], org, Some(&state), signer, kind, &args).unwrap();
+    m.org_logs.get_mut(org).unwrap()["entries"].as_array_mut().unwrap().push(serde_json::to_value(&e).unwrap());
+    set_head(m, org, &e);
+}
+
+/// Acme, already joined: Priya owns it, alex is an admin, Dana a member. The Platform team has alex and Dana, and
+/// "Engineering" is Acme's, alex and Priya its admins.
+pub fn teams_demo(mock: &Arc<Mutex<Mock>>) {
+    use pass_core::org::{self, Binding, Grant, GrantRole, RecipientKind};
+    let mut m = mock.lock().unwrap();
+    let alex = m.pass_account["user_id"].as_str().unwrap().to_string();
+    let alex_keys = vsp::PublicKeys::from_json(&serde_json::from_value(m.pass_account["public_keys"].clone()).unwrap()).unwrap();
+    let priya = person(&mut m, PRIYA, "priya@acme.example");
+    let dana = person(&mut m, DANA, "dana@acme.example");
+    let recovery = vsp::xwing_public_key(&pass_core::encoding::random::<32>());
+    let team_seed = pass_core::encoding::random::<32>();
+    let team_public = vsp::xwing_public_key(&team_seed);
+    let keys: BTreeMap<String, vsp::KeysJson> = [priya.public_keys(), dana.public_keys(), alex_keys.clone()].iter().map(|k| (org::key_hash(k), k.to_json())).collect();
+    m.org_logs.insert(ORG.into(), json!({ "entries": [], "keys": keys }));
+    m.orgs.push(json!({ "id": ORG, "name": "Acme", "role": "admin", "status": "active", "log_seq": 0, "log_head": "",
+        "recovery_public": b64(&recovery), "recovery_epoch": 1, "policies": {},
+        "teams": [{ "id": PLATFORM, "name": "Platform", "role": "member", "epoch": 1,
+                    "keys": { "1": org::wrap_key(&alex_keys.xwing, &team_seed, &Binding::team_for_user(PLATFORM, 1, &alex, 1)).unwrap() } }] }));
+    m.signers.insert(PRIYA.into(), priya.clone());
+    // The first entry is checked on its own
+    let first = org::new_entry(&priya, ORG, None, PRIYA, "create", &["1".into(), org::key_hash(&priya.public_keys())]).unwrap();
+    m.org_logs.get_mut(ORG).unwrap()["entries"].as_array_mut().unwrap().push(serde_json::to_value(&first).unwrap());
+    for (kind, args) in [
+        ("recovery", vec!["1".into(), org::xwing_key_hash(&recovery)]),
+        ("member", vec![alex.clone(), "admin".into(), "1".into(), org::key_hash(&alex_keys)]),
+        ("member", vec![DANA.into(), "member".into(), "1".into(), org::key_hash(&dana.public_keys())]),
+        ("team", vec![PLATFORM.into(), "1".into(), org::xwing_key_hash(&team_public)]),
+        ("team-member", vec![PLATFORM.into(), alex.clone(), "member".into()]),
+        ("team-member", vec![PLATFORM.into(), DANA.into(), "member".into()]),
+    ] {
+        org_append(&mut m, ORG, PRIYA, kind, args);
+    }
+    m.org_teams.insert(ORG.into(), vec![json!({ "id": PLATFORM, "name": "Platform", "epoch": 1, "public": { "1": b64(&team_public) },
+        "members": [{ "user_id": alex, "email": "alex@vaultspec.me", "role": "member" }, { "user_id": DANA, "email": "dana@acme.example", "role": "member" }] })]);
+
+    let key = pass_core::encoding::random::<32>();
+    let metadata = pass_core::items::seal_vault_metadata(&key, ENGINEERING, &json!({ "name": "Engineering" })).unwrap();
+    let wrapped = org::wrap_key(&alex_keys.xwing, &key, &Binding::vault_for_user(ENGINEERING, 1, &alex, 1)).unwrap();
+    let grant = Grant { org_id: Some(ORG.into()), vault_id: ENGINEERING.into(), epoch: 1, kind: RecipientKind::User, recipient_id: alex.clone(), recipient_epoch: 1, role: GrantRole::Admin, signer_id: PRIYA.into() };
+    let signature = org::sign_grant(&priya, &grant, &key).unwrap();
+    let rev = m.bump();
+    m.vaults.insert(ENGINEERING.into(), json!({ "id": ENGINEERING, "role": "admin", "metadata": metadata, "wrapped_key": wrapped, "revision": rev, "key_epoch": 1, "org_id": ORG, "kind": "shared", "added_by": PRIYA, "grant_signature": signature }));
+    for (n, v) in [(1, 1u32), (2, 2u32)] {
+        let id = format!("7e7e7e7e-0000-4000-8000-0000000000e{n}");
+        let fields = json!({ "type": "login", "title": format!("Server {n}"), "username": "deploy", "password": format!("demo-staging-{n}") });
+        // One of each version: version 1 is sealed again as 2, version 2 only gets its item key rewrapped
+        let data = if v == 1 { serde_json::to_value(vsp::seal(&key, fields.to_string().as_bytes(), &vsp::aad::item(ENGINEERING, &id)).unwrap()).unwrap() } else { serde_json::to_value(pass_core::items::seal_item_json(&key, 1, ENGINEERING, &id, &fields).unwrap()).unwrap() };
+        let rev = m.bump();
+        m.items.insert(id.clone(), json!({ "id": id, "vault_id": ENGINEERING, "data": data, "version": 1, "revision": rev, "updated_at": "2026-12-22T00:00:00Z" }));
+    }
+    m.members.insert(ENGINEERING.into(), vec![
+        json!({ "user_id": PRIYA, "email": "priya@acme.example", "role": "admin" }),
+        json!({ "user_id": alex, "email": "alex@vaultspec.me", "role": "admin", "added_by": PRIYA, "grant_signature": signature }),
+    ]);
 }

@@ -99,6 +99,17 @@ pub struct VaultTeamInfo {
     pub team_id: String,
     pub name: String,
     pub role: VaultRole,
+    /// Who shared it with the team (an email), and whether they signed exactly that.
+    pub added_by: Option<String>,
+    pub grant: GrantCheck,
+}
+
+/// A team a work vault can be shared with: its key is the one the signed record names.
+#[derive(uniffi::Record, Clone, Debug, PartialEq, Eq)]
+pub struct TeamChoice {
+    pub team_id: String,
+    pub name: String,
+    pub members: u32,
 }
 
 /// Everything the Share window shows for one vault.
@@ -490,7 +501,18 @@ impl PassApp {
         }
         // Owner first, then by role, then by email
         members.sort_by(|a, b| role_of(b.role).rank().cmp(&role_of(a.role).rank()).then(a.email.cmp(&b.email)));
+        let through_team = v.wrapped_key.is_none().then(|| v.teams.first()).flatten();
         let my_grant = match (v.role, &key, &v.added_by) {
+            _ if through_team.is_some() => match (&key, through_team.and_then(|r| r.added_by.clone())) {
+                (Some(key), Some(by)) => match fetch(&by).and_then(|k| share::someone(&k, &pins).ok()) {
+                    Some(signer) => {
+                        let r = through_team.expect("checked");
+                        pass_core::teams::check_team_grant(&r.team_id, r.team_epoch, r.role, r.grant_signature.as_ref(), &by, &signer.keys, &v, key).into()
+                    }
+                    None => GrantCheck::Failed,
+                },
+                _ => GrantCheck::Unverified,
+            },
             (Role::Owner, _, _) => GrantCheck::Owner,
             (_, Some(key), Some(by)) => match fetch(by).and_then(|k| share::someone(&k, &pins).ok()) {
                 Some(signer) => share::member_grant(v.grant_signature.as_ref(), &signer.keys, key, &v, &me.0, me.1, v.role, by).into(),
@@ -517,7 +539,22 @@ impl PassApp {
                 .iter()
                 .map(|i| VaultInviteInfo { id: i.id.clone(), email: i.email.clone(), role: i.role.into(), invited_by: i.invited_by.clone(), expires_at: i.expires_at.clone(), has_pass: i.user_id.is_some() })
                 .collect(),
-            teams: list.teams.iter().map(|t| VaultTeamInfo { team_id: t.team_id.clone(), name: t.name.clone(), role: t.role.into() }).collect(),
+            teams: list
+                .teams
+                .iter()
+                .map(|t| {
+                    let grant = match (&key, &t.added_by, &t.grant_signature) {
+                        (_, _, None) => GrantCheck::Unverified,
+                        (Some(key), Some(by), Some(_)) => match fetch(by).and_then(|k| share::someone(&k, &pins).ok()) {
+                            Some(signer) => pass_core::teams::check_team_grant(&t.team_id, t.team_epoch, t.role, t.grant_signature.as_ref(), by, &signer.keys, &v, key).into(),
+                            None => GrantCheck::Failed,
+                        },
+                        _ => GrantCheck::Failed,
+                    };
+                    let added_by = t.added_by.as_ref().map(|id| emails.get(id).cloned().filter(|e| !e.is_empty()).unwrap_or_else(|| "someone no longer here".into()));
+                    VaultTeamInfo { team_id: t.team_id.clone(), name: t.name.clone(), role: t.role.into(), added_by, grant }
+                })
+                .collect(),
         })
     }
 
@@ -924,5 +961,150 @@ mod tests {
         assert_eq!(link_summary("active", true, 0, t + 86_400 * 30, t), "View once, ends in 30 days");
         assert_eq!(link_summary("opened", true, 1, t, t), "Opened once, now ended");
         assert_eq!(link_summary("active", false, 0, t - 1, t), "Ended");
+    }
+}
+
+// ─── Teams and new keys ──────────────────────────────────────────────────────
+
+#[uniffi::export]
+impl PassApp {
+    /// Teams a work vault can be shared with: not already there, and only those whose key the signed record names.
+    pub fn teams_for(&self, vault_id: String) -> R<Vec<TeamChoice>> {
+        let (v, state) = {
+            let s = self.guard();
+            locked(&s)?;
+            let v = vault_of(&s, &vault_id)?;
+            let Some(org_id) = v.org_id.clone() else { return Ok(vec![]) };
+            let state = share::checked(&s.cache, &org_id, &s.org_problems)?.1.clone();
+            (v, state)
+        };
+        let org_id = v.org_id.clone().expect("checked");
+        let present: Vec<String> = self.pass.members(&vault_id)?.teams.into_iter().map(|t| t.team_id).collect();
+        let mut out: Vec<TeamChoice> = self
+            .pass
+            .org_teams(&org_id)?
+            .into_iter()
+            .filter(|t| !present.contains(&t.id) && pass_core::teams::checked_public(t, &state).is_some())
+            .map(|t| TeamChoice { team_id: t.id, name: t.name, members: t.members.len() as u32 })
+            .collect();
+        out.sort_by_key(|t| t.name.to_lowercase());
+        Ok(out)
+    }
+
+    /// Shares a work vault with a team, or changes the team's role there.
+    pub fn share_with_team(&self, vault_id: String, team_id: String, role: VaultRole) -> R<()> {
+        for attempt in 0..2 {
+            let mut s = self.guard();
+            let v = vault_of(&s, &vault_id)?;
+            let Some(org_id) = v.org_id.clone() else { return Err(refused("Only a work vault can be shared with a team.")) };
+            let key = sharing_key(&mut s, &v)?;
+            let state = share::checked(&s.cache, &org_id, &s.org_problems)?.1.clone();
+            let team = self.pass.org_teams(&org_id)?.into_iter().find(|t| t.id == team_id).ok_or_else(|| refused("That team was removed."))?;
+            let xwing = pass_core::teams::checked_public(&team, &state).ok_or_else(|| refused("This team's key doesn't match the signed record. Sync and try again."))?;
+            let grant_role = org::grant_role(role_of(role)).expect("every role has a grant role");
+            let target = pass_core::rotate::TeamTarget { id: team.id.clone(), epoch: team.epoch, xwing, role: grant_role };
+            let (u, _) = locked(&s)?;
+            let sealed = pass_core::teams::for_team(u, &v, &key, &target)?;
+            match self.pass.share_with_team(&vault_id, &team_id, role_of(role), &sealed, v.key_epoch) {
+                Err(e) if attempt == 0 && (is_code(&e, "team_key_changed") || is_code(&e, "key_changed")) => {
+                    let result = self.pass.sync(s.cache.revision)?;
+                    s.cache.apply(result);
+                    self.check_orgs(&mut s);
+                }
+                other => {
+                    other?;
+                    return Ok(());
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub fn remove_team(&self, vault_id: String, team_id: String) -> R<()> {
+        {
+            let s = self.guard();
+            locked(&s)?;
+        }
+        self.pass.unshare_with_team(&vault_id, &team_id)?;
+        Ok(())
+    }
+
+    /// Changes every key that needs it and that you can change: teams' first (as an owner or admin of the
+    /// organisation, or the team's manager), because a vault's new key is wrapped for them; then vaults someone lost.
+    /// Run after a sync, in the background. Returns how many keys changed; why one couldn't shows on its vault.
+    pub fn change_keys(&self) -> R<u32> {
+        let mut s = self.guard();
+        let u = s.unlocked.take().ok_or(PassError::Locked)?;
+        let changed = self.change_keys_with(&mut s, &u);
+        s.unlocked = Some(u);
+        let changed = changed?;
+        if changed > 0 {
+            let result = self.pass.sync(s.cache.revision)?;
+            s.cache.apply(result);
+            self.check_orgs(&mut s);
+        }
+        self.after_change(&mut s)?;
+        Ok(changed)
+    }
+}
+
+impl PassApp {
+    fn change_keys_with(&self, s: &mut State, u: &pass_core::unlock::Unlocked) -> R<u32> {
+        let mut changed = 0;
+        let orgs: Vec<Value> = s.cache.orgs.iter().filter(|o| o["status"] == "active" && !o["frozen"].as_bool().unwrap_or(false)).cloned().collect();
+        for o in orgs {
+            let Some(org_id) = o["id"].as_str().map(String::from) else { continue };
+            if s.org_problems.contains_key(&org_id) {
+                continue;
+            }
+            let manager_of_org = matches!(o["role"].as_str(), Some("owner" | "admin"));
+            let stale: Vec<String> = s.cache.org_pins.get(&org_id).and_then(|p| p.state.as_ref()).map(|st| {
+                st.teams.iter().filter(|(_, t)| t.stale && (manager_of_org || t.members.get(&u.user_id) == Some(&org::TeamRole::Manager))).map(|(id, _)| id.clone()).collect()
+            }).unwrap_or_default();
+            for team in stale {
+                match pass_core::teams::change_team_key(&self.pass, &mut s.cache, u, &org_id, &team, &s.org_problems.clone()) {
+                    Ok(true) => {
+                        changed += 1;
+                        // Its new key is in the record: check it before vaults use it
+                        let result = self.pass.sync(s.cache.revision)?;
+                        s.cache.apply(result);
+                        if let Some(o) = s.cache.orgs.iter().find(|x| x["id"].as_str() == Some(&org_id)).cloned() {
+                            if let Err(p) = share::check_org(&self.pass, &mut s.cache, u, &o) {
+                                s.org_problems.insert(org_id.clone(), p);
+                            }
+                        }
+                    }
+                    Ok(false) => {}
+                    Err(pass_core::Error::Offline) => return Err(PassError::Offline),
+                    // The next sync tries again; its vaults say what they wait for
+                    Err(_) => {}
+                }
+            }
+        }
+        let waiting: Vec<RemoteVault> = s.cache.vaults.values().filter(|v| v.needs_new_key && !v.deleted).cloned().collect();
+        for v in waiting {
+            let done = if v.org_id.is_some() {
+                if v.effective_role().rank() < Role::Admin.rank() {
+                    continue;
+                }
+                pass_core::rotate::rotate_org_vault(&self.pass, &mut s.cache, u, &v.id, &s.org_problems.clone())
+            } else {
+                if v.role != Role::Owner || !s.cache.personal_key_changes {
+                    continue;
+                }
+                pass_core::rotate::rotate_personal_vault(&self.pass, &mut s.cache, u, &v.id)
+            };
+            match done {
+                Ok(_) => {
+                    s.key_problems.remove(&v.id);
+                    changed += 1;
+                }
+                Err(pass_core::Error::Offline) => return Err(PassError::Offline),
+                Err(e) => {
+                    s.key_problems.insert(v.id.clone(), PassError::from(e).to_string());
+                }
+            }
+        }
+        Ok(changed)
     }
 }

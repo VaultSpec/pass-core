@@ -1259,3 +1259,87 @@ mod cloud_sign_in {
         assert_eq!(stored_pass_key(&mock), Some(pass_key()));
     }
 }
+
+// ─── Teams, and new keys after someone leaves ────────────────────────────────
+
+#[test]
+fn teams_and_new_keys_after_someone_leaves() {
+    use support::mock::{org_append, teams_demo, DANA, ENGINEERING, ORG, PLATFORM, PRIYA};
+    use vaultspec_pass_ffi::GrantCheck;
+    let (base, mock) = start(false, false);
+    teams_demo(&mock);
+    let dir = tempfile::tempdir().unwrap();
+    let app = app(&base, dir.path(), &Arc::new(MemoryKeyring::default()));
+    app.sign_in("alex".into(), PASSWORD.into()).unwrap();
+    app.sync().unwrap();
+
+    // A team key the record doesn't name isn't offered or used
+    let real = mock.lock().unwrap().org_teams[ORG][0]["public"]["1"].clone();
+    mock.lock().unwrap().org_teams.get_mut(ORG).unwrap()[0]["public"]["1"] = json!(pass_core::encoding::b64(&pass_core::vsp::xwing_public_key(&[9u8; 32])));
+    assert!(app.teams_for(ENGINEERING.into()).unwrap().is_empty());
+    assert!(failed(app.share_with_team(ENGINEERING.into(), PLATFORM.into(), VaultRole::Viewer)).contains("doesn't match the signed record"));
+    mock.lock().unwrap().org_teams.get_mut(ORG).unwrap()[0]["public"]["1"] = real;
+
+    // Sharing a work vault with a team: signed by alex, for the key the record names
+    let choices = app.teams_for(ENGINEERING.into()).unwrap();
+    assert_eq!(choices.iter().map(|t| (t.name.as_str(), t.members)).collect::<Vec<_>>(), vec![("Platform", 2)]);
+    app.share_with_team(ENGINEERING.into(), PLATFORM.into(), VaultRole::Editor).unwrap();
+    assert!(app.teams_for(ENGINEERING.into()).unwrap().is_empty());
+    let team = app.vault_sharing(ENGINEERING.into()).unwrap().teams.remove(0);
+    assert_eq!((team.name.as_str(), team.role, team.grant, team.added_by.as_deref()), ("Platform", VaultRole::Editor, GrantCheck::Verified, Some("alex@vaultspec.me")));
+
+    // Dana leaves the team: the team gets a new key first, then the vault, wrapped for the team's new key
+    {
+        let mut m = mock.lock().unwrap();
+        org_append(&mut m, ORG, PRIYA, "team-member", vec![PLATFORM.into(), DANA.into(), "none".into()]);
+        m.org_teams.get_mut(ORG).unwrap()[0]["members"].as_array_mut().unwrap().retain(|x| x["user_id"] != DANA);
+        let rev = m.bump();
+        let v = m.vaults.get_mut(ENGINEERING).unwrap();
+        v["needs_new_key"] = json!(true);
+        v["revision"] = json!(rev);
+    }
+    app.sync().unwrap();
+    let vault = || app.vaults().unwrap().into_iter().find(|v| v.id == ENGINEERING).unwrap();
+    assert!(vault().needs_new_key);
+    assert_eq!(app.change_keys().unwrap(), 2, "{:?}", vault().key_problem);
+    let v = vault();
+    assert!(!v.needs_new_key && v.key_problem.is_none());
+    {
+        let m = mock.lock().unwrap();
+        let kinds: Vec<&str> = m.key_changes.iter().map(|(k, _, _)| k.as_str()).collect();
+        assert_eq!(kinds, vec!["team", "vault"]);
+        let team = &m.key_changes[0].2;
+        assert!(team["members"].get(DANA).is_none() && team["members"].as_object().unwrap().len() == 1);
+        let vault = &m.key_changes[1].2;
+        assert_eq!(vault["teams"][PLATFORM]["team_epoch"], 2);
+        assert!(vault["recovery_key"].is_object());
+        assert_eq!(vault["members"].as_object().unwrap().len(), 2, "Priya and alex");
+        assert_eq!(m.vaults[ENGINEERING]["key_epoch"], 2);
+    }
+    // The record with the team's new key checks out, and everything still opens under the vault's new key
+    assert!(app.vault_sharing(ENGINEERING.into()).is_ok());
+    let items = app.items(Some(ENGINEERING.into()), String::new()).unwrap();
+    assert_eq!(items.iter().map(|i| i.title.as_str()).collect::<Vec<_>>(), vec!["Server 1", "Server 2"]);
+    for i in &items {
+        assert!(app.item_json(i.id.clone()).unwrap().contains("demo-staging-"));
+    }
+    // And saving uses it
+    let id = app.save_item(ENGINEERING.into(), None, json!({ "type": "note", "title": "After", "notes": "x" }).to_string()).unwrap();
+    assert!(app.item_json(id).unwrap().contains("After"));
+    let team = app.vault_sharing(ENGINEERING.into()).unwrap().teams.remove(0);
+    assert_eq!(team.grant, GrantCheck::Verified, "signed again for the new keys");
+
+    // Nothing waiting: nothing changes
+    assert_eq!(app.change_keys().unwrap(), 0);
+    app.remove_team(ENGINEERING.into(), PLATFORM.into()).unwrap();
+    assert!(app.vault_sharing(ENGINEERING.into()).unwrap().teams.is_empty());
+
+    // Vault icons and storage
+    app.set_vault_icon(ENGINEERING.into(), "work".into()).unwrap();
+    assert_eq!(vault().icon, "work");
+    assert_eq!(vault().name, "Engineering");
+    app.set_vault_icon(ENGINEERING.into(), String::new()).unwrap();
+    assert_eq!(vault().icon, "");
+    let usage = app.storage_usage().unwrap();
+    assert_eq!((usage.used, usage.limit, usage.max_file_size), (1_048_576, 1_073_741_824, 104_857_600));
+}

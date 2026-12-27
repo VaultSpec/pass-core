@@ -224,6 +224,16 @@ pub struct Vault {
     pub items: u32,
     /// False when its organisation doesn't allow exports.
     pub can_export: bool,
+    /// Someone lost access: [`PassApp::change_keys`] gives it a new key; `key_problem` says why it couldn't yet.
+    pub needs_new_key: bool,
+    pub key_problem: Option<String>,
+}
+
+#[derive(uniffi::Record, Clone, Debug, PartialEq, Eq)]
+pub struct StorageUsage {
+    pub used: u64,
+    pub limit: u64,
+    pub max_file_size: u64,
 }
 
 #[derive(uniffi::Record, Clone, Debug)]
@@ -538,6 +548,8 @@ struct State {
     previous: Option<Zeroizing<String>>,
     /// The VaultSpec account's keys during sign-in, until Pass's key is kept in the account.
     linked: Option<cloud_sign_in::Linked>,
+    /// Why a vault's key couldn't be changed yet ([`PassApp::change_keys`]), by vault.
+    key_problems: std::collections::HashMap<String, String>,
 }
 
 struct KeptCloud {
@@ -902,6 +914,7 @@ impl PassApp {
         s.pass_setup = None;
         s.previous = None;
         s.linked = None;
+        s.key_problems.clear();
         drop(s);
         self.ssh.forget();
         self.control.forget();
@@ -985,6 +998,8 @@ impl PassApp {
                     }),
                     items: s.opened.items.iter().filter(|i| i.vault_id == v.id).count() as u32,
                     can_export: v.org_id.as_ref().is_none_or(|id| !no_export.contains(id)),
+                    needs_new_key: s.cache.vaults.get(&v.id).is_some_and(|r| r.needs_new_key),
+                    key_problem: s.cache.vaults.get(&v.id).filter(|r| r.needs_new_key).and_then(|_| s.key_problems.get(&v.id).cloned()),
                 }
             })
             .collect())
@@ -1092,6 +1107,35 @@ impl PassApp {
         s.unlocked = Some(u);
         done?;
         self.after_change(&mut s)
+    }
+
+    /// The vault's picture: a name from the shared set ("work", "home", …), or empty for the default.
+    pub fn set_vault_icon(&self, vault_id: String, icon: String) -> R<()> {
+        let mut s = self.guard();
+        let u = s.unlocked.take().ok_or(PassError::Locked)?;
+        let mut metadata = s.opened.vaults.iter().find(|v| v.id == vault_id).map(|v| v.metadata.clone()).unwrap_or(Value::Null);
+        if !metadata.is_object() {
+            metadata = serde_json::json!({});
+        }
+        if icon.trim().is_empty() {
+            metadata.as_object_mut().expect("an object").remove("icon");
+        } else {
+            metadata["icon"] = icon.trim().into();
+        }
+        let done = edit::update_vault_metadata(&self.pass, &mut s.cache, &u, &vault_id, &metadata);
+        s.unlocked = Some(u);
+        done?;
+        self.after_change(&mut s)
+    }
+
+    /// Space used by files in your vaults, your plan's limit, and the largest file allowed (bytes).
+    pub fn storage_usage(&self) -> R<StorageUsage> {
+        {
+            let s = self.guard();
+            locked(&s)?;
+        }
+        let u = self.pass.attachment_usage()?;
+        Ok(StorageUsage { used: u.used, limit: u.limit, max_file_size: u.max_file_size })
     }
 
     pub fn delete_vault(&self, vault_id: String) -> R<()> {

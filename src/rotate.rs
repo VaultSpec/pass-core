@@ -238,6 +238,67 @@ pub fn rotate_personal_vault(pass: &PassClient, cache: &mut Cache, me: &Unlocked
     unreachable!()
 }
 
+/// Changes an organisation vault's key, as one of its admins: members' keys checked against the organisation's
+/// signed record, the key wrapped for each team that has it (their keys checked too, none waiting for a new key) and
+/// for the recovery key. Someone else being first, or a change meanwhile, means sync and try again (up to 3 times).
+pub fn rotate_org_vault(pass: &PassClient, cache: &mut Cache, me: &Unlocked, vault_id: &str, problems: &std::collections::HashMap<String, crate::share::OrgProblem>) -> Result<u64, Error> {
+    for attempt in 0..3 {
+        let vault = cache.vaults.get(vault_id).ok_or(Error::NotFound("vault"))?.clone();
+        let org_id = vault.org_id.clone().ok_or_else(|| Error::Protocol("a personal vault".into()))?;
+        if vault.effective_role().rank() < Role::Admin.rank() {
+            return Err(Error::Forbidden);
+        }
+        let (org, state) = crate::share::checked(cache, &org_id, problems).map(|(o, s)| (o.clone(), s.clone()))?;
+        let metadata = vault.metadata.clone().ok_or(Error::NotFound("vault metadata"))?;
+        let old_key = items::open_vault_key(me, &vault, &org::my_teams(&cache.orgs))?;
+        let current = pass.members(vault_id)?;
+        let mut people = Vec::new();
+        for m in current.members {
+            let person = if m.user_id == me.user_id {
+                Person { user_id: me.user_id.clone(), key_version: me.key_version, keys: me.public_keys.clone() }
+            } else {
+                let p = verify_user_keys(&pass.user_keys(&m.user_id)?)?;
+                if state.checked_member_keys(&p.user_id, &p.keys).is_none() {
+                    return Err(Error::Refused(format!("{}'s key isn't the one the organisation confirmed, so this vault's key wasn't changed.", if m.email.is_empty() { "Someone" } else { &m.email })));
+                }
+                p
+            };
+            people.push((person, m.role));
+        }
+        let mut teams = Vec::new();
+        if !current.teams.is_empty() {
+            let all = pass.org_teams(&org_id)?;
+            for share in &current.teams {
+                let name = if share.name.is_empty() { "a team" } else { &share.name };
+                let team = all.iter().find(|t| t.id == share.team_id);
+                let xwing = team.and_then(|t| crate::teams::checked_public(t, &state))
+                    .ok_or_else(|| Error::Refused(format!("The key of {name} doesn't match the signed record. Sync and try again.")))?;
+                if state.teams.get(&share.team_id).is_none_or(|t| t.stale) {
+                    return Err(Error::Refused(format!("Waiting for a new key for {name}. One of its managers, or an owner or admin, makes it by opening Pass.")));
+                }
+                let role = org::grant_role(share.role).expect("every role has a grant role");
+                teams.push(TeamTarget { id: share.team_id.clone(), epoch: team.expect("checked").epoch, xwing, role });
+            }
+        }
+        let (xwing, epoch) = crate::share::recovery_key(&org, &state)?;
+        let recovery = RecoveryTarget { org_id: org_id.clone(), epoch, xwing };
+        let vault_items: Vec<&RemoteItem> = cache.items.values().filter(|i| i.vault_id == vault_id && i.data.is_some()).collect();
+        let old = OldKey { vault_id, org_id: Some(&org_id), key: &old_key, epoch: vault.key_epoch };
+        let (body, _key) = new_vault_key(&old, &metadata, &vault_items, &people, me, Some(&recovery), &teams)
+            .map_err(|_| Error::Refused("An item in this vault can't be opened, so its key wasn't changed. Contact VaultSpec support.".into()))?;
+        match pass.rotate_vault_key(vault_id, &body) {
+            Ok(done) => {
+                cache.apply(pass.sync(cache.revision)?);
+                cache.accepted_epochs.insert(vault_id.into(), done.key_epoch);
+                return Ok(done.key_epoch);
+            }
+            Err(Error::Api(e)) if e.status == 409 && attempt < 2 => cache.apply(pass.sync(cache.revision)?),
+            Err(e) => return Err(e),
+        }
+    }
+    unreachable!()
+}
+
 /// Whether `signer` gave you this exact vault key (§8.3). The owner of a personal vault signs for themselves from
 /// epoch 2 on.
 pub fn check_vault_grant(vault: &RemoteVault, key: &[u8], signer_id: &str, signer: &PublicKeys, me: &Unlocked) -> GrantStatus {

@@ -34,6 +34,7 @@ pub mod share;
 pub mod ssh;
 pub mod sshkey;
 pub mod store;
+pub mod teams;
 pub mod unlock;
 pub mod vsp;
 
