@@ -1176,6 +1176,70 @@ static class _UniFFILib {
     
     
     
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
@@ -1865,6 +1929,66 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_org_apply_entry(RustBuffer @beforeJson,RustBuffer @entryJson,RustBuffer @keys,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_org_entry_hash(RustBuffer @entryJson,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_org_grant_message(RustBuffer @orgId,RustBuffer @binding,RustBuffer @role,RustBuffer @vaultKey,RustBuffer @signer,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_org_key_commitment(RustBuffer @key,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_org_key_hash(RustBuffer @keys,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_org_new_entry(RustBuffer @keys,RustBuffer @orgId,RustBuffer @stateJson,RustBuffer @signer,RustBuffer @kind,RustBuffer @args,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_org_open_item(RustBuffer @itemJson,RustBuffer @vaultKey,ulong @epoch,RustBuffer @vault,RustBuffer @item,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_org_open_recovery_kit(RustBuffer @kitKey,RustBuffer @envelope,RustBuffer @orgId,ulong @epoch,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_org_rewrap_item(RustBuffer @itemJson,RustBuffer @oldKey,ulong @epoch,RustBuffer @newKey,RustBuffer @vault,RustBuffer @item,RustBuffer @keyNonce,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_org_seal_item(RustBuffer @plaintext,RustBuffer @vaultKey,ulong @epoch,RustBuffer @vault,RustBuffer @item,RustBuffer @itemKey,RustBuffer @keyNonce,RustBuffer @nonce,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_org_seal_recovery_kit(RustBuffer @kitKey,RustBuffer @recoverySeed,RustBuffer @orgId,ulong @epoch,RustBuffer @nonce,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_org_unwrap(RustBuffer @wrapped,RustBuffer @xwingSeed,RustBuffer @binding,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_org_verify_log(RustBuffer @entriesJson,RustBuffer @keys,RustBuffer @pinSeq,RustBuffer @pinHash,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_org_wrap(RustBuffer @key,RustBuffer @recipientXwing,RustBuffer @binding,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_org_xwing_key_hash(RustBuffer @xwing,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_parse_link_emails(RustBuffer @text,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1906,6 +2030,74 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_vault_role_name(RustBuffer @role,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_vsp_decrypt_attachment(RustBuffer @fileKey,RustBuffer @blob,RustBuffer @id,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_vsp_encrypt_attachment(RustBuffer @fileKey,RustBuffer @data,RustBuffer @id,RustBuffer @nonce,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_vsp_fingerprint(RustBuffer @keys,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_vsp_hkdf(RustBuffer @ikm,RustBuffer @info,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_vsp_master_key(RustBuffer @password,RustBuffer @salt,uint @m,uint @t,uint @p,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_vsp_open(RustBuffer @key,RustBuffer @envelope,RustBuffer @aad,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_vsp_public_keys(RustBuffer @keys,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_vsp_recovery_key_from_text(RustBuffer @text,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_vsp_recovery_key_text(RustBuffer @key,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_vsp_seal(RustBuffer @key,RustBuffer @plaintext,RustBuffer @aad,RustBuffer @nonce,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_vsp_sign(RustBuffer @keys,RustBuffer @message,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_vsp_unwrap_vault_key(RustBuffer @keys,RustBuffer @wrapped,RustBuffer @vault,RustBuffer @user,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_vaultspec_pass_ffi_fn_func_vsp_verify(RustBuffer @keys,RustBuffer @message,RustBuffer @signature,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_vsp_wrap_vault_key(RustBuffer @recipientXwing,RustBuffer @vaultKey,RustBuffer @vault,RustBuffer @user,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_vsp_xwing_decapsulate(RustBuffer @seed,RustBuffer @ciphertext,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_vsp_xwing_encapsulate(RustBuffer @publicKey,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_vsp_xwing_public_key(RustBuffer @seed,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -2185,6 +2377,66 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_org_apply_entry(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_org_entry_hash(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_org_grant_message(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_org_key_commitment(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_org_key_hash(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_org_new_entry(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_org_open_item(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_org_open_recovery_kit(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_org_rewrap_item(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_org_seal_item(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_org_seal_recovery_kit(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_org_unwrap(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_org_verify_log(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_org_wrap(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_org_xwing_key_hash(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_parse_link_emails(
     );
 
@@ -2226,6 +2478,74 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_vault_role_name(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_vsp_decrypt_attachment(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_vsp_encrypt_attachment(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_vsp_fingerprint(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_vsp_hkdf(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_vsp_master_key(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_vsp_open(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_vsp_public_keys(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_vsp_recovery_key_from_text(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_vsp_recovery_key_text(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_vsp_seal(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_vsp_sign(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_vsp_unwrap_vault_key(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_vsp_verify(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_vsp_wrap_vault_key(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_vsp_xwing_decapsulate(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_vsp_xwing_encapsulate(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_vsp_xwing_public_key(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -2877,6 +3197,96 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_org_apply_entry();
+            if (checksum != 24425) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_org_apply_entry` checksum `24425`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_org_entry_hash();
+            if (checksum != 16671) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_org_entry_hash` checksum `16671`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_org_grant_message();
+            if (checksum != 55146) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_org_grant_message` checksum `55146`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_org_key_commitment();
+            if (checksum != 42339) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_org_key_commitment` checksum `42339`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_org_key_hash();
+            if (checksum != 24599) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_org_key_hash` checksum `24599`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_org_new_entry();
+            if (checksum != 27877) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_org_new_entry` checksum `27877`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_org_open_item();
+            if (checksum != 48667) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_org_open_item` checksum `48667`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_org_open_recovery_kit();
+            if (checksum != 1180) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_org_open_recovery_kit` checksum `1180`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_org_rewrap_item();
+            if (checksum != 16638) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_org_rewrap_item` checksum `16638`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_org_seal_item();
+            if (checksum != 13874) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_org_seal_item` checksum `13874`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_org_seal_recovery_kit();
+            if (checksum != 25088) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_org_seal_recovery_kit` checksum `25088`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_org_unwrap();
+            if (checksum != 1670) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_org_unwrap` checksum `1670`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_org_verify_log();
+            if (checksum != 36075) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_org_verify_log` checksum `36075`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_org_wrap();
+            if (checksum != 36660) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_org_wrap` checksum `36660`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_org_xwing_key_hash();
+            if (checksum != 16129) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_org_xwing_key_hash` checksum `16129`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_parse_link_emails();
             if (checksum != 20369) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_parse_link_emails` checksum `20369`, library returned `{checksum}`");
@@ -2940,6 +3350,108 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_vault_role_name();
             if (checksum != 19980) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_vault_role_name` checksum `19980`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_vsp_decrypt_attachment();
+            if (checksum != 1144) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_vsp_decrypt_attachment` checksum `1144`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_vsp_encrypt_attachment();
+            if (checksum != 43773) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_vsp_encrypt_attachment` checksum `43773`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_vsp_fingerprint();
+            if (checksum != 19586) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_vsp_fingerprint` checksum `19586`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_vsp_hkdf();
+            if (checksum != 40609) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_vsp_hkdf` checksum `40609`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_vsp_master_key();
+            if (checksum != 64925) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_vsp_master_key` checksum `64925`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_vsp_open();
+            if (checksum != 24261) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_vsp_open` checksum `24261`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_vsp_public_keys();
+            if (checksum != 21932) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_vsp_public_keys` checksum `21932`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_vsp_recovery_key_from_text();
+            if (checksum != 11599) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_vsp_recovery_key_from_text` checksum `11599`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_vsp_recovery_key_text();
+            if (checksum != 12988) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_vsp_recovery_key_text` checksum `12988`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_vsp_seal();
+            if (checksum != 32156) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_vsp_seal` checksum `32156`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_vsp_sign();
+            if (checksum != 32113) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_vsp_sign` checksum `32113`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_vsp_unwrap_vault_key();
+            if (checksum != 55609) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_vsp_unwrap_vault_key` checksum `55609`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_vsp_verify();
+            if (checksum != 20730) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_vsp_verify` checksum `20730`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_vsp_wrap_vault_key();
+            if (checksum != 20982) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_vsp_wrap_vault_key` checksum `20982`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_vsp_xwing_decapsulate();
+            if (checksum != 36704) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_vsp_xwing_decapsulate` checksum `36704`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_vsp_xwing_encapsulate();
+            if (checksum != 10397) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_vsp_xwing_encapsulate` checksum `10397`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_vsp_xwing_public_key();
+            if (checksum != 5885) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_vsp_xwing_public_key` checksum `5885`, library returned `{checksum}`");
             }
         }
         {
@@ -10532,6 +11044,275 @@ class FfiConverterTypeVaultTeamInfo: FfiConverterRustBuffer<VaultTeamInfo> {
 
 
 
+/// <summary>
+/// What a wrapped key is and exactly which recipient key it was made for (spec §8.1).
+/// `what`: vault-key, team-key or org-recovery-key. `kind`: user, team or recovery.
+/// </summary>
+public record VspBinding (
+    string @what, 
+    string @keyId, 
+    ulong @epoch, 
+    string @kind, 
+    string @recipientId, 
+    ulong @recipientEpoch
+) {
+}
+
+class FfiConverterTypeVspBinding: FfiConverterRustBuffer<VspBinding> {
+    public static FfiConverterTypeVspBinding INSTANCE = new FfiConverterTypeVspBinding();
+
+    public override VspBinding Read(BigEndianStream stream) {
+        return new VspBinding(
+            @what: FfiConverterString.INSTANCE.Read(stream),
+            @keyId: FfiConverterString.INSTANCE.Read(stream),
+            @epoch: FfiConverterUInt64.INSTANCE.Read(stream),
+            @kind: FfiConverterString.INSTANCE.Read(stream),
+            @recipientId: FfiConverterString.INSTANCE.Read(stream),
+            @recipientEpoch: FfiConverterUInt64.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(VspBinding value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@what)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@keyId)
+            + FfiConverterUInt64.INSTANCE.AllocationSize(value.@epoch)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@kind)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@recipientId)
+            + FfiConverterUInt64.INSTANCE.AllocationSize(value.@recipientEpoch);
+    }
+
+    public override void Write(VspBinding value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@what, stream);
+            FfiConverterString.INSTANCE.Write(value.@keyId, stream);
+            FfiConverterUInt64.INSTANCE.Write(value.@epoch, stream);
+            FfiConverterString.INSTANCE.Write(value.@kind, stream);
+            FfiConverterString.INSTANCE.Write(value.@recipientId, stream);
+            FfiConverterUInt64.INSTANCE.Write(value.@recipientEpoch, stream);
+    }
+}
+
+
+
+public record VspEncapsulation (
+    byte[] @secret, 
+    byte[] @ciphertext
+) {
+}
+
+class FfiConverterTypeVspEncapsulation: FfiConverterRustBuffer<VspEncapsulation> {
+    public static FfiConverterTypeVspEncapsulation INSTANCE = new FfiConverterTypeVspEncapsulation();
+
+    public override VspEncapsulation Read(BigEndianStream stream) {
+        return new VspEncapsulation(
+            @secret: FfiConverterByteArray.INSTANCE.Read(stream),
+            @ciphertext: FfiConverterByteArray.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(VspEncapsulation value) {
+        return 0
+            + FfiConverterByteArray.INSTANCE.AllocationSize(value.@secret)
+            + FfiConverterByteArray.INSTANCE.AllocationSize(value.@ciphertext);
+    }
+
+    public override void Write(VspEncapsulation value, BigEndianStream stream) {
+            FfiConverterByteArray.INSTANCE.Write(value.@secret, stream);
+            FfiConverterByteArray.INSTANCE.Write(value.@ciphertext, stream);
+    }
+}
+
+
+
+/// <summary>
+/// AES-256-GCM output: version, nonce and ciphertext, base64url.
+/// </summary>
+public record VspEnvelope (
+    uint @v, 
+    string @n, 
+    string @c
+) {
+}
+
+class FfiConverterTypeVspEnvelope: FfiConverterRustBuffer<VspEnvelope> {
+    public static FfiConverterTypeVspEnvelope INSTANCE = new FfiConverterTypeVspEnvelope();
+
+    public override VspEnvelope Read(BigEndianStream stream) {
+        return new VspEnvelope(
+            @v: FfiConverterUInt32.INSTANCE.Read(stream),
+            @n: FfiConverterString.INSTANCE.Read(stream),
+            @c: FfiConverterString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(VspEnvelope value) {
+        return 0
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@v)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@n)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@c);
+    }
+
+    public override void Write(VspEnvelope value, BigEndianStream stream) {
+            FfiConverterUInt32.INSTANCE.Write(value.@v, stream);
+            FfiConverterString.INSTANCE.Write(value.@n, stream);
+            FfiConverterString.INSTANCE.Write(value.@c, stream);
+    }
+}
+
+
+
+/// <summary>
+/// A person's three private seeds.
+/// </summary>
+public record VspPrivateKeys (
+    byte[] @xwing, 
+    byte[] @ed25519, 
+    byte[] @mldsa65
+) {
+}
+
+class FfiConverterTypeVspPrivateKeys: FfiConverterRustBuffer<VspPrivateKeys> {
+    public static FfiConverterTypeVspPrivateKeys INSTANCE = new FfiConverterTypeVspPrivateKeys();
+
+    public override VspPrivateKeys Read(BigEndianStream stream) {
+        return new VspPrivateKeys(
+            @xwing: FfiConverterByteArray.INSTANCE.Read(stream),
+            @ed25519: FfiConverterByteArray.INSTANCE.Read(stream),
+            @mldsa65: FfiConverterByteArray.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(VspPrivateKeys value) {
+        return 0
+            + FfiConverterByteArray.INSTANCE.AllocationSize(value.@xwing)
+            + FfiConverterByteArray.INSTANCE.AllocationSize(value.@ed25519)
+            + FfiConverterByteArray.INSTANCE.AllocationSize(value.@mldsa65);
+    }
+
+    public override void Write(VspPrivateKeys value, BigEndianStream stream) {
+            FfiConverterByteArray.INSTANCE.Write(value.@xwing, stream);
+            FfiConverterByteArray.INSTANCE.Write(value.@ed25519, stream);
+            FfiConverterByteArray.INSTANCE.Write(value.@mldsa65, stream);
+    }
+}
+
+
+
+/// <summary>
+/// A person's public keys, raw.
+/// </summary>
+public record VspPublicKeys (
+    byte[] @xwing, 
+    byte[] @ed25519, 
+    byte[] @mldsa65
+) {
+}
+
+class FfiConverterTypeVspPublicKeys: FfiConverterRustBuffer<VspPublicKeys> {
+    public static FfiConverterTypeVspPublicKeys INSTANCE = new FfiConverterTypeVspPublicKeys();
+
+    public override VspPublicKeys Read(BigEndianStream stream) {
+        return new VspPublicKeys(
+            @xwing: FfiConverterByteArray.INSTANCE.Read(stream),
+            @ed25519: FfiConverterByteArray.INSTANCE.Read(stream),
+            @mldsa65: FfiConverterByteArray.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(VspPublicKeys value) {
+        return 0
+            + FfiConverterByteArray.INSTANCE.AllocationSize(value.@xwing)
+            + FfiConverterByteArray.INSTANCE.AllocationSize(value.@ed25519)
+            + FfiConverterByteArray.INSTANCE.AllocationSize(value.@mldsa65);
+    }
+
+    public override void Write(VspPublicKeys value, BigEndianStream stream) {
+            FfiConverterByteArray.INSTANCE.Write(value.@xwing, stream);
+            FfiConverterByteArray.INSTANCE.Write(value.@ed25519, stream);
+            FfiConverterByteArray.INSTANCE.Write(value.@mldsa65, stream);
+    }
+}
+
+
+
+/// <summary>
+/// Ed25519 and ML-DSA-65 together; both must verify.
+/// </summary>
+public record VspSignature (
+    uint @v, 
+    string @ed25519, 
+    string @mldsa65
+) {
+}
+
+class FfiConverterTypeVspSignature: FfiConverterRustBuffer<VspSignature> {
+    public static FfiConverterTypeVspSignature INSTANCE = new FfiConverterTypeVspSignature();
+
+    public override VspSignature Read(BigEndianStream stream) {
+        return new VspSignature(
+            @v: FfiConverterUInt32.INSTANCE.Read(stream),
+            @ed25519: FfiConverterString.INSTANCE.Read(stream),
+            @mldsa65: FfiConverterString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(VspSignature value) {
+        return 0
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@v)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@ed25519)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@mldsa65);
+    }
+
+    public override void Write(VspSignature value, BigEndianStream stream) {
+            FfiConverterUInt32.INSTANCE.Write(value.@v, stream);
+            FfiConverterString.INSTANCE.Write(value.@ed25519, stream);
+            FfiConverterString.INSTANCE.Write(value.@mldsa65, stream);
+    }
+}
+
+
+
+/// <summary>
+/// A key sealed to someone's X-Wing public key.
+/// </summary>
+public record VspWrappedKey (
+    uint @v, 
+    string @kem, 
+    string @n, 
+    string @c
+) {
+}
+
+class FfiConverterTypeVspWrappedKey: FfiConverterRustBuffer<VspWrappedKey> {
+    public static FfiConverterTypeVspWrappedKey INSTANCE = new FfiConverterTypeVspWrappedKey();
+
+    public override VspWrappedKey Read(BigEndianStream stream) {
+        return new VspWrappedKey(
+            @v: FfiConverterUInt32.INSTANCE.Read(stream),
+            @kem: FfiConverterString.INSTANCE.Read(stream),
+            @n: FfiConverterString.INSTANCE.Read(stream),
+            @c: FfiConverterString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(VspWrappedKey value) {
+        return 0
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@v)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@kem)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@n)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@c);
+    }
+
+    public override void Write(VspWrappedKey value, BigEndianStream stream) {
+            FfiConverterUInt32.INSTANCE.Write(value.@v, stream);
+            FfiConverterString.INSTANCE.Write(value.@kem, stream);
+            FfiConverterString.INSTANCE.Write(value.@n, stream);
+            FfiConverterString.INSTANCE.Write(value.@c, stream);
+    }
+}
+
+
+
 
 
 public record AgentApprovalChoice {
@@ -11529,6 +12310,155 @@ class FfiConverterTypePinResult : FfiConverterRustBuffer<PinResult>{
 
 
 
+public class ProtocolException: UniffiException {
+    ProtocolException() : base() {}
+    ProtocolException(String @Message) : base(@Message) {}
+
+    // Each variant is a nested class
+    
+    /// <summary>
+    /// Wrong key, damaged data, or data bound to something else.
+    /// </summary>
+    
+    public class Decrypt : ProtocolException {
+        public Decrypt() : base() {}
+    }
+    
+    
+    /// <summary>
+    /// Made by a newer version of the app.
+    /// </summary>
+    
+    public class Unsupported : ProtocolException {
+        public Unsupported() : base() {}
+    }
+    
+    
+    
+    public class InvalidRecoveryKey : ProtocolException {
+        public InvalidRecoveryKey() : base() {}
+    }
+    
+    
+    
+    public class Invalid : ProtocolException {
+        // Members
+        public string @reason;
+
+        // Constructor
+        public Invalid(
+                string @reason) : base(
+                "@reason" + "=" + @reason) {
+
+            this.@reason = @reason;
+        }
+    }
+    
+    /// <summary>
+    /// The organisation log stopped at an entry: `code` is unsupported, invalid, chain, signature, forbidden or rollback.
+    /// </summary>
+    
+    public class Log : ProtocolException {
+        // Members
+        public string @code;
+        public string @reason;
+
+        // Constructor
+        public Log(
+                string @code, 
+                string @reason) : base(
+                "@code" + "=" + @code+ ", " +
+                "@reason" + "=" + @reason) {
+
+            this.@code = @code;
+
+            this.@reason = @reason;
+        }
+    }
+    
+
+    
+}
+
+class FfiConverterTypeProtocolError : FfiConverterRustBuffer<ProtocolException>, CallStatusErrorHandler<ProtocolException> {
+    public static FfiConverterTypeProtocolError INSTANCE = new FfiConverterTypeProtocolError();
+
+    public override ProtocolException Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new ProtocolException.Decrypt();
+            case 2:
+                return new ProtocolException.Unsupported();
+            case 3:
+                return new ProtocolException.InvalidRecoveryKey();
+            case 4:
+                return new ProtocolException.Invalid(
+                    FfiConverterString.INSTANCE.Read(stream));
+            case 5:
+                return new ProtocolException.Log(
+                    FfiConverterString.INSTANCE.Read(stream),
+                    FfiConverterString.INSTANCE.Read(stream));
+            default:
+                throw new InternalException(String.Format("invalid error value '{0}' in FfiConverterTypeProtocolError.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(ProtocolException value) {
+        switch (value) {
+
+            case ProtocolException.Decrypt variant_value:
+                return 4;
+
+            case ProtocolException.Unsupported variant_value:
+                return 4;
+
+            case ProtocolException.InvalidRecoveryKey variant_value:
+                return 4;
+
+            case ProtocolException.Invalid variant_value:
+                return 4
+                    + FfiConverterString.INSTANCE.AllocationSize(variant_value.@reason);
+
+            case ProtocolException.Log variant_value:
+                return 4
+                    + FfiConverterString.INSTANCE.AllocationSize(variant_value.@code)
+                    + FfiConverterString.INSTANCE.AllocationSize(variant_value.@reason);
+            default:
+                throw new InternalException(String.Format("invalid error value '{0}' in FfiConverterTypeProtocolError.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(ProtocolException value, BigEndianStream stream) {
+        switch (value) {
+            case ProtocolException.Decrypt variant_value:
+                stream.WriteInt(1);
+                break;
+            case ProtocolException.Unsupported variant_value:
+                stream.WriteInt(2);
+                break;
+            case ProtocolException.InvalidRecoveryKey variant_value:
+                stream.WriteInt(3);
+                break;
+            case ProtocolException.Invalid variant_value:
+                stream.WriteInt(4);
+                FfiConverterString.INSTANCE.Write(variant_value.@reason, stream);
+                break;
+            case ProtocolException.Log variant_value:
+                stream.WriteInt(5);
+                FfiConverterString.INSTANCE.Write(variant_value.@code, stream);
+                FfiConverterString.INSTANCE.Write(variant_value.@reason, stream);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid error value '{0}' in FfiConverterTypeProtocolError.Write()", value));
+        }
+    }
+}
+
+
+
+
+
 public enum QuickFieldKind: int {
     
     Text,
@@ -12032,6 +12962,37 @@ class FfiConverterOptionalUInt32: FfiConverterRustBuffer<uint?> {
         } else {
             stream.WriteByte(1);
             FfiConverterUInt32.INSTANCE.Write((uint)value, stream);
+        }
+    }
+}
+
+
+
+
+class FfiConverterOptionalUInt64: FfiConverterRustBuffer<ulong?> {
+    public static FfiConverterOptionalUInt64 INSTANCE = new FfiConverterOptionalUInt64();
+
+    public override ulong? Read(BigEndianStream stream) {
+        if (stream.ReadByte() == 0) {
+            return null;
+        }
+        return FfiConverterUInt64.INSTANCE.Read(stream);
+    }
+
+    public override int AllocationSize(ulong? value) {
+        if (value == null) {
+            return 1;
+        } else {
+            return 1 + FfiConverterUInt64.INSTANCE.AllocationSize((ulong)value);
+        }
+    }
+
+    public override void Write(ulong? value, BigEndianStream stream) {
+        if (value == null) {
+            stream.WriteByte(0);
+        } else {
+            stream.WriteByte(1);
+            FfiConverterUInt64.INSTANCE.Write((ulong)value, stream);
         }
     }
 }
@@ -14006,6 +14967,52 @@ class FfiConverterSequenceTypeVaultTeamInfo: FfiConverterRustBuffer<VaultTeamInf
 
 
 
+class FfiConverterSequenceTypeVspPublicKeys: FfiConverterRustBuffer<VspPublicKeys[]> {
+    public static FfiConverterSequenceTypeVspPublicKeys INSTANCE = new FfiConverterSequenceTypeVspPublicKeys();
+
+    public override VspPublicKeys[]  Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        if (length == 0) {
+            return [];
+        }
+
+        var result = new VspPublicKeys[(length)];
+        var readFn = FfiConverterTypeVspPublicKeys.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result[i] = readFn(stream);
+        }
+        return result;
+    }
+
+    public override int AllocationSize(VspPublicKeys[]  value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeVspPublicKeys.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(VspPublicKeys[] value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Length);
+        var writerFn = FfiConverterTypeVspPublicKeys.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
 class FfiConverterSequenceTypeQuickStep: FfiConverterRustBuffer<QuickStep[]> {
     public static FfiConverterSequenceTypeQuickStep INSTANCE = new FfiConverterSequenceTypeQuickStep();
 
@@ -14291,6 +15298,164 @@ public static class PassCore {
 
 
     /// <summary>
+    /// One entry on top of `before_json`; `keys` are the public keys the log may name. Returns the new state's JSON.
+    /// </summary>
+    /// <exception cref="ProtocolException"></exception>
+    public static string OrgApplyEntry(string? @beforeJson, string @entryJson, VspPublicKeys[] @keys) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_org_apply_entry(FfiConverterOptionalString.INSTANCE.Lower(@beforeJson), FfiConverterString.INSTANCE.Lower(@entryJson), FfiConverterSequenceTypeVspPublicKeys.INSTANCE.Lower(@keys), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// An entry's hash: what the next entry's `prev` and a pin hold. Leaves the signature out.
+    /// </summary>
+    /// <exception cref="ProtocolException"></exception>
+    public static string OrgEntryHash(string @entryJson) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_org_entry_hash(FfiConverterString.INSTANCE.Lower(@entryJson), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// What the signer signs when giving `binding`'s vault key to someone with `role`. `org_id` is None for a person's vault.
+    /// </summary>
+    /// <exception cref="ProtocolException"></exception>
+    public static byte[] OrgGrantMessage(string? @orgId, VspBinding @binding, string @role, byte[] @vaultKey, string @signer) {
+        return FfiConverterByteArray.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_org_grant_message(FfiConverterOptionalString.INSTANCE.Lower(@orgId), FfiConverterTypeVspBinding.INSTANCE.Lower(@binding), FfiConverterString.INSTANCE.Lower(@role), FfiConverterByteArray.INSTANCE.Lower(@vaultKey), FfiConverterString.INSTANCE.Lower(@signer), ref _status)
+));
+    }
+
+
+    public static string OrgKeyCommitment(byte[] @key) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_org_key_commitment(FfiConverterByteArray.INSTANCE.Lower(@key), ref _status)
+));
+    }
+
+
+    /// <exception cref="ProtocolException"></exception>
+    public static string OrgKeyHash(VspPublicKeys @keys) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_org_key_hash(FfiConverterTypeVspPublicKeys.INSTANCE.Lower(@keys), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// A new signed entry after `state_json` (None for the first); returns the entry's JSON.
+    /// </summary>
+    /// <exception cref="ProtocolException"></exception>
+    public static string OrgNewEntry(VspPrivateKeys @keys, string @orgId, string? @stateJson, string @signer, string @kind, string[] @args) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_org_new_entry(FfiConverterTypeVspPrivateKeys.INSTANCE.Lower(@keys), FfiConverterString.INSTANCE.Lower(@orgId), FfiConverterOptionalString.INSTANCE.Lower(@stateJson), FfiConverterString.INSTANCE.Lower(@signer), FfiConverterString.INSTANCE.Lower(@kind), FfiConverterSequenceString.INSTANCE.Lower(@args), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Opens an item in either format, from its stored JSON.
+    /// </summary>
+    /// <exception cref="ProtocolException"></exception>
+    public static byte[] OrgOpenItem(string @itemJson, byte[] @vaultKey, ulong @epoch, string @vault, string @item) {
+        return FfiConverterByteArray.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_org_open_item(FfiConverterString.INSTANCE.Lower(@itemJson), FfiConverterByteArray.INSTANCE.Lower(@vaultKey), FfiConverterUInt64.INSTANCE.Lower(@epoch), FfiConverterString.INSTANCE.Lower(@vault), FfiConverterString.INSTANCE.Lower(@item), ref _status)
+));
+    }
+
+
+    /// <exception cref="ProtocolException"></exception>
+    public static byte[] OrgOpenRecoveryKit(byte[] @kitKey, VspEnvelope @envelope, string @orgId, ulong @epoch) {
+        return FfiConverterByteArray.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_org_open_recovery_kit(FfiConverterByteArray.INSTANCE.Lower(@kitKey), FfiConverterTypeVspEnvelope.INSTANCE.Lower(@envelope), FfiConverterString.INSTANCE.Lower(@orgId), FfiConverterUInt64.INSTANCE.Lower(@epoch), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The item under the vault's next key (epoch + 1).
+    /// </summary>
+    /// <exception cref="ProtocolException"></exception>
+    public static string OrgRewrapItem(string @itemJson, byte[] @oldKey, ulong @epoch, byte[] @newKey, string @vault, string @item, byte[]? @keyNonce) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_org_rewrap_item(FfiConverterString.INSTANCE.Lower(@itemJson), FfiConverterByteArray.INSTANCE.Lower(@oldKey), FfiConverterUInt64.INSTANCE.Lower(@epoch), FfiConverterByteArray.INSTANCE.Lower(@newKey), FfiConverterString.INSTANCE.Lower(@vault), FfiConverterString.INSTANCE.Lower(@item), FfiConverterOptionalByteArray.INSTANCE.Lower(@keyNonce), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Seals an item as version 2 with a new item key; returns its stored JSON ({v, e, k, n, c}). The key and nonces
+    /// are for test vectors only.
+    /// </summary>
+    /// <exception cref="ProtocolException"></exception>
+    public static string OrgSealItem(byte[] @plaintext, byte[] @vaultKey, ulong @epoch, string @vault, string @item, byte[]? @itemKey, byte[]? @keyNonce, byte[]? @nonce) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_org_seal_item(FfiConverterByteArray.INSTANCE.Lower(@plaintext), FfiConverterByteArray.INSTANCE.Lower(@vaultKey), FfiConverterUInt64.INSTANCE.Lower(@epoch), FfiConverterString.INSTANCE.Lower(@vault), FfiConverterString.INSTANCE.Lower(@item), FfiConverterOptionalByteArray.INSTANCE.Lower(@itemKey), FfiConverterOptionalByteArray.INSTANCE.Lower(@keyNonce), FfiConverterOptionalByteArray.INSTANCE.Lower(@nonce), ref _status)
+));
+    }
+
+
+    /// <exception cref="ProtocolException"></exception>
+    public static VspEnvelope OrgSealRecoveryKit(byte[] @kitKey, byte[] @recoverySeed, string @orgId, ulong @epoch, byte[]? @nonce) {
+        return FfiConverterTypeVspEnvelope.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_org_seal_recovery_kit(FfiConverterByteArray.INSTANCE.Lower(@kitKey), FfiConverterByteArray.INSTANCE.Lower(@recoverySeed), FfiConverterString.INSTANCE.Lower(@orgId), FfiConverterUInt64.INSTANCE.Lower(@epoch), FfiConverterOptionalByteArray.INSTANCE.Lower(@nonce), ref _status)
+));
+    }
+
+
+    /// <exception cref="ProtocolException"></exception>
+    public static byte[] OrgUnwrap(VspWrappedKey @wrapped, byte[] @xwingSeed, VspBinding @binding) {
+        return FfiConverterByteArray.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_org_unwrap(FfiConverterTypeVspWrappedKey.INSTANCE.Lower(@wrapped), FfiConverterByteArray.INSTANCE.Lower(@xwingSeed), FfiConverterTypeVspBinding.INSTANCE.Lower(@binding), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Replays a whole log (a JSON array of entries) against what this device pinned.
+    /// </summary>
+    /// <exception cref="ProtocolException"></exception>
+    public static string OrgVerifyLog(string @entriesJson, VspPublicKeys[] @keys, ulong? @pinSeq, string? @pinHash) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_org_verify_log(FfiConverterString.INSTANCE.Lower(@entriesJson), FfiConverterSequenceTypeVspPublicKeys.INSTANCE.Lower(@keys), FfiConverterOptionalUInt64.INSTANCE.Lower(@pinSeq), FfiConverterOptionalString.INSTANCE.Lower(@pinHash), ref _status)
+));
+    }
+
+
+    /// <exception cref="ProtocolException"></exception>
+    public static VspWrappedKey OrgWrap(byte[] @key, byte[] @recipientXwing, VspBinding @binding) {
+        return FfiConverterTypeVspWrappedKey.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_org_wrap(FfiConverterByteArray.INSTANCE.Lower(@key), FfiConverterByteArray.INSTANCE.Lower(@recipientXwing), FfiConverterTypeVspBinding.INSTANCE.Lower(@binding), ref _status)
+));
+    }
+
+
+    public static string OrgXwingKeyHash(byte[] @xwing) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_org_xwing_key_hash(FfiConverterByteArray.INSTANCE.Lower(@xwing), ref _status)
+));
+    }
+
+
+    /// <summary>
     /// The addresses in "a@x.com, b@y.com"; None if one isn't an address.
     /// </summary>
     public static string[]? ParseLinkEmails(string @text) {
@@ -14401,6 +15566,169 @@ public static class PassCore {
         return FfiConverterString.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_vault_role_name(FfiConverterTypeVaultRole.INSTANCE.Lower(@role), ref _status)
+));
+    }
+
+
+    /// <exception cref="ProtocolException"></exception>
+    public static byte[] VspDecryptAttachment(byte[] @fileKey, byte[] @blob, string @id) {
+        return FfiConverterByteArray.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_vsp_decrypt_attachment(FfiConverterByteArray.INSTANCE.Lower(@fileKey), FfiConverterByteArray.INSTANCE.Lower(@blob), FfiConverterString.INSTANCE.Lower(@id), ref _status)
+));
+    }
+
+
+    /// <exception cref="ProtocolException"></exception>
+    public static byte[] VspEncryptAttachment(byte[] @fileKey, byte[] @data, string @id, byte[]? @nonce) {
+        return FfiConverterByteArray.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_vsp_encrypt_attachment(FfiConverterByteArray.INSTANCE.Lower(@fileKey), FfiConverterByteArray.INSTANCE.Lower(@data), FfiConverterString.INSTANCE.Lower(@id), FfiConverterOptionalByteArray.INSTANCE.Lower(@nonce), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The fingerprint people compare to check each other's keys.
+    /// </summary>
+    /// <exception cref="ProtocolException"></exception>
+    public static string VspFingerprint(VspPublicKeys @keys) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_vsp_fingerprint(FfiConverterTypeVspPublicKeys.INSTANCE.Lower(@keys), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// HKDF-SHA256 with an empty salt, 32 bytes.
+    /// </summary>
+    public static byte[] VspHkdf(byte[] @ikm, string @info) {
+        return FfiConverterByteArray.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_vsp_hkdf(FfiConverterByteArray.INSTANCE.Lower(@ikm), FfiConverterString.INSTANCE.Lower(@info), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Argon2id over the normalised password.
+    /// </summary>
+    /// <exception cref="ProtocolException"></exception>
+    public static byte[] VspMasterKey(string @password, byte[] @salt, uint @m, uint @t, uint @p) {
+        return FfiConverterByteArray.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_vsp_master_key(FfiConverterString.INSTANCE.Lower(@password), FfiConverterByteArray.INSTANCE.Lower(@salt), FfiConverterUInt32.INSTANCE.Lower(@m), FfiConverterUInt32.INSTANCE.Lower(@t), FfiConverterUInt32.INSTANCE.Lower(@p), ref _status)
+));
+    }
+
+
+    /// <exception cref="ProtocolException"></exception>
+    public static byte[] VspOpen(byte[] @key, VspEnvelope @envelope, string @aad) {
+        return FfiConverterByteArray.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_vsp_open(FfiConverterByteArray.INSTANCE.Lower(@key), FfiConverterTypeVspEnvelope.INSTANCE.Lower(@envelope), FfiConverterString.INSTANCE.Lower(@aad), ref _status)
+));
+    }
+
+
+    /// <exception cref="ProtocolException"></exception>
+    public static VspPublicKeys VspPublicKeys(VspPrivateKeys @keys) {
+        return FfiConverterTypeVspPublicKeys.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_vsp_public_keys(FfiConverterTypeVspPrivateKeys.INSTANCE.Lower(@keys), ref _status)
+));
+    }
+
+
+    /// <exception cref="ProtocolException"></exception>
+    public static byte[] VspRecoveryKeyFromText(string @text) {
+        return FfiConverterByteArray.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_vsp_recovery_key_from_text(FfiConverterString.INSTANCE.Lower(@text), ref _status)
+));
+    }
+
+
+    /// <exception cref="ProtocolException"></exception>
+    public static string VspRecoveryKeyText(byte[] @key) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_vsp_recovery_key_text(FfiConverterByteArray.INSTANCE.Lower(@key), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// AES-256-GCM. `nonce` is for test vectors only; leave it out.
+    /// </summary>
+    /// <exception cref="ProtocolException"></exception>
+    public static VspEnvelope VspSeal(byte[] @key, byte[] @plaintext, string @aad, byte[]? @nonce) {
+        return FfiConverterTypeVspEnvelope.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_vsp_seal(FfiConverterByteArray.INSTANCE.Lower(@key), FfiConverterByteArray.INSTANCE.Lower(@plaintext), FfiConverterString.INSTANCE.Lower(@aad), FfiConverterOptionalByteArray.INSTANCE.Lower(@nonce), ref _status)
+));
+    }
+
+
+    /// <exception cref="ProtocolException"></exception>
+    public static VspSignature VspSign(VspPrivateKeys @keys, byte[] @message) {
+        return FfiConverterTypeVspSignature.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_vsp_sign(FfiConverterTypeVspPrivateKeys.INSTANCE.Lower(@keys), FfiConverterByteArray.INSTANCE.Lower(@message), ref _status)
+));
+    }
+
+
+    /// <exception cref="ProtocolException"></exception>
+    public static byte[] VspUnwrapVaultKey(VspPrivateKeys @keys, VspWrappedKey @wrapped, string @vault, string @user) {
+        return FfiConverterByteArray.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_vsp_unwrap_vault_key(FfiConverterTypeVspPrivateKeys.INSTANCE.Lower(@keys), FfiConverterTypeVspWrappedKey.INSTANCE.Lower(@wrapped), FfiConverterString.INSTANCE.Lower(@vault), FfiConverterString.INSTANCE.Lower(@user), ref _status)
+));
+    }
+
+
+    public static bool VspVerify(VspPublicKeys @keys, byte[] @message, VspSignature @signature) {
+        return FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_vsp_verify(FfiConverterTypeVspPublicKeys.INSTANCE.Lower(@keys), FfiConverterByteArray.INSTANCE.Lower(@message), FfiConverterTypeVspSignature.INSTANCE.Lower(@signature), ref _status)
+));
+    }
+
+
+    /// <exception cref="ProtocolException"></exception>
+    public static VspWrappedKey VspWrapVaultKey(byte[] @recipientXwing, byte[] @vaultKey, string @vault, string @user) {
+        return FfiConverterTypeVspWrappedKey.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_vsp_wrap_vault_key(FfiConverterByteArray.INSTANCE.Lower(@recipientXwing), FfiConverterByteArray.INSTANCE.Lower(@vaultKey), FfiConverterString.INSTANCE.Lower(@vault), FfiConverterString.INSTANCE.Lower(@user), ref _status)
+));
+    }
+
+
+    /// <exception cref="ProtocolException"></exception>
+    public static byte[] VspXwingDecapsulate(byte[] @seed, byte[] @ciphertext) {
+        return FfiConverterByteArray.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_vsp_xwing_decapsulate(FfiConverterByteArray.INSTANCE.Lower(@seed), FfiConverterByteArray.INSTANCE.Lower(@ciphertext), ref _status)
+));
+    }
+
+
+    /// <exception cref="ProtocolException"></exception>
+    public static VspEncapsulation VspXwingEncapsulate(byte[] @publicKey) {
+        return FfiConverterTypeVspEncapsulation.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_vsp_xwing_encapsulate(FfiConverterByteArray.INSTANCE.Lower(@publicKey), ref _status)
+));
+    }
+
+
+    /// <exception cref="ProtocolException"></exception>
+    public static byte[] VspXwingPublicKey(byte[] @seed) {
+        return FfiConverterByteArray.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_vsp_xwing_public_key(FfiConverterByteArray.INSTANCE.Lower(@seed), ref _status)
 ));
     }
 

@@ -69,6 +69,7 @@ impl From<pass_core::Error> for PassError {
 type R<T> = Result<T, PassError>;
 
 mod control;
+mod protocol;
 mod quick_access;
 #[cfg(target_os = "linux")]
 mod mounts;
