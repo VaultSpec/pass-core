@@ -2,6 +2,9 @@
 //! (`~/.vaultspec/control.sock`). Only the vsp that comes with Pass may connect. A terminal session is approved for
 //! 10 minutes; coding agents get what you've shared with them, as you approve it; the extension, once paired, can be
 //! unlocked. The app shows the prompts through [`ControlDelegate`].
+//!
+//! The socket server is Linux-only so far; on Windows (named pipe) it comes next, and until then its helpers go unused.
+#![cfg_attr(not(target_os = "linux"), allow(unused_imports, dead_code))]
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -236,9 +239,9 @@ pub(crate) struct Control {
     settings: Mutex<Option<Settings>>,
     connections: Mutex<Connections>,
     /// Approved terminal sessions and when each ends.
-    sessions: Mutex<HashMap<ctl::server::SessionKey, (String, u64)>>,
+    sessions: Mutex<HashMap<ctl::SessionKey, (String, u64)>>,
     /// One prompt per terminal session at a time; other requests from it wait, then use its answer.
-    session_prompts: Mutex<HashMap<ctl::server::SessionKey, Arc<Mutex<()>>>>,
+    session_prompts: Mutex<HashMap<ctl::SessionKey, Arc<Mutex<()>>>>,
     /// Approved connections of coding agents and other programs a terminal's approval doesn't cover.
     approved_connections: Mutex<HashSet<u64>>,
     events: Mutex<Vec<ControlEvent>>,

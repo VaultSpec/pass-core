@@ -33,15 +33,7 @@ pub struct Session {
     pub terminal_name: Option<String>,
 }
 
-/// A session as a map key: its terminal and ID, not the name shown.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct SessionKey(pub Option<u64>, pub i32);
-
-impl std::fmt::Display for SessionKey {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}-{}", self.0.map(|t| t.to_string()).unwrap_or_else(|| "none".into()), self.1)
-    }
-}
+pub use super::SessionKey;
 
 impl Session {
     pub fn key(&self) -> SessionKey {

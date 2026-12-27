@@ -15,6 +15,16 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
+/// A session as a map key: its terminal and ID, not the name shown.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct SessionKey(pub Option<u64>, pub i32);
+
+impl std::fmt::Display for SessionKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}-{}", self.0.map(|t| t.to_string()).unwrap_or_else(|| "none".into()), self.1)
+    }
+}
+
 /// `~/.vaultspec/control.sock` (VAULTSPEC_CONTROL_SOCK overrides it, for tests). Not under XDG_RUNTIME_DIR: browsers
 /// and editors start vsp with environments of their own, and they must all find the same socket.
 pub fn socket_path() -> PathBuf {

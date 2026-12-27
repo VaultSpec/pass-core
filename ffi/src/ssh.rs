@@ -1,5 +1,8 @@
 //! Pass as an SSH agent: the socket, which keys it offers, and asking you before a key signs (through the app's
 //! SshAgentDelegate, which shows its own prompt window).
+//!
+//! The socket is Linux-only so far; the Windows named pipe comes next, and until then its helpers go unused.
+#![cfg_attr(not(target_os = "linux"), allow(unused_imports, dead_code))]
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
