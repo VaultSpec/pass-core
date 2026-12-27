@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Builds the pass-ffi library and generates its C# bindings into bindings/cs (Windows app). Needs the C# generator in
+# Builds the pass-ffi library and generates its C# bindings into bindings/cs (Windows app) and its Swift bindings into
+# ffi/swift/Generated (the Apple apps, through Package.swift). Needs the C# generator in
 # the build image's cargo folder once:
 #   scripts/cargo.sh install uniffi-bindgen-cs --git https://github.com/NordSecurity/uniffi-bindgen-cs --tag v0.10.0+v0.29.4 --locked
 set -euo pipefail
@@ -13,4 +14,7 @@ docker run --rm -u "$(id -u):$(id -g)" \
   -v "$PWD":/src -w /src vaultspec-pass-linux-build \
   .cargo-home/bin/uniffi-bindgen-cs --library target/release/libvaultspec_pass_ffi.so \
   --config ffi/uniffi.toml --out-dir bindings/cs
+scripts/cargo.sh run --release -p pass-ffi --features bindgen --bin uniffi-bindgen -- generate \
+  --library target/release/libvaultspec_pass_ffi.so --language swift --config ffi/uniffi.toml --out-dir ffi/swift/Generated --no-format >/dev/null
 echo "bindings/cs:" && ls -la bindings/cs
+echo "ffi/swift/Generated:" && ls -la ffi/swift/Generated

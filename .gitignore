@@ -3,3 +3,6 @@
 /ffi/cs-check/bin
 /ffi/cs-check/obj
 /dist
+/ffi/swift-check/obj
+/.build
+/.swiftpm
