@@ -27,6 +27,7 @@ run env CARGO_PROFILE_RELEASE_STRIP=false cargo build --release -p pass-ffi --li
 run cargo run --release -p pass-ffi --features bindgen --bin uniffi-bindgen -- generate \
   --library target/release/libvaultspec_pass_ffi.so --language kotlin --config ffi/uniffi.toml --out-dir "$out/src/main/kotlin" >/dev/null
 # The same library for the computer, so an app's JVM unit tests can call the core
-mkdir -p "$out/host" && cp target/release/libvaultspec_pass_ffi.so "$out/host/"
+mkdir -p "$out/host" && cp target/release/libvaultspec_pass_ffi.so "$out/host/" && strip --strip-debug "$out/host/libvaultspec_pass_ffi.so"
+cp LICENSE "$out/"
 du -sh "$out/src/main/jniLibs"/*
 find "$out/src/main/kotlin" -name "*.kt" | xargs wc -l | tail -1
