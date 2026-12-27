@@ -11,6 +11,8 @@ pub mod attachments;
 pub mod cloud;
 pub mod encoding;
 pub mod edit;
+pub mod env;
+pub mod control;
 pub mod error;
 mod http;
 pub mod items;

@@ -691,6 +691,22 @@ static class _UniFFILib {
         ulong @uniffiHandle,double @done,ref sbyte @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
     );
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void UniffiCallbackInterfaceControlDelegateMethod0(
+        ulong @uniffiHandle,RustBuffer @prompt,ref sbyte @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
+    );
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void UniffiCallbackInterfaceControlDelegateMethod1(
+        ulong @uniffiHandle,RustBuffer @browser,RustBuffer @code,ref sbyte @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
+    );
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void UniffiCallbackInterfaceControlDelegateMethod2(
+        ulong @uniffiHandle,RustBuffer @reason,ref sbyte @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
+    );
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void UniffiCallbackInterfaceControlDelegateMethod3(
+        ulong @uniffiHandle,IntPtr @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
+    );
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void UniffiCallbackInterfaceImportProgressMethod0(
         ulong @uniffiHandle,uint @done,uint @total,RustBuffer @label,IntPtr @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
     );
@@ -722,6 +738,15 @@ static class _UniFFILib {
     public struct UniffiVTableCallbackInterfaceBreachProgress
     {
         public IntPtr @progress;
+        public IntPtr @uniffiFree;
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    public struct UniffiVTableCallbackInterfaceControlDelegate
+    {
+        public IntPtr @approve;
+        public IntPtr @pairBrowser;
+        public IntPtr @unlock;
+        public IntPtr @changed;
         public IntPtr @uniffiFree;
     }
     [StructLayout(LayoutKind.Sequential)]
@@ -1053,12 +1078,82 @@ static class _UniFFILib {
     
     
     
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
         _UniFFILib.uniffiCheckApiChecksums();
         
         UniffiCallbackInterfaceBreachProgress.Register();
+        UniffiCallbackInterfaceControlDelegate.Register();
         UniffiCallbackInterfaceImportProgress.Register();
         UniffiCallbackInterfaceKeyring.Register();
         UniffiCallbackInterfaceSshAgentDelegate.Register();
@@ -1078,6 +1173,34 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern sbyte uniffi_vaultspec_pass_ffi_fn_method_breachprogress_progress(IntPtr @ptr,double @done,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr uniffi_vaultspec_pass_ffi_fn_clone_controldelegate(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_free_controldelegate(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_init_callback_vtable_controldelegate(ref _UniFFILib.UniffiVTableCallbackInterfaceControlDelegate @vtable
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_vaultspec_pass_ffi_fn_method_controldelegate_approve(IntPtr @ptr,RustBuffer @prompt,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_vaultspec_pass_ffi_fn_method_controldelegate_pair_browser(IntPtr @ptr,RustBuffer @browser,RustBuffer @code,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_vaultspec_pass_ffi_fn_method_controldelegate_unlock(IntPtr @ptr,RustBuffer @reason,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_controldelegate_changed(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1145,6 +1268,30 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_agent_activity(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_agent_clients(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_vaultspec_pass_ffi_fn_method_passapp_agent_grant_removal_needs_password(IntPtr @ptr,RustBuffer @id,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_agent_grants(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_browser_hosts_installed(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_browser_pairings(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_cancel_import(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1169,6 +1316,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_clear_agent_activity(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_clear_ssh_activity(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1182,6 +1333,38 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_confirm_person(IntPtr @ptr,RustBuffer @userId,RustBuffer @fingerprint,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_connect_mcp_client(IntPtr @ptr,RustBuffer @name,RustBuffer @vspPath,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_control_activity(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_vaultspec_pass_ffi_fn_method_passapp_control_running(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_control_sessions(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_control_settings(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_control_socket_path(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_control_start(IntPtr @ptr,IntPtr @delegate,RustBuffer @vspPaths,RustBuffer @hostPath,RustBuffer @appVersion,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_control_stop(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1217,7 +1400,27 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_development_vaults(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_devices(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_disable_git_signing(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_enable_git_signing(IntPtr @ptr,RustBuffer @publicKey,sbyte @signTags,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_end_control_session(IntPtr @ptr,RustBuffer @key,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_end_control_sessions(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1234,6 +1437,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_find_person(IntPtr @ptr,RustBuffer @vaultId,RustBuffer @email,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_git_signing_status(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1269,6 +1476,14 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_mcp_client_change(IntPtr @ptr,RustBuffer @name,RustBuffer @vspPath,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_mcp_clients(IntPtr @ptr,RustBuffer @vspPath,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_move_item(IntPtr @ptr,RustBuffer @itemId,RustBuffer @toVaultId,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1290,6 +1505,14 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_read_import(IntPtr @ptr,RustBuffer @source,RustBuffer @format,RustBuffer @name,RustBuffer @data,RustBuffer @password,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_remove_agent_grant(IntPtr @ptr,RustBuffer @id,RustBuffer @password,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_remove_browser_pairing(IntPtr @ptr,RustBuffer @publicKey,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1325,6 +1548,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_save_agent_grant(IntPtr @ptr,RustBuffer @grant,RustBuffer @password,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_save_file(IntPtr @ptr,RustBuffer @itemId,RustBuffer @fileId,RustBuffer @path,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1334,6 +1561,14 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_send_reports(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_set_control_settings(IntPtr @ptr,RustBuffer @settings,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_set_development_vault(IntPtr @ptr,RustBuffer @vaultId,sbyte @on,RustBuffer @password,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1418,6 +1653,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_sync(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_test_git_signing(IntPtr @ptr,RustBuffer @publicKey,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1917,6 +2156,22 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_approve(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_pair_browser(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_unlock(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_changed(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_importprogress_progress(
     );
 
@@ -1945,6 +2200,30 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_agent_activity(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_agent_clients(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_agent_grant_removal_needs_password(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_agent_grants(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_browser_hosts_installed(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_browser_pairings(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_cancel_import(
     );
 
@@ -1969,6 +2248,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_clear_agent_activity(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_clear_ssh_activity(
     );
 
@@ -1982,6 +2265,38 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_confirm_person(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_connect_mcp_client(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_activity(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_running(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_sessions(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_settings(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_socket_path(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_start(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_stop(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -2017,7 +2332,27 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_development_vaults(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_devices(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_disable_git_signing(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_enable_git_signing(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_end_control_session(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_end_control_sessions(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -2034,6 +2369,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_find_person(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_git_signing_status(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -2069,6 +2408,14 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_mcp_client_change(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_mcp_clients(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_move_item(
     );
 
@@ -2090,6 +2437,14 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_read_import(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_remove_agent_grant(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_remove_browser_pairing(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -2125,6 +2480,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_save_agent_grant(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_save_file(
     );
 
@@ -2134,6 +2493,14 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_send_reports(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_control_settings(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_development_vault(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -2218,6 +2585,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_sync(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_test_git_signing(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -2453,6 +2824,30 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_approve();
+            if (checksum != 20395) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_approve` checksum `20395`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_pair_browser();
+            if (checksum != 13601) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_pair_browser` checksum `13601`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_unlock();
+            if (checksum != 45734) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_unlock` checksum `45734`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_changed();
+            if (checksum != 7776) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_changed` checksum `7776`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_importprogress_progress();
             if (checksum != 60941) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_importprogress_progress` checksum `60941`, library returned `{checksum}`");
@@ -2495,6 +2890,42 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_agent_activity();
+            if (checksum != 43232) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_agent_activity` checksum `43232`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_agent_clients();
+            if (checksum != 1886) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_agent_clients` checksum `1886`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_agent_grant_removal_needs_password();
+            if (checksum != 34245) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_agent_grant_removal_needs_password` checksum `34245`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_agent_grants();
+            if (checksum != 60847) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_agent_grants` checksum `60847`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_browser_hosts_installed();
+            if (checksum != 28565) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_browser_hosts_installed` checksum `28565`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_browser_pairings();
+            if (checksum != 31673) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_browser_pairings` checksum `31673`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_cancel_import();
             if (checksum != 28536) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_cancel_import` checksum `28536`, library returned `{checksum}`");
@@ -2531,6 +2962,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_clear_agent_activity();
+            if (checksum != 42862) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_clear_agent_activity` checksum `42862`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_clear_ssh_activity();
             if (checksum != 22410) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_clear_ssh_activity` checksum `22410`, library returned `{checksum}`");
@@ -2552,6 +2989,54 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_confirm_person();
             if (checksum != 5789) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_confirm_person` checksum `5789`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_connect_mcp_client();
+            if (checksum != 31809) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_connect_mcp_client` checksum `31809`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_activity();
+            if (checksum != 61914) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_activity` checksum `61914`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_running();
+            if (checksum != 56002) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_running` checksum `56002`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_sessions();
+            if (checksum != 15251) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_sessions` checksum `15251`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_settings();
+            if (checksum != 61281) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_settings` checksum `61281`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_socket_path();
+            if (checksum != 60988) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_socket_path` checksum `60988`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_start();
+            if (checksum != 61610) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_start` checksum `61610`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_stop();
+            if (checksum != 1672) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_stop` checksum `1672`, library returned `{checksum}`");
             }
         }
         {
@@ -2603,9 +3088,39 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_development_vaults();
+            if (checksum != 10414) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_development_vaults` checksum `10414`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_devices();
             if (checksum != 34684) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_devices` checksum `34684`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_disable_git_signing();
+            if (checksum != 25115) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_disable_git_signing` checksum `25115`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_enable_git_signing();
+            if (checksum != 22497) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_enable_git_signing` checksum `22497`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_end_control_session();
+            if (checksum != 57994) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_end_control_session` checksum `57994`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_end_control_sessions();
+            if (checksum != 14133) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_end_control_sessions` checksum `14133`, library returned `{checksum}`");
             }
         }
         {
@@ -2630,6 +3145,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_find_person();
             if (checksum != 20328) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_find_person` checksum `20328`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_git_signing_status();
+            if (checksum != 13551) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_git_signing_status` checksum `13551`, library returned `{checksum}`");
             }
         }
         {
@@ -2681,6 +3202,18 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_mcp_client_change();
+            if (checksum != 33344) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_mcp_client_change` checksum `33344`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_mcp_clients();
+            if (checksum != 461) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_mcp_clients` checksum `461`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_move_item();
             if (checksum != 48215) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_move_item` checksum `48215`, library returned `{checksum}`");
@@ -2714,6 +3247,18 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_read_import();
             if (checksum != 42934) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_read_import` checksum `42934`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_remove_agent_grant();
+            if (checksum != 45389) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_remove_agent_grant` checksum `45389`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_remove_browser_pairing();
+            if (checksum != 31026) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_remove_browser_pairing` checksum `31026`, library returned `{checksum}`");
             }
         }
         {
@@ -2765,6 +3310,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_save_agent_grant();
+            if (checksum != 26121) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_save_agent_grant` checksum `26121`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_save_file();
             if (checksum != 51460) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_save_file` checksum `51460`, library returned `{checksum}`");
@@ -2780,6 +3331,18 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_send_reports();
             if (checksum != 58062) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_send_reports` checksum `58062`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_control_settings();
+            if (checksum != 52978) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_control_settings` checksum `52978`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_development_vault();
+            if (checksum != 37825) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_development_vault` checksum `37825`, library returned `{checksum}`");
             }
         }
         {
@@ -2906,6 +3469,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_sync();
             if (checksum != 19505) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_sync` checksum `19505`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_test_git_signing();
+            if (checksum != 28877) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_test_git_signing` checksum `28877`, library returned `{checksum}`");
             }
         }
         {
@@ -3497,6 +4066,261 @@ class FfiConverterTypeBreachProgress: FfiConverter<BreachProgress, IntPtr> {
 
 
 
+public interface ControlDelegate {
+    /// <summary>
+    /// Asks you; true to allow. Called off the main thread, and waits for your answer.
+    /// </summary>
+    bool Approve(ControlPrompt @prompt);
+    /// <summary>
+    /// Connecting a browser: true if you checked the code and chose Connect.
+    /// </summary>
+    bool PairBrowser(string @browser, string @code);
+    /// <summary>
+    /// Pass is locked: brings the window forward with `reason` and waits (up to a minute) for you to unlock. True
+    /// once unlocked.
+    /// </summary>
+    bool Unlock(string @reason);
+    /// <summary>
+    /// Sessions, activity or pairings changed: refresh what's shown.
+    /// </summary>
+    void Changed();
+}
+public class ControlDelegateImpl : ControlDelegate, IDisposable {
+    protected IntPtr pointer;
+    private int _wasDestroyed = 0;
+    private long _callCounter = 1;
+
+    public ControlDelegateImpl(IntPtr pointer) {
+        this.pointer = pointer;
+    }
+
+    ~ControlDelegateImpl() {
+        Destroy();
+    }
+
+    protected void FreeRustArcPtr() {
+        _UniffiHelpers.RustCall((ref UniffiRustCallStatus status) => {
+            _UniFFILib.uniffi_vaultspec_pass_ffi_fn_free_controldelegate(this.pointer, ref status);
+        });
+    }
+
+    protected IntPtr CloneRustArcPtr() {
+        return _UniffiHelpers.RustCall((ref UniffiRustCallStatus status) => {
+            return _UniFFILib.uniffi_vaultspec_pass_ffi_fn_clone_controldelegate(this.pointer, ref status);
+        });
+    }
+
+    public void Destroy()
+    {
+        // Only allow a single call to this method.
+        if (Interlocked.CompareExchange(ref _wasDestroyed, 1, 0) == 0)
+        {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (Interlocked.Decrement(ref _callCounter) == 0)
+            {
+                FreeRustArcPtr();
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        Destroy();
+        GC.SuppressFinalize(this); // Suppress finalization to avoid unnecessary GC overhead.
+    }
+
+    private void IncrementCallCounter() 
+    {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        long count;
+        do
+        {
+            count = Interlocked.Read(ref _callCounter);
+            if (count == 0L) throw new System.ObjectDisposedException(String.Format("'{0}' object has already been destroyed", this.GetType().Name));
+            if (count == long.MaxValue) throw new System.OverflowException(String.Format("'{0}' call counter would overflow", this.GetType().Name));
+
+        } while (Interlocked.CompareExchange(ref _callCounter, count + 1, count) != count);
+    }
+
+    private void DecrementCallCounter() 
+    {
+        // This decrement always matches the increment we performed above.
+        if (Interlocked.Decrement(ref _callCounter) == 0) {
+            FreeRustArcPtr();
+        }
+    }
+
+    internal void CallWithPointer(Action<IntPtr> action)
+    {
+        IncrementCallCounter();
+        try {
+            action(CloneRustArcPtr());
+        }
+        finally {
+            DecrementCallCounter();
+        }
+    }
+
+    internal T CallWithPointer<T>(Func<IntPtr, T> func)
+    {   
+        IncrementCallCounter();
+        try {
+            return func(CloneRustArcPtr());
+        }
+        finally {
+            DecrementCallCounter();
+        }
+    }
+
+    
+    /// <summary>
+    /// Asks you; true to allow. Called off the main thread, and waits for your answer.
+    /// </summary>
+    public bool Approve(ControlPrompt @prompt) {
+        return CallWithPointer(thisPtr => FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_controldelegate_approve(thisPtr, FfiConverterTypeControlPrompt.INSTANCE.Lower(@prompt), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// Connecting a browser: true if you checked the code and chose Connect.
+    /// </summary>
+    public bool PairBrowser(string @browser, string @code) {
+        return CallWithPointer(thisPtr => FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_controldelegate_pair_browser(thisPtr, FfiConverterString.INSTANCE.Lower(@browser), FfiConverterString.INSTANCE.Lower(@code), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// Pass is locked: brings the window forward with `reason` and waits (up to a minute) for you to unlock. True
+    /// once unlocked.
+    /// </summary>
+    public bool Unlock(string @reason) {
+        return CallWithPointer(thisPtr => FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_controldelegate_unlock(thisPtr, FfiConverterString.INSTANCE.Lower(@reason), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// Sessions, activity or pairings changed: refresh what's shown.
+    /// </summary>
+    public void Changed() {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_controldelegate_changed(thisPtr,  ref _status)
+));
+    }
+    
+    
+    
+
+    
+}
+class UniffiCallbackInterfaceControlDelegate {
+    static void Approve(ulong @uniffiHandle,RustBuffer @prompt,ref sbyte @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err) {
+        var handle = @uniffiHandle;
+        if (FfiConverterTypeControlDelegate.INSTANCE.handleMap.TryGet(handle, out var uniffiObject)) {
+            var result =
+            uniffiObject.Approve(
+                FfiConverterTypeControlPrompt.INSTANCE.Lift(@prompt));
+            @uniffiOutReturn = FfiConverterBoolean.INSTANCE.Lower(result);
+        } else {
+            throw new InternalException($"No callback in handlemap '{handle}'");
+        }
+    }
+    static void PairBrowser(ulong @uniffiHandle,RustBuffer @browser,RustBuffer @code,ref sbyte @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err) {
+        var handle = @uniffiHandle;
+        if (FfiConverterTypeControlDelegate.INSTANCE.handleMap.TryGet(handle, out var uniffiObject)) {
+            var result =
+            uniffiObject.PairBrowser(
+                FfiConverterString.INSTANCE.Lift(@browser), 
+                FfiConverterString.INSTANCE.Lift(@code));
+            @uniffiOutReturn = FfiConverterBoolean.INSTANCE.Lower(result);
+        } else {
+            throw new InternalException($"No callback in handlemap '{handle}'");
+        }
+    }
+    static void Unlock(ulong @uniffiHandle,RustBuffer @reason,ref sbyte @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err) {
+        var handle = @uniffiHandle;
+        if (FfiConverterTypeControlDelegate.INSTANCE.handleMap.TryGet(handle, out var uniffiObject)) {
+            var result =
+            uniffiObject.Unlock(
+                FfiConverterString.INSTANCE.Lift(@reason));
+            @uniffiOutReturn = FfiConverterBoolean.INSTANCE.Lower(result);
+        } else {
+            throw new InternalException($"No callback in handlemap '{handle}'");
+        }
+    }
+    static void Changed(ulong @uniffiHandle,IntPtr @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err) {
+        var handle = @uniffiHandle;
+        if (FfiConverterTypeControlDelegate.INSTANCE.handleMap.TryGet(handle, out var uniffiObject)) {
+            uniffiObject.Changed();
+        } else {
+            throw new InternalException($"No callback in handlemap '{handle}'");
+        }
+    }
+
+    static void UniffiFree(ulong @handle) {
+        FfiConverterTypeControlDelegate.INSTANCE.handleMap.Remove(@handle);
+    }
+    static _UniFFILib.UniffiCallbackInterfaceControlDelegateMethod0 _m0 = new _UniFFILib.UniffiCallbackInterfaceControlDelegateMethod0(Approve);
+    static _UniFFILib.UniffiCallbackInterfaceControlDelegateMethod1 _m1 = new _UniFFILib.UniffiCallbackInterfaceControlDelegateMethod1(PairBrowser);
+    static _UniFFILib.UniffiCallbackInterfaceControlDelegateMethod2 _m2 = new _UniFFILib.UniffiCallbackInterfaceControlDelegateMethod2(Unlock);
+    static _UniFFILib.UniffiCallbackInterfaceControlDelegateMethod3 _m3 = new _UniFFILib.UniffiCallbackInterfaceControlDelegateMethod3(Changed);
+    static _UniFFILib.UniffiCallbackInterfaceFree _callback_interface_free = new _UniFFILib.UniffiCallbackInterfaceFree(UniffiFree);
+
+    public static _UniFFILib.UniffiVTableCallbackInterfaceControlDelegate _vtable = new _UniFFILib.UniffiVTableCallbackInterfaceControlDelegate {
+        @approve = Marshal.GetFunctionPointerForDelegate(_m0),
+        @pairBrowser = Marshal.GetFunctionPointerForDelegate(_m1),
+        @unlock = Marshal.GetFunctionPointerForDelegate(_m2),
+        @changed = Marshal.GetFunctionPointerForDelegate(_m3),
+        @uniffiFree = Marshal.GetFunctionPointerForDelegate(_callback_interface_free)
+    };
+
+    public static void Register() {
+        _UniFFILib.uniffi_vaultspec_pass_ffi_fn_init_callback_vtable_controldelegate(ref UniffiCallbackInterfaceControlDelegate._vtable);
+    }
+}
+
+
+
+
+class FfiConverterTypeControlDelegate: FfiConverter<ControlDelegate, IntPtr> {
+    public ConcurrentHandleMap<ControlDelegate> handleMap = new ConcurrentHandleMap<ControlDelegate>();
+    
+    public static FfiConverterTypeControlDelegate INSTANCE = new FfiConverterTypeControlDelegate();
+
+
+    public override IntPtr Lower(ControlDelegate value) {
+        return (IntPtr)handleMap.Insert(value);
+    }
+
+    public override ControlDelegate Lift(IntPtr value) {
+        return new ControlDelegateImpl(value);
+    }
+
+    public override ControlDelegate Read(BigEndianStream stream) {
+        return Lift(new IntPtr(stream.ReadLong()));
+    }
+
+    public override int AllocationSize(ControlDelegate value) {
+        return 8;
+    }
+
+    public override void Write(ControlDelegate value, BigEndianStream stream) {
+        stream.WriteLong(Lower(value).ToInt64());
+    }
+}
+
+
+
 /// <summary>
 /// Told how far an import has got.
 /// </summary>
@@ -3928,6 +4752,26 @@ public interface IPassApp {
     /// </summary>
     /// <exception cref="PassException"></exception>
     void AddSecondPassword(string @accountPassword, string @new);
+    /// <exception cref="PassException"></exception>
+    AgentEventRow[] AgentActivity();
+    /// <summary>
+    /// Agents that have connected, newest last; those connected now are marked.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    AgentClientRow[] AgentClients();
+    /// <summary>
+    /// Whether removing this grant widens access (an item's own rule, under a vault that has one): then it needs your
+    /// password.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    bool AgentGrantRemovalNeedsPassword(string @id);
+    /// <exception cref="PassException"></exception>
+    AgentGrantRow[] AgentGrants();
+    /// <summary>
+    /// The browsers that have Pass's host manifest.
+    /// </summary>
+    string[] BrowserHostsInstalled();
+    BrowserPairing[] BrowserPairings();
     /// <summary>
     /// Forgets the file read for importing.
     /// </summary>
@@ -3952,6 +4796,8 @@ public interface IPassApp {
     /// <exception cref="PassException"></exception>
     uint CheckBreaches(BreachProgress @progress);
     /// <exception cref="PassException"></exception>
+    void ClearAgentActivity();
+    /// <exception cref="PassException"></exception>
     void ClearSshActivity();
     /// <summary>
     /// People in the vault's organisation who can't open it yet.
@@ -3969,6 +4815,29 @@ public interface IPassApp {
     /// </summary>
     /// <exception cref="PassException"></exception>
     void ConfirmPerson(string @userId, string @fingerprint);
+    /// <summary>
+    /// Adds Pass to the app's MCP servers. Returns the file changed.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    string ConnectMcpClient(string @name, string @vspPath);
+    /// <summary>
+    /// What vsp asked for and whether you allowed it, newest first. Kept until Pass quits.
+    /// </summary>
+    ControlEvent[] ControlActivity();
+    bool ControlRunning();
+    /// <summary>
+    /// Terminal sessions approved now, latest ending first.
+    /// </summary>
+    TerminalSession[] ControlSessions();
+    ControlSettings ControlSettings();
+    string ControlSocketPath();
+    /// <summary>
+    /// Starts answering vsp, coding agents and browsers, as the settings allow. `vsp_paths` are the vsp programs
+    /// that may connect (the packaged `/usr/bin/vsp`); `host_path` is the one browsers start.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    void ControlStart(ControlDelegate @delegate, string[] @vspPaths, string @hostPath, string @appVersion);
+    void ControlStop();
     /// <summary>
     /// A link anyone who has it can open: `once` ends after the first view (or 30 days), otherwise after `days`
     /// (up to 90). `emails`: only these people, who confirm a code sent to them; empty for anyone with the link.
@@ -3997,7 +4866,24 @@ public interface IPassApp {
     /// <exception cref="PassException"></exception>
     void DeleteVault(string @vaultId);
     /// <exception cref="PassException"></exception>
+    string[] DevelopmentVaults();
+    /// <exception cref="PassException"></exception>
     Device[] Devices();
+    /// <summary>
+    /// Stops signing with Pass and puts back any earlier signing setup.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    GitSigningInfo DisableGitSigning();
+    /// <summary>
+    /// Signs commits (and tags, if asked) with this SSH key from Pass, through Pass's SSH agent.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    GitSigningInfo EnableGitSigning(string @publicKey, bool @signTags);
+    void EndControlSession(string @key);
+    /// <summary>
+    /// Ends every terminal's and agent's approval.
+    /// </summary>
+    void EndControlSessions();
     /// <summary>
     /// How many credentials end within `within_days` (or already have), for a reminder or a menu.
     /// </summary>
@@ -4016,6 +4902,7 @@ public interface IPassApp {
     /// </summary>
     /// <exception cref="PassException"></exception>
     SharePerson? FindPerson(string @vaultId, string @email);
+    GitSigningInfo GitSigningStatus();
     /// <summary>
     /// Invites someone without Pass to a personal vault: they get an email, and you share once they've set it up.
     /// </summary>
@@ -4053,6 +4940,12 @@ public interface IPassApp {
     /// </summary>
     void Lock();
     /// <summary>
+    /// What connecting would add to the app's file, to show before writing.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    string McpClientChange(string @name, string @vspPath);
+    McpClient[] McpClients(string @vspPath);
+    /// <summary>
     /// Moves an item to another vault; returns its new id there.
     /// </summary>
     /// <exception cref="PassException"></exception>
@@ -4074,6 +4967,10 @@ public interface IPassApp {
     /// </summary>
     /// <exception cref="PassException"></exception>
     ImportPreview ReadImport(string @source, string @format, string @name, byte[] @data, string? @password);
+    /// <exception cref="PassException"></exception>
+    void RemoveAgentGrant(string @id, string? @password);
+    /// <exception cref="PassException"></exception>
+    void RemoveBrowserPairing(string @publicKey);
     /// <exception cref="PassException"></exception>
     void RemoveMember(string @vaultId, string @userId);
     /// <exception cref="PassException"></exception>
@@ -4107,6 +5004,11 @@ public interface IPassApp {
     /// <exception cref="PassException"></exception>
     ImportOutcome RunImport(ImportPlan @plan, ImportProgress @progress);
     /// <summary>
+    /// Adds or changes a grant. Giving agents more needs your Pass password. Approvals given so far end.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    AgentGrantRow SaveAgentGrant(AgentGrantRow @grant, string @password);
+    /// <summary>
     /// Downloads, checks and decrypts one of the item's files to `path`.
     /// </summary>
     /// <exception cref="PassException"></exception>
@@ -4117,6 +5019,18 @@ public interface IPassApp {
     /// Sends waiting reports. Call it off the main thread now and then; sync does too.
     /// </summary>
     void SendReports();
+    /// <summary>
+    /// Turning vsp off ends every terminal's approval; turning browsers on sets up their host manifests (and returns
+    /// the browsers set up), off removes them.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    string[] SetControlSettings(ControlSettings @settings);
+    /// <summary>
+    /// A development vault lets agents be allowed without asking while Pass is unlocked. Marking one needs your
+    /// password; unmarking doesn't.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    void SetDevelopmentVault(string @vaultId, bool @on, string? @password);
     /// <summary>
     /// Sets or changes the PIN (6 to 12 digits), with the vault open.
     /// </summary>
@@ -4206,6 +5120,10 @@ public interface IPassApp {
     AppState State();
     /// <exception cref="PassException"></exception>
     SyncSummary Sync();
+    /// <summary>
+    /// Signs a test message through the agent, as git would. A message saying what went wrong, or None.
+    /// </summary>
+    string? TestGitSigning(string @publicKey);
     /// <exception cref="PassException"></exception>
     TwoStep TwoStep();
     /// <summary>
@@ -4395,6 +5313,68 @@ public class PassApp : IPassApp, IDisposable {
     
     
     
+    /// <exception cref="PassException"></exception>
+    public AgentEventRow[] AgentActivity() {
+        return CallWithPointer(thisPtr => FfiConverterSequenceTypeAgentEventRow.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_agent_activity(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// Agents that have connected, newest last; those connected now are marked.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public AgentClientRow[] AgentClients() {
+        return CallWithPointer(thisPtr => FfiConverterSequenceTypeAgentClientRow.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_agent_clients(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// Whether removing this grant widens access (an item's own rule, under a vault that has one): then it needs your
+    /// password.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public bool AgentGrantRemovalNeedsPassword(string @id) {
+        return CallWithPointer(thisPtr => FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_agent_grant_removal_needs_password(thisPtr, FfiConverterString.INSTANCE.Lower(@id), ref _status)
+)));
+    }
+    
+    
+    /// <exception cref="PassException"></exception>
+    public AgentGrantRow[] AgentGrants() {
+        return CallWithPointer(thisPtr => FfiConverterSequenceTypeAgentGrantRow.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_agent_grants(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// The browsers that have Pass's host manifest.
+    /// </summary>
+    public string[] BrowserHostsInstalled() {
+        return CallWithPointer(thisPtr => FfiConverterSequenceString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_browser_hosts_installed(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    public BrowserPairing[] BrowserPairings() {
+        return CallWithPointer(thisPtr => FfiConverterSequenceTypeBrowserPairing.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_browser_pairings(thisPtr,  ref _status)
+)));
+    }
+    
+    
     /// <summary>
     /// Forgets the file read for importing.
     /// </summary>
@@ -4466,6 +5446,16 @@ public class PassApp : IPassApp, IDisposable {
     
     
     /// <exception cref="PassException"></exception>
+    public void ClearAgentActivity() {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_clear_agent_activity(thisPtr,  ref _status)
+));
+    }
+    
+    
+    
+    /// <exception cref="PassException"></exception>
     public void ClearSshActivity() {
         CallWithPointer(thisPtr =>
     _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
@@ -4509,6 +5499,87 @@ public class PassApp : IPassApp, IDisposable {
         CallWithPointer(thisPtr =>
     _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_confirm_person(thisPtr, FfiConverterString.INSTANCE.Lower(@userId), FfiConverterString.INSTANCE.Lower(@fingerprint), ref _status)
+));
+    }
+    
+    
+    
+    /// <summary>
+    /// Adds Pass to the app's MCP servers. Returns the file changed.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public string ConnectMcpClient(string @name, string @vspPath) {
+        return CallWithPointer(thisPtr => FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_connect_mcp_client(thisPtr, FfiConverterString.INSTANCE.Lower(@name), FfiConverterString.INSTANCE.Lower(@vspPath), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// What vsp asked for and whether you allowed it, newest first. Kept until Pass quits.
+    /// </summary>
+    public ControlEvent[] ControlActivity() {
+        return CallWithPointer(thisPtr => FfiConverterSequenceTypeControlEvent.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_control_activity(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    public bool ControlRunning() {
+        return CallWithPointer(thisPtr => FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_control_running(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// Terminal sessions approved now, latest ending first.
+    /// </summary>
+    public TerminalSession[] ControlSessions() {
+        return CallWithPointer(thisPtr => FfiConverterSequenceTypeTerminalSession.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_control_sessions(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    public ControlSettings ControlSettings() {
+        return CallWithPointer(thisPtr => FfiConverterTypeControlSettings.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_control_settings(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    public string ControlSocketPath() {
+        return CallWithPointer(thisPtr => FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_control_socket_path(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// Starts answering vsp, coding agents and browsers, as the settings allow. `vsp_paths` are the vsp programs
+    /// that may connect (the packaged `/usr/bin/vsp`); `host_path` is the one browsers start.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public void ControlStart(ControlDelegate @delegate, string[] @vspPaths, string @hostPath, string @appVersion) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_control_start(thisPtr, FfiConverterTypeControlDelegate.INSTANCE.Lower(@delegate), FfiConverterSequenceString.INSTANCE.Lower(@vspPaths), FfiConverterString.INSTANCE.Lower(@hostPath), FfiConverterString.INSTANCE.Lower(@appVersion), ref _status)
+));
+    }
+    
+    
+    
+    public void ControlStop() {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_control_stop(thisPtr,  ref _status)
 ));
     }
     
@@ -4603,12 +5674,66 @@ public class PassApp : IPassApp, IDisposable {
     
     
     /// <exception cref="PassException"></exception>
+    public string[] DevelopmentVaults() {
+        return CallWithPointer(thisPtr => FfiConverterSequenceString.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_development_vaults(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <exception cref="PassException"></exception>
     public Device[] Devices() {
         return CallWithPointer(thisPtr => FfiConverterSequenceTypeDevice.INSTANCE.Lift(
     _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_devices(thisPtr,  ref _status)
 )));
     }
+    
+    
+    /// <summary>
+    /// Stops signing with Pass and puts back any earlier signing setup.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public GitSigningInfo DisableGitSigning() {
+        return CallWithPointer(thisPtr => FfiConverterTypeGitSigningInfo.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_disable_git_signing(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// Signs commits (and tags, if asked) with this SSH key from Pass, through Pass's SSH agent.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public GitSigningInfo EnableGitSigning(string @publicKey, bool @signTags) {
+        return CallWithPointer(thisPtr => FfiConverterTypeGitSigningInfo.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_enable_git_signing(thisPtr, FfiConverterString.INSTANCE.Lower(@publicKey), FfiConverterBoolean.INSTANCE.Lower(@signTags), ref _status)
+)));
+    }
+    
+    
+    public void EndControlSession(string @key) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_end_control_session(thisPtr, FfiConverterString.INSTANCE.Lower(@key), ref _status)
+));
+    }
+    
+    
+    
+    /// <summary>
+    /// Ends every terminal's and agent's approval.
+    /// </summary>
+    public void EndControlSessions() {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_end_control_sessions(thisPtr,  ref _status)
+));
+    }
+    
     
     
     /// <summary>
@@ -4653,6 +5778,14 @@ public class PassApp : IPassApp, IDisposable {
         return CallWithPointer(thisPtr => FfiConverterOptionalTypeSharePerson.INSTANCE.Lift(
     _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_find_person(thisPtr, FfiConverterString.INSTANCE.Lower(@vaultId), FfiConverterString.INSTANCE.Lower(@email), ref _status)
+)));
+    }
+    
+    
+    public GitSigningInfo GitSigningStatus() {
+        return CallWithPointer(thisPtr => FfiConverterTypeGitSigningInfo.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_git_signing_status(thisPtr,  ref _status)
 )));
     }
     
@@ -4753,6 +5886,26 @@ public class PassApp : IPassApp, IDisposable {
     
     
     /// <summary>
+    /// What connecting would add to the app's file, to show before writing.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public string McpClientChange(string @name, string @vspPath) {
+        return CallWithPointer(thisPtr => FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_mcp_client_change(thisPtr, FfiConverterString.INSTANCE.Lower(@name), FfiConverterString.INSTANCE.Lower(@vspPath), ref _status)
+)));
+    }
+    
+    
+    public McpClient[] McpClients(string @vspPath) {
+        return CallWithPointer(thisPtr => FfiConverterSequenceTypeMcpClient.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_mcp_clients(thisPtr, FfiConverterString.INSTANCE.Lower(@vspPath), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
     /// Moves an item to another vault; returns its new id there.
     /// </summary>
     /// <exception cref="PassException"></exception>
@@ -4814,6 +5967,26 @@ public class PassApp : IPassApp, IDisposable {
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_read_import(thisPtr, FfiConverterString.INSTANCE.Lower(@source), FfiConverterString.INSTANCE.Lower(@format), FfiConverterString.INSTANCE.Lower(@name), FfiConverterByteArray.INSTANCE.Lower(@data), FfiConverterOptionalString.INSTANCE.Lower(@password), ref _status)
 )));
     }
+    
+    
+    /// <exception cref="PassException"></exception>
+    public void RemoveAgentGrant(string @id, string? @password) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_remove_agent_grant(thisPtr, FfiConverterString.INSTANCE.Lower(@id), FfiConverterOptionalString.INSTANCE.Lower(@password), ref _status)
+));
+    }
+    
+    
+    
+    /// <exception cref="PassException"></exception>
+    public void RemoveBrowserPairing(string @publicKey) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_remove_browser_pairing(thisPtr, FfiConverterString.INSTANCE.Lower(@publicKey), ref _status)
+));
+    }
+    
     
     
     /// <exception cref="PassException"></exception>
@@ -4912,6 +6085,18 @@ public class PassApp : IPassApp, IDisposable {
     
     
     /// <summary>
+    /// Adds or changes a grant. Giving agents more needs your Pass password. Approvals given so far end.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public AgentGrantRow SaveAgentGrant(AgentGrantRow @grant, string @password) {
+        return CallWithPointer(thisPtr => FfiConverterTypeAgentGrantRow.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_save_agent_grant(thisPtr, FfiConverterTypeAgentGrantRow.INSTANCE.Lower(@grant), FfiConverterString.INSTANCE.Lower(@password), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
     /// Downloads, checks and decrypts one of the item's files to `path`.
     /// </summary>
     /// <exception cref="PassException"></exception>
@@ -4940,6 +6125,33 @@ public class PassApp : IPassApp, IDisposable {
         CallWithPointer(thisPtr =>
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_send_reports(thisPtr,  ref _status)
+));
+    }
+    
+    
+    
+    /// <summary>
+    /// Turning vsp off ends every terminal's approval; turning browsers on sets up their host manifests (and returns
+    /// the browsers set up), off removes them.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public string[] SetControlSettings(ControlSettings @settings) {
+        return CallWithPointer(thisPtr => FfiConverterSequenceString.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_set_control_settings(thisPtr, FfiConverterTypeControlSettings.INSTANCE.Lower(@settings), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// A development vault lets agents be allowed without asking while Pass is unlocked. Marking one needs your
+    /// password; unmarking doesn't.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public void SetDevelopmentVault(string @vaultId, bool @on, string? @password) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_set_development_vault(thisPtr, FfiConverterString.INSTANCE.Lower(@vaultId), FfiConverterBoolean.INSTANCE.Lower(@on), FfiConverterOptionalString.INSTANCE.Lower(@password), ref _status)
 ));
     }
     
@@ -5185,6 +6397,17 @@ public class PassApp : IPassApp, IDisposable {
         return CallWithPointer(thisPtr => FfiConverterTypeSyncSummary.INSTANCE.Lift(
     _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_sync(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// Signs a test message through the agent, as git would. A message saying what went wrong, or None.
+    /// </summary>
+    public string? TestGitSigning(string @publicKey) {
+        return CallWithPointer(thisPtr => FfiConverterOptionalString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_test_git_signing(thisPtr, FfiConverterString.INSTANCE.Lower(@publicKey), ref _status)
 )));
     }
     
@@ -5669,6 +6892,175 @@ class FfiConverterTypeAccountInfo: FfiConverterRustBuffer<AccountInfo> {
 
 
 
+/// <param name="recognised">
+/// A coding agent Pass recognises by name. Not a signature: Linux has none to check.
+/// </param>
+public record AgentClientRow (
+    string @key, 
+    string @name, 
+    /// <summary>
+    /// A coding agent Pass recognises by name. Not a signature: Linux has none to check.
+    /// </summary>
+    bool @recognised, 
+    string @detail, 
+    bool @connected
+) {
+}
+
+class FfiConverterTypeAgentClientRow: FfiConverterRustBuffer<AgentClientRow> {
+    public static FfiConverterTypeAgentClientRow INSTANCE = new FfiConverterTypeAgentClientRow();
+
+    public override AgentClientRow Read(BigEndianStream stream) {
+        return new AgentClientRow(
+            @key: FfiConverterString.INSTANCE.Read(stream),
+            @name: FfiConverterString.INSTANCE.Read(stream),
+            @recognised: FfiConverterBoolean.INSTANCE.Read(stream),
+            @detail: FfiConverterString.INSTANCE.Read(stream),
+            @connected: FfiConverterBoolean.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(AgentClientRow value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@key)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@name)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@recognised)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@detail)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@connected);
+    }
+
+    public override void Write(AgentClientRow value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@key, stream);
+            FfiConverterString.INSTANCE.Write(value.@name, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@recognised, stream);
+            FfiConverterString.INSTANCE.Write(value.@detail, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@connected, stream);
+    }
+}
+
+
+
+public record AgentEventRow (
+    string @date, 
+    string @client, 
+    string @action, 
+    string @item, 
+    string[] @fields, 
+    bool @allowed
+) {
+}
+
+class FfiConverterTypeAgentEventRow: FfiConverterRustBuffer<AgentEventRow> {
+    public static FfiConverterTypeAgentEventRow INSTANCE = new FfiConverterTypeAgentEventRow();
+
+    public override AgentEventRow Read(BigEndianStream stream) {
+        return new AgentEventRow(
+            @date: FfiConverterString.INSTANCE.Read(stream),
+            @client: FfiConverterString.INSTANCE.Read(stream),
+            @action: FfiConverterString.INSTANCE.Read(stream),
+            @item: FfiConverterString.INSTANCE.Read(stream),
+            @fields: FfiConverterSequenceString.INSTANCE.Read(stream),
+            @allowed: FfiConverterBoolean.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(AgentEventRow value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@date)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@client)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@action)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@item)
+            + FfiConverterSequenceString.INSTANCE.AllocationSize(value.@fields)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@allowed);
+    }
+
+    public override void Write(AgentEventRow value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@date, stream);
+            FfiConverterString.INSTANCE.Write(value.@client, stream);
+            FfiConverterString.INSTANCE.Write(value.@action, stream);
+            FfiConverterString.INSTANCE.Write(value.@item, stream);
+            FfiConverterSequenceString.INSTANCE.Write(value.@fields, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@allowed, stream);
+    }
+}
+
+
+
+/// <summary>
+/// What agents may use: a vault, or one item in it (which then follows its own rule).
+/// </summary>
+/// <param name="id">
+/// Empty for a new one.
+/// </param>
+/// <param name="vault_name">
+/// Shown only; filled in by Pass.
+/// </param>
+/// <param name="clients">
+/// Only these agents (their keys from [`AgentClientRow`]); empty for every agent.
+/// </param>
+public record AgentGrantRow (
+    /// <summary>
+    /// Empty for a new one.
+    /// </summary>
+    string @id, 
+    string @vaultId, 
+    string? @itemId, 
+    /// <summary>
+    /// Shown only; filled in by Pass.
+    /// </summary>
+    string @vaultName, 
+    string? @itemTitle, 
+    /// <summary>
+    /// Only these agents (their keys from [`AgentClientRow`]); empty for every agent.
+    /// </summary>
+    string[] @clients, 
+    bool @write, 
+    AgentApprovalChoice @approval
+) {
+}
+
+class FfiConverterTypeAgentGrantRow: FfiConverterRustBuffer<AgentGrantRow> {
+    public static FfiConverterTypeAgentGrantRow INSTANCE = new FfiConverterTypeAgentGrantRow();
+
+    public override AgentGrantRow Read(BigEndianStream stream) {
+        return new AgentGrantRow(
+            @id: FfiConverterString.INSTANCE.Read(stream),
+            @vaultId: FfiConverterString.INSTANCE.Read(stream),
+            @itemId: FfiConverterOptionalString.INSTANCE.Read(stream),
+            @vaultName: FfiConverterString.INSTANCE.Read(stream),
+            @itemTitle: FfiConverterOptionalString.INSTANCE.Read(stream),
+            @clients: FfiConverterSequenceString.INSTANCE.Read(stream),
+            @write: FfiConverterBoolean.INSTANCE.Read(stream),
+            @approval: FfiConverterTypeAgentApprovalChoice.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(AgentGrantRow value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@id)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@vaultId)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@itemId)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@vaultName)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@itemTitle)
+            + FfiConverterSequenceString.INSTANCE.AllocationSize(value.@clients)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@write)
+            + FfiConverterTypeAgentApprovalChoice.INSTANCE.AllocationSize(value.@approval);
+    }
+
+    public override void Write(AgentGrantRow value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@id, stream);
+            FfiConverterString.INSTANCE.Write(value.@vaultId, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@itemId, stream);
+            FfiConverterString.INSTANCE.Write(value.@vaultName, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@itemTitle, stream);
+            FfiConverterSequenceString.INSTANCE.Write(value.@clients, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@write, stream);
+            FfiConverterTypeAgentApprovalChoice.INSTANCE.Write(value.@approval, stream);
+    }
+}
+
+
+
 /// <param name="cloud_api">
 /// `https://api.vaultspec.in`
 /// </param>
@@ -5782,6 +7174,50 @@ class FfiConverterTypeBankMark: FfiConverterRustBuffer<BankMark> {
 
 
 
+/// <param name="code">
+/// The code both sides showed when pairing.
+/// </param>
+public record BrowserPairing (
+    string @publicKey, 
+    string @browser, 
+    string @paired, 
+    /// <summary>
+    /// The code both sides showed when pairing.
+    /// </summary>
+    string @code
+) {
+}
+
+class FfiConverterTypeBrowserPairing: FfiConverterRustBuffer<BrowserPairing> {
+    public static FfiConverterTypeBrowserPairing INSTANCE = new FfiConverterTypeBrowserPairing();
+
+    public override BrowserPairing Read(BigEndianStream stream) {
+        return new BrowserPairing(
+            @publicKey: FfiConverterString.INSTANCE.Read(stream),
+            @browser: FfiConverterString.INSTANCE.Read(stream),
+            @paired: FfiConverterString.INSTANCE.Read(stream),
+            @code: FfiConverterString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(BrowserPairing value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@publicKey)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@browser)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@paired)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@code);
+    }
+
+    public override void Write(BrowserPairing value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@publicKey, stream);
+            FfiConverterString.INSTANCE.Write(value.@browser, stream);
+            FfiConverterString.INSTANCE.Write(value.@paired, stream);
+            FfiConverterString.INSTANCE.Write(value.@code, stream);
+    }
+}
+
+
+
 public record Colleague (
     string @userId, 
     string @email, 
@@ -5811,6 +7247,119 @@ class FfiConverterTypeColleague: FfiConverterRustBuffer<Colleague> {
             FfiConverterString.INSTANCE.Write(value.@userId, stream);
             FfiConverterString.INSTANCE.Write(value.@email, stream);
             FfiConverterString.INSTANCE.Write(value.@role, stream);
+    }
+}
+
+
+
+public record ControlEvent (
+    string @date, 
+    string @command, 
+    string @terminal, 
+    bool @allowed
+) {
+}
+
+class FfiConverterTypeControlEvent: FfiConverterRustBuffer<ControlEvent> {
+    public static FfiConverterTypeControlEvent INSTANCE = new FfiConverterTypeControlEvent();
+
+    public override ControlEvent Read(BigEndianStream stream) {
+        return new ControlEvent(
+            @date: FfiConverterString.INSTANCE.Read(stream),
+            @command: FfiConverterString.INSTANCE.Read(stream),
+            @terminal: FfiConverterString.INSTANCE.Read(stream),
+            @allowed: FfiConverterBoolean.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(ControlEvent value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@date)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@command)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@terminal)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@allowed);
+    }
+
+    public override void Write(ControlEvent value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@date, stream);
+            FfiConverterString.INSTANCE.Write(value.@command, stream);
+            FfiConverterString.INSTANCE.Write(value.@terminal, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@allowed, stream);
+    }
+}
+
+
+
+/// <summary>
+/// An approval to ask for. `text` completes "VaultSpec Pass wants to …"; it may quote the requester.
+/// </summary>
+public record ControlPrompt (
+    ControlPromptKind @kind, 
+    string @text
+) {
+}
+
+class FfiConverterTypeControlPrompt: FfiConverterRustBuffer<ControlPrompt> {
+    public static FfiConverterTypeControlPrompt INSTANCE = new FfiConverterTypeControlPrompt();
+
+    public override ControlPrompt Read(BigEndianStream stream) {
+        return new ControlPrompt(
+            @kind: FfiConverterTypeControlPromptKind.INSTANCE.Read(stream),
+            @text: FfiConverterString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(ControlPrompt value) {
+        return 0
+            + FfiConverterTypeControlPromptKind.INSTANCE.AllocationSize(value.@kind)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@text);
+    }
+
+    public override void Write(ControlPrompt value, BigEndianStream stream) {
+            FfiConverterTypeControlPromptKind.INSTANCE.Write(value.@kind, stream);
+            FfiConverterString.INSTANCE.Write(value.@text, stream);
+    }
+}
+
+
+
+/// <param name="vsp_enabled">
+/// vsp and coding agents may use the socket.
+/// </param>
+/// <param name="browser_enabled">
+/// Browser extensions may connect (and their host manifests are installed).
+/// </param>
+public record ControlSettings (
+    /// <summary>
+    /// vsp and coding agents may use the socket.
+    /// </summary>
+    bool @vspEnabled, 
+    /// <summary>
+    /// Browser extensions may connect (and their host manifests are installed).
+    /// </summary>
+    bool @browserEnabled
+) {
+}
+
+class FfiConverterTypeControlSettings: FfiConverterRustBuffer<ControlSettings> {
+    public static FfiConverterTypeControlSettings INSTANCE = new FfiConverterTypeControlSettings();
+
+    public override ControlSettings Read(BigEndianStream stream) {
+        return new ControlSettings(
+            @vspEnabled: FfiConverterBoolean.INSTANCE.Read(stream),
+            @browserEnabled: FfiConverterBoolean.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(ControlSettings value) {
+        return 0
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@vspEnabled)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@browserEnabled);
+    }
+
+    public override void Write(ControlSettings value, BigEndianStream stream) {
+            FfiConverterBoolean.INSTANCE.Write(value.@vspEnabled, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@browserEnabled, stream);
     }
 }
 
@@ -5992,6 +7541,62 @@ class FfiConverterTypeFileInfo: FfiConverterRustBuffer<FileInfo> {
             FfiConverterString.INSTANCE.Write(value.@name, stream);
             FfiConverterString.INSTANCE.Write(value.@mime, stream);
             FfiConverterUInt64.INSTANCE.Write(value.@size, stream);
+    }
+}
+
+
+
+/// <param name="other_setup">
+/// What else signs commits, when something does.
+/// </param>
+public record GitSigningInfo (
+    bool @enabled, 
+    bool @signsTags, 
+    string? @publicKey, 
+    string? @fingerprint, 
+    string? @email, 
+    /// <summary>
+    /// What else signs commits, when something does.
+    /// </summary>
+    string? @otherSetup, 
+    bool @gitInstalled
+) {
+}
+
+class FfiConverterTypeGitSigningInfo: FfiConverterRustBuffer<GitSigningInfo> {
+    public static FfiConverterTypeGitSigningInfo INSTANCE = new FfiConverterTypeGitSigningInfo();
+
+    public override GitSigningInfo Read(BigEndianStream stream) {
+        return new GitSigningInfo(
+            @enabled: FfiConverterBoolean.INSTANCE.Read(stream),
+            @signsTags: FfiConverterBoolean.INSTANCE.Read(stream),
+            @publicKey: FfiConverterOptionalString.INSTANCE.Read(stream),
+            @fingerprint: FfiConverterOptionalString.INSTANCE.Read(stream),
+            @email: FfiConverterOptionalString.INSTANCE.Read(stream),
+            @otherSetup: FfiConverterOptionalString.INSTANCE.Read(stream),
+            @gitInstalled: FfiConverterBoolean.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(GitSigningInfo value) {
+        return 0
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@enabled)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@signsTags)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@publicKey)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@fingerprint)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@email)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@otherSetup)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@gitInstalled);
+    }
+
+    public override void Write(GitSigningInfo value, BigEndianStream stream) {
+            FfiConverterBoolean.INSTANCE.Write(value.@enabled, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@signsTags, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@publicKey, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@fingerprint, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@email, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@otherSetup, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@gitInstalled, stream);
     }
 }
 
@@ -6710,6 +8315,50 @@ class FfiConverterTypeItemTypeInfo: FfiConverterRustBuffer<ItemTypeInfo> {
             FfiConverterString.INSTANCE.Write(value.@wire, stream);
             FfiConverterString.INSTANCE.Write(value.@label, stream);
             FfiConverterSequenceTypeFieldInfo.INSTANCE.Write(value.@fields, stream);
+    }
+}
+
+
+
+/// <param name="snippet">
+/// The entry, for adding by hand.
+/// </param>
+public record McpClient (
+    string @name, 
+    string @file, 
+    McpClientState @state, 
+    /// <summary>
+    /// The entry, for adding by hand.
+    /// </summary>
+    string @snippet
+) {
+}
+
+class FfiConverterTypeMcpClient: FfiConverterRustBuffer<McpClient> {
+    public static FfiConverterTypeMcpClient INSTANCE = new FfiConverterTypeMcpClient();
+
+    public override McpClient Read(BigEndianStream stream) {
+        return new McpClient(
+            @name: FfiConverterString.INSTANCE.Read(stream),
+            @file: FfiConverterString.INSTANCE.Read(stream),
+            @state: FfiConverterTypeMcpClientState.INSTANCE.Read(stream),
+            @snippet: FfiConverterString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(McpClient value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@name)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@file)
+            + FfiConverterTypeMcpClientState.INSTANCE.AllocationSize(value.@state)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@snippet);
+    }
+
+    public override void Write(McpClient value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@name, stream);
+            FfiConverterString.INSTANCE.Write(value.@file, stream);
+            FfiConverterTypeMcpClientState.INSTANCE.Write(value.@state, stream);
+            FfiConverterString.INSTANCE.Write(value.@snippet, stream);
     }
 }
 
@@ -7471,6 +9120,40 @@ class FfiConverterTypeSyncSummary: FfiConverterRustBuffer<SyncSummary> {
 
 
 
+public record TerminalSession (
+    string @key, 
+    string @terminal, 
+    string @until
+) {
+}
+
+class FfiConverterTypeTerminalSession: FfiConverterRustBuffer<TerminalSession> {
+    public static FfiConverterTypeTerminalSession INSTANCE = new FfiConverterTypeTerminalSession();
+
+    public override TerminalSession Read(BigEndianStream stream) {
+        return new TerminalSession(
+            @key: FfiConverterString.INSTANCE.Read(stream),
+            @terminal: FfiConverterString.INSTANCE.Read(stream),
+            @until: FfiConverterString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(TerminalSession value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@key)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@terminal)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@until);
+    }
+
+    public override void Write(TerminalSession value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@key, stream);
+            FfiConverterString.INSTANCE.Write(value.@terminal, stream);
+            FfiConverterString.INSTANCE.Write(value.@until, stream);
+    }
+}
+
+
+
 public record TotpCode (
     string @code, 
     uint @secondsLeft, 
@@ -7969,6 +9652,101 @@ class FfiConverterTypeVaultTeamInfo: FfiConverterRustBuffer<VaultTeamInfo> {
 
 
 
+public record AgentApprovalChoice {
+    
+    /// <summary>
+    /// Every request asks.
+    /// </summary>
+    public record Each: AgentApprovalChoice {}
+    
+    
+    /// <summary>
+    /// Once per agent session (its connection).
+    /// </summary>
+    public record Session: AgentApprovalChoice {}
+    
+    
+    public record Hours (
+        uint @hours
+    ) : AgentApprovalChoice {}
+    
+    /// <summary>
+    /// No prompt while Pass is unlocked: development vaults only.
+    /// </summary>
+    public record WhileUnlocked: AgentApprovalChoice {}
+    
+    
+
+    
+}
+
+class FfiConverterTypeAgentApprovalChoice : FfiConverterRustBuffer<AgentApprovalChoice>{
+    public static FfiConverterRustBuffer<AgentApprovalChoice> INSTANCE = new FfiConverterTypeAgentApprovalChoice();
+
+    public override AgentApprovalChoice Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new AgentApprovalChoice.Each(
+                );
+            case 2:
+                return new AgentApprovalChoice.Session(
+                );
+            case 3:
+                return new AgentApprovalChoice.Hours(
+                    FfiConverterUInt32.INSTANCE.Read(stream)
+                );
+            case 4:
+                return new AgentApprovalChoice.WhileUnlocked(
+                );
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeAgentApprovalChoice.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(AgentApprovalChoice value) {
+        switch (value) {
+            case AgentApprovalChoice.Each variant_value:
+                return 4;
+            case AgentApprovalChoice.Session variant_value:
+                return 4;
+            case AgentApprovalChoice.Hours variant_value:
+                return 4
+                    + FfiConverterUInt32.INSTANCE.AllocationSize(variant_value.@hours);
+            case AgentApprovalChoice.WhileUnlocked variant_value:
+                return 4;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeAgentApprovalChoice.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(AgentApprovalChoice value, BigEndianStream stream) {
+        switch (value) {
+            case AgentApprovalChoice.Each variant_value:
+                stream.WriteInt(1);
+                break;
+            case AgentApprovalChoice.Session variant_value:
+                stream.WriteInt(2);
+                break;
+            case AgentApprovalChoice.Hours variant_value:
+                stream.WriteInt(3);
+                FfiConverterUInt32.INSTANCE.Write(variant_value.@hours, stream);
+                break;
+            case AgentApprovalChoice.WhileUnlocked variant_value:
+                stream.WriteInt(4);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeAgentApprovalChoice.Write()", value));
+        }
+    }
+}
+
+
+
+
+
+
+
 public record AppState {
     
     public record SignedOut: AppState {}
@@ -8054,6 +9832,53 @@ class FfiConverterTypeAppState : FfiConverterRustBuffer<AppState>{
             default:
                 throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeAppState.Write()", value));
         }
+    }
+}
+
+
+
+
+
+
+
+public enum ControlPromptKind: int {
+    
+    /// <summary>
+    /// A terminal session, for 10 minutes.
+    /// </summary>
+    Terminal,
+    /// <summary>
+    /// A coding agent, or a program a terminal's approval doesn't cover.
+    /// </summary>
+    Agent,
+    /// <summary>
+    /// Deleting an item from the command line: asked every time.
+    /// </summary>
+    Delete,
+    /// <summary>
+    /// Unlocking the browser extension.
+    /// </summary>
+    BrowserUnlock
+}
+
+class FfiConverterTypeControlPromptKind: FfiConverterRustBuffer<ControlPromptKind> {
+    public static FfiConverterTypeControlPromptKind INSTANCE = new FfiConverterTypeControlPromptKind();
+
+    public override ControlPromptKind Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(ControlPromptKind), value)) {
+            return (ControlPromptKind)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeControlPromptKind.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(ControlPromptKind value) {
+        return 4;
+    }
+
+    public override void Write(ControlPromptKind value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
     }
 }
 
@@ -8331,6 +10156,109 @@ class FfiConverterTypeItemUse: FfiConverterRustBuffer<ItemUse> {
 
     public override void Write(ItemUse value, BigEndianStream stream) {
         stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+public record McpClientState {
+    
+    public record NotInstalled: McpClientState {}
+    
+    
+    public record NotConnected: McpClientState {}
+    
+    
+    public record Connected: McpClientState {}
+    
+    
+    /// <summary>
+    /// Its `vaultspec` entry runs something else.
+    /// </summary>
+    public record Other: McpClientState {}
+    
+    
+    /// <summary>
+    /// It can't be edited safely; `snippet` is what to add by hand.
+    /// </summary>
+    public record Unreadable (
+        string @reason
+    ) : McpClientState {}
+    
+
+    
+}
+
+class FfiConverterTypeMcpClientState : FfiConverterRustBuffer<McpClientState>{
+    public static FfiConverterRustBuffer<McpClientState> INSTANCE = new FfiConverterTypeMcpClientState();
+
+    public override McpClientState Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new McpClientState.NotInstalled(
+                );
+            case 2:
+                return new McpClientState.NotConnected(
+                );
+            case 3:
+                return new McpClientState.Connected(
+                );
+            case 4:
+                return new McpClientState.Other(
+                );
+            case 5:
+                return new McpClientState.Unreadable(
+                    FfiConverterString.INSTANCE.Read(stream)
+                );
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeMcpClientState.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(McpClientState value) {
+        switch (value) {
+            case McpClientState.NotInstalled variant_value:
+                return 4;
+            case McpClientState.NotConnected variant_value:
+                return 4;
+            case McpClientState.Connected variant_value:
+                return 4;
+            case McpClientState.Other variant_value:
+                return 4;
+            case McpClientState.Unreadable variant_value:
+                return 4
+                    + FfiConverterString.INSTANCE.AllocationSize(variant_value.@reason);
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeMcpClientState.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(McpClientState value, BigEndianStream stream) {
+        switch (value) {
+            case McpClientState.NotInstalled variant_value:
+                stream.WriteInt(1);
+                break;
+            case McpClientState.NotConnected variant_value:
+                stream.WriteInt(2);
+                break;
+            case McpClientState.Connected variant_value:
+                stream.WriteInt(3);
+                break;
+            case McpClientState.Other variant_value:
+                stream.WriteInt(4);
+                break;
+            case McpClientState.Unreadable variant_value:
+                stream.WriteInt(5);
+                FfiConverterString.INSTANCE.Write(variant_value.@reason, stream);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeMcpClientState.Write()", value));
+        }
     }
 }
 
@@ -9431,6 +11359,190 @@ class FfiConverterSequenceString: FfiConverterRustBuffer<string[]> {
 
 
 
+class FfiConverterSequenceTypeAgentClientRow: FfiConverterRustBuffer<AgentClientRow[]> {
+    public static FfiConverterSequenceTypeAgentClientRow INSTANCE = new FfiConverterSequenceTypeAgentClientRow();
+
+    public override AgentClientRow[]  Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        if (length == 0) {
+            return [];
+        }
+
+        var result = new AgentClientRow[(length)];
+        var readFn = FfiConverterTypeAgentClientRow.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result[i] = readFn(stream);
+        }
+        return result;
+    }
+
+    public override int AllocationSize(AgentClientRow[]  value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeAgentClientRow.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(AgentClientRow[] value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Length);
+        var writerFn = FfiConverterTypeAgentClientRow.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeAgentEventRow: FfiConverterRustBuffer<AgentEventRow[]> {
+    public static FfiConverterSequenceTypeAgentEventRow INSTANCE = new FfiConverterSequenceTypeAgentEventRow();
+
+    public override AgentEventRow[]  Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        if (length == 0) {
+            return [];
+        }
+
+        var result = new AgentEventRow[(length)];
+        var readFn = FfiConverterTypeAgentEventRow.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result[i] = readFn(stream);
+        }
+        return result;
+    }
+
+    public override int AllocationSize(AgentEventRow[]  value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeAgentEventRow.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(AgentEventRow[] value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Length);
+        var writerFn = FfiConverterTypeAgentEventRow.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeAgentGrantRow: FfiConverterRustBuffer<AgentGrantRow[]> {
+    public static FfiConverterSequenceTypeAgentGrantRow INSTANCE = new FfiConverterSequenceTypeAgentGrantRow();
+
+    public override AgentGrantRow[]  Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        if (length == 0) {
+            return [];
+        }
+
+        var result = new AgentGrantRow[(length)];
+        var readFn = FfiConverterTypeAgentGrantRow.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result[i] = readFn(stream);
+        }
+        return result;
+    }
+
+    public override int AllocationSize(AgentGrantRow[]  value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeAgentGrantRow.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(AgentGrantRow[] value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Length);
+        var writerFn = FfiConverterTypeAgentGrantRow.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeBrowserPairing: FfiConverterRustBuffer<BrowserPairing[]> {
+    public static FfiConverterSequenceTypeBrowserPairing INSTANCE = new FfiConverterSequenceTypeBrowserPairing();
+
+    public override BrowserPairing[]  Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        if (length == 0) {
+            return [];
+        }
+
+        var result = new BrowserPairing[(length)];
+        var readFn = FfiConverterTypeBrowserPairing.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result[i] = readFn(stream);
+        }
+        return result;
+    }
+
+    public override int AllocationSize(BrowserPairing[]  value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeBrowserPairing.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(BrowserPairing[] value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Length);
+        var writerFn = FfiConverterTypeBrowserPairing.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
 class FfiConverterSequenceTypeColleague: FfiConverterRustBuffer<Colleague[]> {
     public static FfiConverterSequenceTypeColleague INSTANCE = new FfiConverterSequenceTypeColleague();
 
@@ -9470,6 +11582,52 @@ class FfiConverterSequenceTypeColleague: FfiConverterRustBuffer<Colleague[]> {
 
         stream.WriteInt(value.Length);
         var writerFn = FfiConverterTypeColleague.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeControlEvent: FfiConverterRustBuffer<ControlEvent[]> {
+    public static FfiConverterSequenceTypeControlEvent INSTANCE = new FfiConverterSequenceTypeControlEvent();
+
+    public override ControlEvent[]  Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        if (length == 0) {
+            return [];
+        }
+
+        var result = new ControlEvent[(length)];
+        var readFn = FfiConverterTypeControlEvent.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result[i] = readFn(stream);
+        }
+        return result;
+    }
+
+    public override int AllocationSize(ControlEvent[]  value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeControlEvent.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(ControlEvent[] value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Length);
+        var writerFn = FfiConverterTypeControlEvent.INSTANCE.Write;
         value.ForEach(item => writerFn(item, stream));
     }
 }
@@ -9983,6 +12141,52 @@ class FfiConverterSequenceTypeItemTypeInfo: FfiConverterRustBuffer<ItemTypeInfo[
 
 
 
+class FfiConverterSequenceTypeMcpClient: FfiConverterRustBuffer<McpClient[]> {
+    public static FfiConverterSequenceTypeMcpClient INSTANCE = new FfiConverterSequenceTypeMcpClient();
+
+    public override McpClient[]  Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        if (length == 0) {
+            return [];
+        }
+
+        var result = new McpClient[(length)];
+        var readFn = FfiConverterTypeMcpClient.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result[i] = readFn(stream);
+        }
+        return result;
+    }
+
+    public override int AllocationSize(McpClient[]  value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeMcpClient.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(McpClient[] value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Length);
+        var writerFn = FfiConverterTypeMcpClient.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
 class FfiConverterSequenceTypeOrgInfo: FfiConverterRustBuffer<OrgInfo[]> {
     public static FfiConverterSequenceTypeOrgInfo INSTANCE = new FfiConverterSequenceTypeOrgInfo();
 
@@ -10298,6 +12502,52 @@ class FfiConverterSequenceTypeSshKeyStatus: FfiConverterRustBuffer<SshKeyStatus[
 
         stream.WriteInt(value.Length);
         var writerFn = FfiConverterTypeSshKeyStatus.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeTerminalSession: FfiConverterRustBuffer<TerminalSession[]> {
+    public static FfiConverterSequenceTypeTerminalSession INSTANCE = new FfiConverterSequenceTypeTerminalSession();
+
+    public override TerminalSession[]  Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        if (length == 0) {
+            return [];
+        }
+
+        var result = new TerminalSession[(length)];
+        var readFn = FfiConverterTypeTerminalSession.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result[i] = readFn(stream);
+        }
+        return result;
+    }
+
+    public override int AllocationSize(TerminalSession[]  value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeTerminalSession.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(TerminalSession[] value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Length);
+        var writerFn = FfiConverterTypeTerminalSession.INSTANCE.Write;
         value.ForEach(item => writerFn(item, stream));
     }
 }

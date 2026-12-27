@@ -53,6 +53,9 @@ pub struct Cache {
     /// The SSH agent's settings and activity log, kept on this device only.
     #[serde(default)]
     pub ssh: crate::ssh::policy::Saved,
+    /// Agent access (grants, development vaults, known agents) and its activity log, kept on this device only.
+    #[serde(default)]
+    pub developer: crate::control::Saved,
 }
 
 impl Cache {

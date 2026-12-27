@@ -742,3 +742,187 @@ fn sharing_vaults_organisations_links_and_reports() {
     assert_eq!(kinds, ["item.copied", "item.viewed", "vault.exported"]);
     assert!(events.iter().all(|e| e["vault_id"] == ENGINEERING));
 }
+
+#[derive(Default)]
+struct Asks {
+    answers: Mutex<Vec<bool>>,
+    seen: Mutex<Vec<vaultspec_pass_ffi::ControlPrompt>>,
+    pairs: Mutex<Vec<(String, String)>>,
+    unlocks: Mutex<Vec<String>>,
+    app: Mutex<Option<std::sync::Weak<PassApp>>>,
+}
+
+impl vaultspec_pass_ffi::ControlDelegate for Asks {
+    fn approve(&self, prompt: vaultspec_pass_ffi::ControlPrompt) -> bool {
+        self.seen.lock().unwrap().push(prompt);
+        self.answers.lock().unwrap().pop().unwrap_or(true)
+    }
+    fn pair_browser(&self, browser: String, code: String) -> bool {
+        self.pairs.lock().unwrap().push((browser, code));
+        true
+    }
+    fn unlock(&self, reason: String) -> bool {
+        self.unlocks.lock().unwrap().push(reason);
+        let app = self.app.lock().unwrap().as_ref().and_then(|a| a.upgrade());
+        app.is_some_and(|a| a.unlock(PASSWORD.into()).is_ok())
+    }
+    fn changed(&self) {}
+}
+
+struct Line(std::io::BufReader<std::os::unix::net::UnixStream>, std::os::unix::net::UnixStream);
+
+impl Line {
+    fn open(path: &std::path::Path) -> Line {
+        let s = std::os::unix::net::UnixStream::connect(path).unwrap();
+        Line(std::io::BufReader::new(s.try_clone().unwrap()), s)
+    }
+    fn ask(&mut self, request: Value) -> Value {
+        use std::io::{BufRead, Write};
+        self.1.write_all(format!("{request}\n").as_bytes()).unwrap();
+        let mut line = String::new();
+        self.0.read_line(&mut line).unwrap();
+        serde_json::from_str(&line).unwrap()
+    }
+}
+
+#[test]
+fn vsp_agents_and_browsers_ask_first() {
+    use vaultspec_pass_ffi::{AgentApprovalChoice, AgentGrantRow, ControlPromptKind, ControlSettings};
+    let (base, _mock) = start(false, false);
+    let dir = tempfile::tempdir().unwrap();
+    let sock = dir.path().join("control.sock");
+    // SAFETY: only this test reads the variable.
+    unsafe { std::env::set_var("VAULTSPEC_CONTROL_SOCK", &sock) };
+    let keyring = Arc::new(MemoryKeyring::default());
+    let app = app(&base, dir.path(), &keyring);
+    app.sign_in("alex".into(), PASSWORD.into()).unwrap();
+    app.sync().unwrap();
+    let vault = app.vaults().unwrap()[0].clone();
+    app.save_item(vault.id.clone(), None, json!({"type": "environment", "title": "acme dev", "variables": [{"key": "PORT", "value": "3000", "secret": false}, {"key": "TOKEN", "value": "tok-123456", "secret": true}]}).to_string()).unwrap();
+    let asks = Arc::new(Asks::default());
+    *asks.app.lock().unwrap() = Some(Arc::downgrade(&app));
+    let me = std::env::current_exe().unwrap().to_string_lossy().into_owned();
+    app.clone().control_start(asks.clone(), vec![me.clone()], me.clone(), "0.15.0".into()).unwrap();
+    assert!(app.control_running() && sock.exists());
+    assert_eq!(app.control_settings(), ControlSettings { vsp_enabled: true, browser_enabled: false });
+
+    // A terminal: asked once, then the session (or this connection) is approved.
+    let mut vsp = Line::open(&sock);
+    let status = vsp.ask(json!({"id": 1, "method": "status"}));
+    assert_eq!(status["result"]["status"]["signed_in"], true);
+    asks.answers.lock().unwrap().push(false);
+    let refused = vsp.ask(json!({"id": 2, "method": "resolve", "params": {"refs": ["vs://x/acme dev/PORT"], "command": "vsp read"}}));
+    assert_eq!(refused["error"]["code"], "denied");
+    let read = vsp.ask(json!({"id": 3, "method": "resolve", "params": {"refs": [format!("vs://{}/acme dev/PORT", vault.name)], "command": "vsp read"}}));
+    assert_eq!(read["result"]["resolved"][0]["value"], "3000", "{read}");
+    let again = vsp.ask(json!({"id": 4, "method": "items", "params": {"command": "vsp item list"}}));
+    assert!(again["result"]["items"].as_array().unwrap().len() >= 1);
+    assert_eq!(asks.seen.lock().unwrap().len(), 2, "asked twice: refused, then allowed");
+    assert!(asks.seen.lock().unwrap()[1].text.contains("“vsp read”"));
+    // Without a terminal (as here, under the test runner) the approval is this connection's alone: nothing is
+    // remembered by process ID, which can come round again.
+    if std::fs::File::open("/dev/tty").is_err() {
+        assert!(app.control_sessions().is_empty(), "no session outside a terminal");
+        assert!(asks.seen.lock().unwrap()[1].text.ends_with("this once"));
+        asks.answers.lock().unwrap().push(false);
+        let mut other = Line::open(&sock);
+        let r = other.ask(json!({"id": 1, "method": "items", "params": {"command": "vsp item list"}}));
+        assert_eq!(r["error"]["code"], "denied", "another connection asks again");
+        assert_eq!(asks.seen.lock().unwrap().len(), 3);
+    }
+    let set = vsp.ask(json!({"id": 5, "method": "env_set", "params": {"item": "acme dev", "variables": [{"key": "NEW", "value": "1"}]}}));
+    assert!(set["result"]["item"]["variables"].as_array().unwrap().iter().any(|v| v["key"] == "NEW"), "{set}");
+    // Deleting asks every time.
+    asks.answers.lock().unwrap().push(false);
+    let kept = vsp.ask(json!({"id": 6, "method": "item_delete", "params": {"item": "acme dev"}}));
+    assert_eq!(kept["error"]["code"], "denied");
+    assert_eq!(asks.seen.lock().unwrap().last().unwrap().kind, ControlPromptKind::Delete);
+    assert!(!app.control_activity().is_empty());
+    // Locking ends the approval; the next request asks Pass to unlock, which counts as the approval.
+    app.lock();
+    let unlocked = vsp.ask(json!({"id": 7, "method": "items", "params": {"command": "vsp item list"}}));
+    assert!(unlocked["result"]["items"].is_array(), "{unlocked}");
+    assert_eq!(asks.unlocks.lock().unwrap().len(), 1);
+
+    // An agent: nothing until shared; then what's shared, as approved.
+    let mut agent = Line::open(&sock);
+    assert_eq!(agent.ask(json!({"id": 1, "method": "agent_list"}))["error"]["code"], "not_allowed", "hello first");
+    let mut agent = Line::open(&sock);
+    agent.ask(json!({"id": 1, "method": "agent_hello"}));
+    assert_eq!(agent.ask(json!({"id": 2, "method": "status"}))["error"]["code"], "not_allowed", "an agent's connection stays one");
+    assert_eq!(agent.ask(json!({"id": 3, "method": "agent_list"}))["error"]["code"], "not_found");
+    let grant = AgentGrantRow { id: String::new(), vault_id: vault.id.clone(), item_id: None, vault_name: String::new(), item_title: None, clients: vec![], write: false, approval: AgentApprovalChoice::Session };
+    assert!(matches!(app.save_agent_grant(grant.clone(), "wrong".into()), Err(PassError::WrongPassword)));
+    let saved = app.save_agent_grant(grant, PASSWORD.into()).unwrap();
+    assert_eq!(saved.vault_name, vault.name);
+    let list = agent.ask(json!({"id": 4, "method": "agent_list"}));
+    assert!(list["result"]["agent_items"].as_array().unwrap().iter().any(|i| i["title"] == "acme dev"), "{list}");
+    let before = asks.seen.lock().unwrap().len();
+    let env = agent.ask(json!({"id": 5, "method": "agent_get_env", "params": {"item": "acme dev", "agent": {"keys": ["PORT"], "reason": "start the server"}}}));
+    assert_eq!(env["result"]["variables"][0]["value"], "3000", "{env}");
+    agent.ask(json!({"id": 6, "method": "agent_get_env", "params": {"item": "acme dev", "agent": {"keys": ["PORT"]}}}));
+    let seen = asks.seen.lock().unwrap().clone();
+    assert_eq!(seen.len(), before + 1, "approved for the session");
+    assert_eq!(seen.last().unwrap().kind, ControlPromptKind::Agent);
+    assert!(seen.last().unwrap().text.contains("“start the server”"));
+    let write = agent.ask(json!({"id": 7, "method": "agent_set", "params": {"item": "acme dev", "variables": [{"key": "X", "value": "1"}]}}));
+    assert_eq!(write["error"]["code"], "read_only");
+    // A new connection isn't covered by that approval: refused three times, it isn't asked about again.
+    let mut second = Line::open(&sock);
+    second.ask(json!({"id": 1, "method": "agent_hello"}));
+    for _ in 0..3 {
+        asks.answers.lock().unwrap().push(false);
+        let r = second.ask(json!({"id": 8, "method": "agent_resolve", "params": {"refs": [format!("vs://{}/acme dev/TOKEN", vault.name)]}}));
+        assert_eq!(r["error"]["code"], "denied", "{r}");
+    }
+    let blocked = second.ask(json!({"id": 9, "method": "agent_resolve", "params": {"refs": [format!("vs://{}/acme dev/TOKEN", vault.name)]}}));
+    assert!(blocked["error"]["message"].as_str().unwrap_or("").contains("won't ask again"), "{blocked}");
+    assert!(asks.answers.lock().unwrap().is_empty());
+    assert!(app.agent_activity().unwrap().len() >= 4);
+    assert!(!app.agent_clients().unwrap().is_empty());
+    assert!(app.agent_grant_removal_needs_password(saved.id.clone()).unwrap() == false);
+    app.remove_agent_grant(saved.id, None).unwrap();
+
+    // A browser: off until turned on; pairing shows the code; unlocking seals the account key to it.
+    let mut ext = Line::open(&sock);
+    assert_eq!(ext.ask(json!({"id": 1, "method": "browser_hello"}))["error"]["code"], "disabled");
+    app.clone().set_control_settings(ControlSettings { vsp_enabled: true, browser_enabled: true }).unwrap();
+    let seed = [5u8; 32];
+    let public = base64::Engine::encode(&base64::engine::general_purpose::URL_SAFE_NO_PAD, pass_core_xwing(&seed));
+    let hello = ext.ask(json!({"id": 2, "method": "browser_hello", "params": {"browser": {"publicKey": public}}}));
+    assert_eq!((hello["result"]["browser"]["paired"].as_bool(), hello["result"]["browser"]["version"].as_str()), (Some(false), Some("0.15.0")));
+    let paired = ext.ask(json!({"id": 3, "method": "browser_pair", "params": {"browser": {"browser": "Firefox", "publicKey": public}}}));
+    assert_eq!(paired["result"]["browser"]["paired"], true, "{paired}");
+    assert_eq!(asks.pairs.lock().unwrap()[0].0, "Firefox");
+    assert_eq!(app.browser_pairings().len(), 1);
+    let nonce = base64::Engine::encode(&base64::engine::general_purpose::URL_SAFE_NO_PAD, [7u8; 16]);
+    let other = ext.ask(json!({"id": 4, "method": "browser_unlock", "params": {"browser": {"publicKey": public, "email": "someone@else.test", "nonce": nonce}}}));
+    assert_eq!(other["error"]["code"], "other_account");
+    let email = match app.state() { AppState::Unlocked { email } => email.to_lowercase(), s => panic!("{s:?}") };
+    let unlock = ext.ask(json!({"id": 5, "method": "browser_unlock", "params": {"browser": {"publicKey": public, "email": email, "nonce": nonce}}}));
+    assert!(unlock["result"]["browser"]["ciphertext"].is_string() && unlock["result"]["browser"]["sealed"].is_object(), "{unlock}");
+    assert_eq!(asks.seen.lock().unwrap().last().unwrap().kind, ControlPromptKind::BrowserUnlock);
+    // Watching: the same state waits; a lock answers at once.
+    let watcher = {
+        let sock = sock.clone();
+        let public = public.clone();
+        std::thread::spawn(move || {
+            let mut w = Line::open(&sock);
+            w.ask(json!({"id": 1, "method": "browser_watch", "params": {"browser": {"publicKey": public, "since": {"signedIn": true, "unlocked": true, "email": email}}}}))
+        })
+    };
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    app.lock();
+    let woke = watcher.join().unwrap();
+    assert_eq!(woke["result"]["browser"]["state"]["unlocked"], false, "{woke}");
+    app.remove_browser_pairing(public).unwrap();
+    assert!(app.browser_pairings().is_empty());
+
+    app.control_stop();
+    assert!(!app.control_running());
+}
+
+/// The extension's public key for a seed, as it computes it.
+fn pass_core_xwing(seed: &[u8; 32]) -> Vec<u8> {
+    pass_core::vsp::xwing_public_key(seed)
+}

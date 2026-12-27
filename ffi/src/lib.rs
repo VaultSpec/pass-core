@@ -68,8 +68,10 @@ impl From<pass_core::Error> for PassError {
 
 type R<T> = Result<T, PassError>;
 
+mod control;
 mod share;
 mod ssh;
+pub use control::*;
 pub use share::*;
 pub use ssh::*;
 
@@ -555,6 +557,7 @@ pub struct PassApp {
     state: Mutex<State>,
     breach_api: String,
     ssh: ssh::Agent,
+    control: control::Control,
 }
 
 fn summary(i: &pass_core::store::OpenItem, p: &Payload) -> ItemSummary {
@@ -599,6 +602,8 @@ impl PassApp {
             }
         }
         s.unlocked = Some(unlocked);
+        // Browsers watching the lock state hear at once.
+        self.control.wake();
         Ok(())
     }
 
@@ -714,6 +719,7 @@ impl PassApp {
             state: Mutex::new(state),
             breach_api: if config.breach_api.trim().is_empty() { health::PWNED_API.into() } else { config.breach_api.trim().into() },
             ssh: ssh::Agent::default(),
+            control: control::Control::default(),
         }))
     }
 
@@ -785,6 +791,7 @@ impl PassApp {
         *s = State::default();
         drop(s);
         self.ssh.forget();
+        self.control.forget();
         Ok(())
     }
 
@@ -864,6 +871,7 @@ impl PassApp {
         s.pending_import = None;
         drop(s);
         self.ssh.forget();
+        self.control.forget();
     }
 
     // ── PIN

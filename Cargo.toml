@@ -7,7 +7,7 @@ license = "GPL-3.0-only"
 publish = false
 
 [workspace]
-members = ["ffi"]
+members = ["ffi", "vsp"]
 
 [dependencies]
 vaultspec-account = { git = "https://github.com/VaultSpec/vaultspec-account", rev = "121fc9f41c81903456969db74062a851a1445622" }
