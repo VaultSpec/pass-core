@@ -69,11 +69,13 @@ impl From<pass_core::Error> for PassError {
 type R<T> = Result<T, PassError>;
 
 mod control;
+mod quick_access;
 #[cfg(target_os = "linux")]
 mod mounts;
 mod share;
 mod ssh;
 pub use control::*;
+pub use quick_access::*;
 pub use share::*;
 pub use ssh::*;
 
@@ -523,6 +525,8 @@ struct State {
     org_problems: std::collections::HashMap<String, pass_core::share::OrgProblem>,
     /// Activity waiting to be reported to organisations; kept across locking.
     reports: pass_core::share::Reports,
+    /// Items used lately, newest first, for Quick Access; forgotten on lock.
+    recents: Vec<String>,
 }
 
 struct KeptCloud {
@@ -873,6 +877,7 @@ impl PassApp {
         s.cloud_access = None;
         s.breach = None;
         s.pending_import = None;
+        s.recents.clear();
         drop(s);
         self.ssh.forget();
         self.control.forget();

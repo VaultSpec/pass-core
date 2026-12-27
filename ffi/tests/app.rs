@@ -1014,6 +1014,19 @@ fn vsp_agents_and_browsers_ask_first() {
     app.lock();
     let woke = watcher.join().unwrap();
     assert_eq!(woke["result"]["browser"]["state"]["unlocked"], false, "{woke}");
+    // The focused tab feeds Quick Access, from a paired browser only.
+    let mut tab = Line::open(&sock);
+    let told = tab.ask(json!({"id": 1, "method": "browser_active_tab", "params": {"browser": {"publicKey": public, "url": "https://github.com/login"}}}));
+    assert!(told["result"].is_object(), "{told}");
+    let unpaired = Line::open(&sock).ask(json!({"id": 1, "method": "browser_active_tab", "params": {"browser": {"publicKey": "nope", "url": "https://evil.example"}}}));
+    assert_eq!(unpaired["error"]["code"], "not_paired");
+    app.unlock(PASSWORD.into()).unwrap();
+    let wayland = vaultspec_pass_ffi::QuickContext::default();
+    assert_eq!(app.quick_context_site(wayland.clone()).as_deref(), Some("github.com"), "no window known: the tab");
+    let terminal = vaultspec_pass_ffi::QuickContext { app_id: "org.gnome.Terminal".into(), ..Default::default() };
+    assert_eq!(app.quick_context_site(terminal), None, "another app in front: not the tab");
+    tab.ask(json!({"id": 2, "method": "browser_active_tab", "params": {"browser": {"publicKey": public, "url": ""}}}));
+    assert_eq!(app.quick_context_site(wayland), None, "the browser lost focus");
     app.remove_browser_pairing(public).unwrap();
     assert!(app.browser_pairings().is_empty());
 
@@ -1024,4 +1037,64 @@ fn vsp_agents_and_browsers_ask_first() {
 /// The extension's public key for a seed, as it computes it.
 fn pass_core_xwing(seed: &[u8; 32]) -> Vec<u8> {
     pass_core::vsp::xwing_public_key(seed)
+}
+
+#[test]
+fn quick_access_lists_suggests_copies_and_types() {
+    use vaultspec_pass_ffi::{QuickContext, QuickFieldKind, QuickGroup, QuickStep};
+    let (base, _mock) = start(false, false);
+    let dir = tempfile::tempdir().unwrap();
+    let keyring = Arc::new(MemoryKeyring::default());
+    let app = app(&base, dir.path(), &keyring);
+    app.sign_in("alex".into(), PASSWORD.into()).unwrap();
+    app.sync().unwrap();
+    let vault = app.vaults().unwrap()[0].id.clone();
+    let save = |v: Value| app.save_item(vault.clone(), None, v.to_string()).unwrap();
+    let gh = save(json!({"type": "login", "title": "GitHub", "username": "alex", "password": "pw-gh", "totp": "JBSWY3DPEHPK3PXP", "urls": ["https://github.com"],
+        "fields": [{"id": "f1", "label": "Recovery", "kind": "concealed", "value": "rec-1"}, {"id": "f2", "label": "Team", "kind": "text", "value": "core"}]}));
+    let gist = save(json!({"type": "login", "title": "GitHub Gists", "username": "alex", "password": "pw-gist", "urls": ["https://gist.github.com"]}));
+    let note = save(json!({"type": "note", "title": "Recovery codes", "notes": "1234"}));
+    let ctx = |url: &str| QuickContext { app_id: "firefox".into(), window_title: String::new(), url: url.into() };
+
+    // The tab in front leads the list; searching ranks by title.
+    let rows = app.quick_results(String::new(), ctx("https://github.com/login")).unwrap();
+    let at = |id: &str| rows.iter().position(|r| r.item.id == id).unwrap();
+    assert_eq!((rows[at(&gh)].group, rows[at(&gist)].group, rows[at(&note)].group), (QuickGroup::Suggested, QuickGroup::Suggested, QuickGroup::Other));
+    assert!(at(&gh) < at(&gist), "the exact site before the same site under another name");
+    let first_other = rows.iter().position(|r| r.group != QuickGroup::Suggested).unwrap();
+    assert!(rows[..first_other].iter().all(|r| r.group == QuickGroup::Suggested) && at(&gist) < first_other);
+    assert_eq!(app.quick_context_site(ctx("https://github.com/login")).as_deref(), Some("github.com"));
+    let found: Vec<String> = app.quick_results("recov".into(), QuickContext::default()).unwrap().into_iter().map(|r| r.item.id).collect();
+    assert!(found.contains(&note) && !found.contains(&gh), "a concealed field isn't searched, even its label");
+    let team: Vec<String> = app.quick_results("team core".into(), QuickContext::default()).unwrap().into_iter().map(|r| r.item.id).collect();
+    assert_eq!(team, vec![gh.clone()], "a text field is");
+
+    // The preview hides secrets; copying gives them, and the code is the current one.
+    let detail = app.quick_detail(gh.clone()).unwrap();
+    let keys: Vec<(&str, QuickFieldKind, bool)> = detail.fields.iter().map(|f| (f.key.as_str(), f.kind, f.value.is_some())).collect();
+    assert_eq!(keys, vec![("username", QuickFieldKind::Text, true), ("password", QuickFieldKind::Concealed, false), ("totp", QuickFieldKind::Code, false), ("url:0", QuickFieldKind::Url, true), ("field:f1", QuickFieldKind::Concealed, false), ("field:f2", QuickFieldKind::Text, true)]);
+    assert!(detail.can_fill && !app.quick_detail(note.clone()).unwrap().can_fill);
+    assert_eq!(app.quick_value(gh.clone(), "password".into()).unwrap(), "pw-gh");
+    assert_eq!(app.quick_value(gh.clone(), "field:f1".into()).unwrap(), "rec-1");
+    assert_eq!(app.quick_value(gh.clone(), "totp".into()).unwrap().len(), 6);
+    assert!(matches!(app.quick_value(gh.clone(), "cvv".into()), Err(PassError::NotFound { .. })));
+
+    // Used items lead an empty search with nothing in front.
+    app.note_item_used(note.clone());
+    let rows = app.quick_results(String::new(), QuickContext::default()).unwrap();
+    assert_eq!(rows.iter().take(2).map(|r| (r.item.id.clone(), r.group)).collect::<Vec<_>>(), vec![(note.clone(), QuickGroup::Recent), (gh.clone(), QuickGroup::Recent)]);
+
+    // Typing: the values in order, and whether the window is the item's.
+    let fill = app.quick_fill(gh.clone(), ctx("https://github.com/login")).unwrap().unwrap();
+    assert_eq!(fill.steps, vec![QuickStep::Text { text: "alex".into() }, QuickStep::Tab, QuickStep::Text { text: "pw-gh".into() }, QuickStep::Enter]);
+    assert!(fill.window_matches);
+    assert!(!app.quick_fill(gh.clone(), ctx("https://evil.example")).unwrap().unwrap().window_matches);
+    assert!(app.quick_fill(note.clone(), QuickContext::default()).unwrap().is_none());
+
+    // Locking forgets Recent and refuses.
+    app.lock();
+    assert!(matches!(app.quick_results(String::new(), QuickContext::default()), Err(PassError::Locked)));
+    app.unlock(PASSWORD.into()).unwrap();
+    let rows = app.quick_results(String::new(), QuickContext::default()).unwrap();
+    assert!(rows.iter().all(|r| r.group != QuickGroup::Recent), "recent items are forgotten on lock");
 }

@@ -100,6 +100,8 @@ pub enum Method {
     BrowserStatus,
     BrowserWatch,
     BrowserUnpair,
+    /// The focused tab changed (or the browser lost focus): for Quick Access suggestions.
+    BrowserActiveTab,
 }
 
 impl Method {

@@ -23,6 +23,7 @@ pub mod org;
 pub mod passwords;
 pub mod payload;
 pub mod quick;
+pub mod quickaccess;
 pub mod rotate;
 pub mod generate;
 pub mod health;

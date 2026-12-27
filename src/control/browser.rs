@@ -50,6 +50,9 @@ pub struct BrowserParams {
     /// For browser_watch: the state the caller last saw. Only vsp's long poll sets it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub since: Option<BrowserState>,
+    /// For browser_active_tab: the focused tab's address, or empty when the browser loses focus.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

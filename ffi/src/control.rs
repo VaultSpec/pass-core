@@ -286,6 +286,8 @@ pub(crate) struct Control {
     pub(crate) mounts: crate::mounts::Mounts,
     /// The app, for what outlives a request (serving mounted files).
     me: Mutex<Weak<PassApp>>,
+    /// The focused tab a paired browser last reported, and when.
+    active_tab: Mutex<Option<(String, u64)>>,
 }
 
 pub(crate) fn take<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -336,6 +338,11 @@ impl Control {
 
     pub(crate) fn delegate(&self) -> Option<Arc<dyn ControlDelegate>> {
         take(&self.delegate).clone()
+    }
+
+    /// The focused browser tab, if a paired browser reported one and still has focus.
+    pub(crate) fn active_tab(&self) -> Option<(String, u64)> {
+        take(&self.active_tab).clone().filter(|(url, _)| !url.is_empty())
     }
 
     fn me(&self) -> Option<Arc<PassApp>> {
@@ -785,6 +792,15 @@ impl PassApp {
             Method::BrowserPair => self.browser_pair(&params),
             Method::BrowserUnlock => self.browser_unlock(&params),
             Method::BrowserWatch => self.browser_watch(&params),
+            Method::BrowserActiveTab => {
+                if !paired {
+                    return Err(fail(Code::NotPaired, "Connect this browser to VaultSpec Pass first."));
+                }
+                let url: String = params.url.unwrap_or_default().chars().take(2048).collect();
+                let url = if url.starts_with("http://") || url.starts_with("https://") { url } else { String::new() };
+                *take(&self.control.active_tab) = Some((url, now()));
+                Ok(BrowserResult::default())
+            }
             Method::BrowserUnpair => {
                 if let Some(p) = params.public_key {
                     let _ = self.remove_browser_pairing(p);

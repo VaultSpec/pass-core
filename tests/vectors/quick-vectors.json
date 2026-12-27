@@ -1,0 +1,52 @@
+{
+  "about": "Quick Access: the order of the pop-up's list and what typing a login sends. Every app's Quick Access must give these results. Rows are group:id.",
+  "items": [
+    {"id": "gh", "vault": "Personal", "payload": {"type": "login", "title": "GitHub", "username": "alex", "password": "pw-gh", "totp": "JBSWY3DPEHPK3PXP", "urls": ["https://github.com"]}},
+    {"id": "gist", "vault": "Personal", "payload": {"type": "login", "title": "GitHub Gists", "username": "alex", "password": "pw-gist", "urls": ["https://gist.github.com"]}},
+    {"id": "slack", "vault": "Work", "payload": {"type": "login", "title": "Slack", "username": "alex@acme.example", "password": "pw-slack", "urls": ["https://acme.slack.com"], "apps": ["slack"], "favorite": true}},
+    {"id": "bank", "vault": "Personal", "payload": {"type": "login", "title": "HDFC NetBanking", "username": "4471", "password": "pw-bank", "urls": ["https://netbanking.hdfcbank.com"]}},
+    {"id": "bbc", "vault": "Personal", "payload": {"type": "login", "title": "BBC", "username": "alex@example.com", "password": "pw-bbc", "urls": ["https://account.bbc.co.uk"]}},
+    {"id": "router", "vault": "Personal", "payload": {"type": "login", "title": "Home router", "password": "pw-router", "urls": ["http://192.168.1.1"]}},
+    {"id": "card", "vault": "Personal", "payload": {"type": "card", "title": "Amex Gold", "number": "371449635398431", "favorite": true}},
+    {"id": "note", "vault": "Personal", "payload": {"type": "note", "title": "Recovery codes", "notes": "1234-5678"}},
+    {"id": "env", "vault": "Work", "payload": {"type": "environment", "title": "acme-api / development", "stage": "development"}},
+    {"id": "ssh", "vault": "Work", "payload": {"type": "ssh_key", "title": "Build server key"}},
+    {"id": "jira", "vault": "Work", "payload": {"type": "login", "title": "Jira", "username": "alex", "password": "pw-jira", "urls": ["https://acme.atlassian.net"], "autotype": "{USERNAME}{ENTER}{DELAY 800}{PASSWORD}{ENTER}"}}
+  ],
+  "rank": [
+    {"name": "no search, nothing in front: favourites, then the rest by title", "query": "", "context": {},
+     "expect": ["favorite:card", "favorite:slack", "other:env", "other:bbc", "other:ssh", "other:gh", "other:gist", "other:bank", "other:router", "other:jira", "other:note"]},
+    {"name": "a GitHub tab: the exact site, then the same site under another name", "query": "", "context": {"app_id": "firefox", "url": "https://github.com/login"},
+     "expect": ["suggested:gh", "suggested:gist", "favorite:card", "favorite:slack", "other:env", "other:bbc", "other:ssh", "other:bank", "other:router", "other:jira", "other:note"]},
+    {"name": "the Slack app by the item's apps list, then recent items in order", "query": "", "context": {"app_id": "Slack", "window_title": "general - Acme - Slack"}, "recents": ["bank", "gh"],
+     "expect": ["suggested:slack", "recent:bank", "recent:gh", "favorite:card", "other:env", "other:bbc", "other:ssh", "other:gist", "other:router", "other:jira", "other:note"]},
+    {"name": "a site under a shared suffix", "query": "", "context": {"url": "https://www.bbc.co.uk/iplayer"},
+     "expect": ["suggested:bbc", "favorite:card", "favorite:slack", "other:env", "other:ssh", "other:gh", "other:gist", "other:bank", "other:router", "other:jira", "other:note"]},
+    {"name": "an address by IP", "query": "", "context": {"url": "http://192.168.1.1/admin"},
+     "expect": ["suggested:router", "favorite:card", "favorite:slack", "other:env", "other:bbc", "other:ssh", "other:gh", "other:gist", "other:bank", "other:jira", "other:note"]},
+    {"name": "a window title that names an item", "query": "", "context": {"app_id": "org.gnome.Terminal", "window_title": "alex@desk: Home router setup"},
+     "expect": ["suggested:router", "favorite:card", "favorite:slack", "other:env", "other:bbc", "other:ssh", "other:gh", "other:gist", "other:bank", "other:jira", "other:note"]},
+    {"name": "search: titles that start with it, by title", "query": "git", "context": {"url": "https://acme.slack.com"},
+     "expect": ["match:gh", "match:gist"]},
+    {"name": "search: a website's host", "query": "bank", "context": {},
+     "expect": ["match:bank"]},
+    {"name": "search: title start beats host", "query": "acme", "context": {},
+     "expect": ["match:env", "match:jira", "match:slack"]},
+    {"name": "filters: type and vault, no words", "query": "t:login v:work", "context": {},
+     "expect": ["favorite:slack", "other:jira"]},
+    {"name": "filters: a type label", "query": "t:card", "context": {},
+     "expect": ["favorite:card"]},
+    {"name": "filters with words", "query": "v:per bbc", "context": {},
+     "expect": ["match:bbc"]}
+  ],
+  "fill": [
+    {"name": "a login on its own site", "item": "gh", "context": {"app_id": "firefox", "url": "https://github.com/login"},
+     "expect": {"steps": ["field:username", "tab", "field:password", "enter"], "window_matches": true}},
+    {"name": "the item's own sequence, on another site", "item": "jira", "context": {"app_id": "firefox", "url": "https://login.example.net"},
+     "expect": {"steps": ["field:username", "enter", "delay:800", "field:password", "enter"], "window_matches": false}},
+    {"name": "a password alone", "item": "router", "context": {},
+     "expect": {"steps": ["field:password", "enter"], "window_matches": false}},
+    {"name": "nothing to type", "item": "note", "context": {},
+     "expect": null}
+  ]
+}

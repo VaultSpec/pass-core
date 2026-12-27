@@ -1158,6 +1158,18 @@ static class _UniFFILib {
     
     
     
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
@@ -1507,6 +1519,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_note_item_used(IntPtr @ptr,RustBuffer @itemId,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_org_invites(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1520,6 +1536,26 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_pin_settings(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_quick_context_site(IntPtr @ptr,RustBuffer @context,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_quick_detail(IntPtr @ptr,RustBuffer @itemId,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_quick_fill(IntPtr @ptr,RustBuffer @itemId,RustBuffer @context,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_quick_results(IntPtr @ptr,RustBuffer @query,RustBuffer @context,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_quick_value(IntPtr @ptr,RustBuffer @itemId,RustBuffer @key,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -2451,6 +2487,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_note_item_used(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_org_invites(
     );
 
@@ -2464,6 +2504,26 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_pin_settings(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_quick_context_site(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_quick_detail(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_quick_fill(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_quick_results(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_quick_value(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -3267,6 +3327,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_note_item_used();
+            if (checksum != 63559) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_note_item_used` checksum `63559`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_org_invites();
             if (checksum != 853) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_org_invites` checksum `853`, library returned `{checksum}`");
@@ -3288,6 +3354,36 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_pin_settings();
             if (checksum != 62186) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_pin_settings` checksum `62186`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_quick_context_site();
+            if (checksum != 30811) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_quick_context_site` checksum `30811`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_quick_detail();
+            if (checksum != 34256) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_quick_detail` checksum `34256`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_quick_fill();
+            if (checksum != 29471) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_quick_fill` checksum `29471`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_quick_results();
+            if (checksum != 7795) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_quick_results` checksum `7795`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_quick_value();
+            if (checksum != 1077) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_quick_value` checksum `1077`, library returned `{checksum}`");
             }
         }
         {
@@ -5037,6 +5133,10 @@ public interface IPassApp {
     /// </summary>
     /// <exception cref="PassException"></exception>
     string MoveItem(string @itemId, string @toVaultId);
+    /// <summary>
+    /// The main window used an item (copied, opened a website): it moves to Recent in Quick Access too.
+    /// </summary>
+    void NoteItemUsed(string @itemId);
     /// <exception cref="PassException"></exception>
     OrgInviteInfo[] OrgInvites();
     /// <exception cref="PassException"></exception>
@@ -5048,6 +5148,32 @@ public interface IPassApp {
     HealthReport PasswordHealth(uint @withinDays);
     /// <exception cref="PassException"></exception>
     PinSettings? PinSettings();
+    /// <summary>
+    /// The host Quick Access would match for a context, for showing "Suggested for github.com".
+    /// </summary>
+    string? QuickContextSite(QuickContext @context);
+    /// <summary>
+    /// What the preview shows for an item. Concealed values are left out until copied.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    QuickDetail QuickDetail(string @itemId);
+    /// <summary>
+    /// The keystrokes for typing the item's login into the window in front, values filled in; None if it has
+    /// nothing to type. Check `window_matches` before typing. Counts as using the item.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    QuickFill? QuickFill(string @itemId, QuickContext @context);
+    /// <summary>
+    /// The pop-up's list: suggestions for what's in front, recent items, favourites, then the rest; or, with search
+    /// words, the best matches. `v:` and `t:` filter by vault and type. At most 50 rows.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    QuickRow[] QuickResults(string @query, QuickContext @context);
+    /// <summary>
+    /// A field's value to copy, by a [`QuickField`]'s key (the current code for `totp`). Counts as using the item.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    string QuickValue(string @itemId, string @key);
     /// <summary>
     /// Reads an export file for importing and keeps what it read for [`PassApp::run_import`]. A password-protected
     /// VaultSpec export needs `password` (it takes a second or so to open: call this off the UI thread).
@@ -6020,6 +6146,18 @@ public class PassApp : IPassApp, IDisposable {
     }
     
     
+    /// <summary>
+    /// The main window used an item (copied, opened a website): it moves to Recent in Quick Access too.
+    /// </summary>
+    public void NoteItemUsed(string @itemId) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_note_item_used(thisPtr, FfiConverterString.INSTANCE.Lower(@itemId), ref _status)
+));
+    }
+    
+    
+    
     /// <exception cref="PassException"></exception>
     public OrgInviteInfo[] OrgInvites() {
         return CallWithPointer(thisPtr => FfiConverterSequenceTypeOrgInviteInfo.INSTANCE.Lift(
@@ -6055,6 +6193,67 @@ public class PassApp : IPassApp, IDisposable {
         return CallWithPointer(thisPtr => FfiConverterOptionalTypePinSettings.INSTANCE.Lift(
     _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_pin_settings(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// The host Quick Access would match for a context, for showing "Suggested for github.com".
+    /// </summary>
+    public string? QuickContextSite(QuickContext @context) {
+        return CallWithPointer(thisPtr => FfiConverterOptionalString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_quick_context_site(thisPtr, FfiConverterTypeQuickContext.INSTANCE.Lower(@context), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// What the preview shows for an item. Concealed values are left out until copied.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public QuickDetail QuickDetail(string @itemId) {
+        return CallWithPointer(thisPtr => FfiConverterTypeQuickDetail.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_quick_detail(thisPtr, FfiConverterString.INSTANCE.Lower(@itemId), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// The keystrokes for typing the item's login into the window in front, values filled in; None if it has
+    /// nothing to type. Check `window_matches` before typing. Counts as using the item.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public QuickFill? QuickFill(string @itemId, QuickContext @context) {
+        return CallWithPointer(thisPtr => FfiConverterOptionalTypeQuickFill.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_quick_fill(thisPtr, FfiConverterString.INSTANCE.Lower(@itemId), FfiConverterTypeQuickContext.INSTANCE.Lower(@context), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// The pop-up's list: suggestions for what's in front, recent items, favourites, then the rest; or, with search
+    /// words, the best matches. `v:` and `t:` filter by vault and type. At most 50 rows.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public QuickRow[] QuickResults(string @query, QuickContext @context) {
+        return CallWithPointer(thisPtr => FfiConverterSequenceTypeQuickRow.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_quick_results(thisPtr, FfiConverterString.INSTANCE.Lower(@query), FfiConverterTypeQuickContext.INSTANCE.Lower(@context), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// A field's value to copy, by a [`QuickField`]'s key (the current code for `totp`). Counts as using the item.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public string QuickValue(string @itemId, string @key) {
+        return CallWithPointer(thisPtr => FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_quick_value(thisPtr, FfiConverterString.INSTANCE.Lower(@itemId), FfiConverterString.INSTANCE.Lower(@key), ref _status)
 )));
     }
     
@@ -8827,6 +9026,225 @@ class FfiConverterTypePinSettings: FfiConverterRustBuffer<PinSettings> {
 
 
 
+/// <summary>
+/// What's in front when the pop-up opens; empty strings where the system can't tell.
+/// </summary>
+/// <param name="app_id">
+/// The window's class, app ID or process name: "firefox", "org.gnome.Terminal".
+/// </param>
+/// <param name="url">
+/// The browser tab's address, if the app knows it. Empty: the Pass extension's last report is used.
+/// </param>
+public record QuickContext (
+    /// <summary>
+    /// The window's class, app ID or process name: "firefox", "org.gnome.Terminal".
+    /// </summary>
+    string @appId, 
+    string @windowTitle, 
+    /// <summary>
+    /// The browser tab's address, if the app knows it. Empty: the Pass extension's last report is used.
+    /// </summary>
+    string @url
+) {
+}
+
+class FfiConverterTypeQuickContext: FfiConverterRustBuffer<QuickContext> {
+    public static FfiConverterTypeQuickContext INSTANCE = new FfiConverterTypeQuickContext();
+
+    public override QuickContext Read(BigEndianStream stream) {
+        return new QuickContext(
+            @appId: FfiConverterString.INSTANCE.Read(stream),
+            @windowTitle: FfiConverterString.INSTANCE.Read(stream),
+            @url: FfiConverterString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(QuickContext value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@appId)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@windowTitle)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@url);
+    }
+
+    public override void Write(QuickContext value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@appId, stream);
+            FfiConverterString.INSTANCE.Write(value.@windowTitle, stream);
+            FfiConverterString.INSTANCE.Write(value.@url, stream);
+    }
+}
+
+
+
+/// <param name="can_fill">
+/// The item has something to type (a username, password or code).
+/// </param>
+public record QuickDetail (
+    ItemSummary @item, 
+    string @vaultName, 
+    QuickField[] @fields, 
+    /// <summary>
+    /// The item has something to type (a username, password or code).
+    /// </summary>
+    bool @canFill
+) {
+}
+
+class FfiConverterTypeQuickDetail: FfiConverterRustBuffer<QuickDetail> {
+    public static FfiConverterTypeQuickDetail INSTANCE = new FfiConverterTypeQuickDetail();
+
+    public override QuickDetail Read(BigEndianStream stream) {
+        return new QuickDetail(
+            @item: FfiConverterTypeItemSummary.INSTANCE.Read(stream),
+            @vaultName: FfiConverterString.INSTANCE.Read(stream),
+            @fields: FfiConverterSequenceTypeQuickField.INSTANCE.Read(stream),
+            @canFill: FfiConverterBoolean.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(QuickDetail value) {
+        return 0
+            + FfiConverterTypeItemSummary.INSTANCE.AllocationSize(value.@item)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@vaultName)
+            + FfiConverterSequenceTypeQuickField.INSTANCE.AllocationSize(value.@fields)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@canFill);
+    }
+
+    public override void Write(QuickDetail value, BigEndianStream stream) {
+            FfiConverterTypeItemSummary.INSTANCE.Write(value.@item, stream);
+            FfiConverterString.INSTANCE.Write(value.@vaultName, stream);
+            FfiConverterSequenceTypeQuickField.INSTANCE.Write(value.@fields, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@canFill, stream);
+    }
+}
+
+
+
+/// <summary>
+/// A field the preview shows, with its action key for [`PassApp::quick_value`].
+/// </summary>
+/// <param name="key">
+/// `username`, `password`, `totp`, a type field's key, `url:0`, or `field:<id>` for a custom field.
+/// </param>
+/// <param name="value">
+/// The value to show; None for concealed fields and codes.
+/// </param>
+public record QuickField (
+    /// <summary>
+    /// `username`, `password`, `totp`, a type field's key, `url:0`, or `field:<id>` for a custom field.
+    /// </summary>
+    string @key, 
+    string @label, 
+    /// <summary>
+    /// The value to show; None for concealed fields and codes.
+    /// </summary>
+    string? @value, 
+    QuickFieldKind @kind
+) {
+}
+
+class FfiConverterTypeQuickField: FfiConverterRustBuffer<QuickField> {
+    public static FfiConverterTypeQuickField INSTANCE = new FfiConverterTypeQuickField();
+
+    public override QuickField Read(BigEndianStream stream) {
+        return new QuickField(
+            @key: FfiConverterString.INSTANCE.Read(stream),
+            @label: FfiConverterString.INSTANCE.Read(stream),
+            @value: FfiConverterOptionalString.INSTANCE.Read(stream),
+            @kind: FfiConverterTypeQuickFieldKind.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(QuickField value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@key)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@label)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@value)
+            + FfiConverterTypeQuickFieldKind.INSTANCE.AllocationSize(value.@kind);
+    }
+
+    public override void Write(QuickField value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@key, stream);
+            FfiConverterString.INSTANCE.Write(value.@label, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@value, stream);
+            FfiConverterTypeQuickFieldKind.INSTANCE.Write(value.@kind, stream);
+    }
+}
+
+
+
+/// <summary>
+/// The keystrokes for typing a login, values filled in.
+/// </summary>
+/// <param name="window_matches">
+/// The window in front belongs to the item. If not, ask before typing.
+/// </param>
+public record QuickFill (
+    QuickStep[] @steps, 
+    /// <summary>
+    /// The window in front belongs to the item. If not, ask before typing.
+    /// </summary>
+    bool @windowMatches
+) {
+}
+
+class FfiConverterTypeQuickFill: FfiConverterRustBuffer<QuickFill> {
+    public static FfiConverterTypeQuickFill INSTANCE = new FfiConverterTypeQuickFill();
+
+    public override QuickFill Read(BigEndianStream stream) {
+        return new QuickFill(
+            @steps: FfiConverterSequenceTypeQuickStep.INSTANCE.Read(stream),
+            @windowMatches: FfiConverterBoolean.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(QuickFill value) {
+        return 0
+            + FfiConverterSequenceTypeQuickStep.INSTANCE.AllocationSize(value.@steps)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@windowMatches);
+    }
+
+    public override void Write(QuickFill value, BigEndianStream stream) {
+            FfiConverterSequenceTypeQuickStep.INSTANCE.Write(value.@steps, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@windowMatches, stream);
+    }
+}
+
+
+
+public record QuickRow (
+    ItemSummary @item, 
+    QuickGroup @group, 
+    string @vaultName
+) {
+}
+
+class FfiConverterTypeQuickRow: FfiConverterRustBuffer<QuickRow> {
+    public static FfiConverterTypeQuickRow INSTANCE = new FfiConverterTypeQuickRow();
+
+    public override QuickRow Read(BigEndianStream stream) {
+        return new QuickRow(
+            @item: FfiConverterTypeItemSummary.INSTANCE.Read(stream),
+            @group: FfiConverterTypeQuickGroup.INSTANCE.Read(stream),
+            @vaultName: FfiConverterString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(QuickRow value) {
+        return 0
+            + FfiConverterTypeItemSummary.INSTANCE.AllocationSize(value.@item)
+            + FfiConverterTypeQuickGroup.INSTANCE.AllocationSize(value.@group)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@vaultName);
+    }
+
+    public override void Write(QuickRow value, BigEndianStream stream) {
+            FfiConverterTypeItemSummary.INSTANCE.Write(value.@item, stream);
+            FfiConverterTypeQuickGroup.INSTANCE.Write(value.@group, stream);
+            FfiConverterString.INSTANCE.Write(value.@vaultName, stream);
+    }
+}
+
+
+
 public record ServiceMatch (
     string @name, 
     string @domain, 
@@ -10936,6 +11354,176 @@ class FfiConverterTypePinResult : FfiConverterRustBuffer<PinResult>{
 
 
 
+public enum QuickFieldKind: int {
+    
+    Text,
+    /// <summary>
+    /// Hidden until copied or shown in large type.
+    /// </summary>
+    Concealed,
+    Url,
+    /// <summary>
+    /// The one-time code: copy reads the current code.
+    /// </summary>
+    Code
+}
+
+class FfiConverterTypeQuickFieldKind: FfiConverterRustBuffer<QuickFieldKind> {
+    public static FfiConverterTypeQuickFieldKind INSTANCE = new FfiConverterTypeQuickFieldKind();
+
+    public override QuickFieldKind Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(QuickFieldKind), value)) {
+            return (QuickFieldKind)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeQuickFieldKind.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(QuickFieldKind value) {
+        return 4;
+    }
+
+    public override void Write(QuickFieldKind value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+public enum QuickGroup: int {
+    
+    Suggested,
+    Recent,
+    Favorite,
+    Other,
+    /// <summary>
+    /// While searching.
+    /// </summary>
+    Match
+}
+
+class FfiConverterTypeQuickGroup: FfiConverterRustBuffer<QuickGroup> {
+    public static FfiConverterTypeQuickGroup INSTANCE = new FfiConverterTypeQuickGroup();
+
+    public override QuickGroup Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(QuickGroup), value)) {
+            return (QuickGroup)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeQuickGroup.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(QuickGroup value) {
+        return 4;
+    }
+
+    public override void Write(QuickGroup value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+public record QuickStep {
+    
+    public record Text (
+        string @text
+    ) : QuickStep {}
+    
+    public record Tab: QuickStep {}
+    
+    
+    public record Enter: QuickStep {}
+    
+    
+    public record Delay (
+        uint @ms
+    ) : QuickStep {}
+    
+
+    
+}
+
+class FfiConverterTypeQuickStep : FfiConverterRustBuffer<QuickStep>{
+    public static FfiConverterRustBuffer<QuickStep> INSTANCE = new FfiConverterTypeQuickStep();
+
+    public override QuickStep Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new QuickStep.Text(
+                    FfiConverterString.INSTANCE.Read(stream)
+                );
+            case 2:
+                return new QuickStep.Tab(
+                );
+            case 3:
+                return new QuickStep.Enter(
+                );
+            case 4:
+                return new QuickStep.Delay(
+                    FfiConverterUInt32.INSTANCE.Read(stream)
+                );
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeQuickStep.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(QuickStep value) {
+        switch (value) {
+            case QuickStep.Text variant_value:
+                return 4
+                    + FfiConverterString.INSTANCE.AllocationSize(variant_value.@text);
+            case QuickStep.Tab variant_value:
+                return 4;
+            case QuickStep.Enter variant_value:
+                return 4;
+            case QuickStep.Delay variant_value:
+                return 4
+                    + FfiConverterUInt32.INSTANCE.AllocationSize(variant_value.@ms);
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeQuickStep.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(QuickStep value, BigEndianStream stream) {
+        switch (value) {
+            case QuickStep.Text variant_value:
+                stream.WriteInt(1);
+                FfiConverterString.INSTANCE.Write(variant_value.@text, stream);
+                break;
+            case QuickStep.Tab variant_value:
+                stream.WriteInt(2);
+                break;
+            case QuickStep.Enter variant_value:
+                stream.WriteInt(3);
+                break;
+            case QuickStep.Delay variant_value:
+                stream.WriteInt(4);
+                FfiConverterUInt32.INSTANCE.Write(variant_value.@ms, stream);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeQuickStep.Write()", value));
+        }
+    }
+}
+
+
+
+
+
+
+
 public record SignInStep {
     
     /// <summary>
@@ -11455,6 +12043,37 @@ class FfiConverterOptionalTypePinSettings: FfiConverterRustBuffer<PinSettings?> 
         } else {
             stream.WriteByte(1);
             FfiConverterTypePinSettings.INSTANCE.Write((PinSettings)value, stream);
+        }
+    }
+}
+
+
+
+
+class FfiConverterOptionalTypeQuickFill: FfiConverterRustBuffer<QuickFill?> {
+    public static FfiConverterOptionalTypeQuickFill INSTANCE = new FfiConverterOptionalTypeQuickFill();
+
+    public override QuickFill? Read(BigEndianStream stream) {
+        if (stream.ReadByte() == 0) {
+            return null;
+        }
+        return FfiConverterTypeQuickFill.INSTANCE.Read(stream);
+    }
+
+    public override int AllocationSize(QuickFill? value) {
+        if (value == null) {
+            return 1;
+        } else {
+            return 1 + FfiConverterTypeQuickFill.INSTANCE.AllocationSize((QuickFill)value);
+        }
+    }
+
+    public override void Write(QuickFill? value, BigEndianStream stream) {
+        if (value == null) {
+            stream.WriteByte(0);
+        } else {
+            stream.WriteByte(1);
+            FfiConverterTypeQuickFill.INSTANCE.Write((QuickFill)value, stream);
         }
     }
 }
@@ -12660,6 +13279,98 @@ class FfiConverterSequenceTypeOrgInviteInfo: FfiConverterRustBuffer<OrgInviteInf
 
 
 
+class FfiConverterSequenceTypeQuickField: FfiConverterRustBuffer<QuickField[]> {
+    public static FfiConverterSequenceTypeQuickField INSTANCE = new FfiConverterSequenceTypeQuickField();
+
+    public override QuickField[]  Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        if (length == 0) {
+            return [];
+        }
+
+        var result = new QuickField[(length)];
+        var readFn = FfiConverterTypeQuickField.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result[i] = readFn(stream);
+        }
+        return result;
+    }
+
+    public override int AllocationSize(QuickField[]  value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeQuickField.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(QuickField[] value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Length);
+        var writerFn = FfiConverterTypeQuickField.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeQuickRow: FfiConverterRustBuffer<QuickRow[]> {
+    public static FfiConverterSequenceTypeQuickRow INSTANCE = new FfiConverterSequenceTypeQuickRow();
+
+    public override QuickRow[]  Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        if (length == 0) {
+            return [];
+        }
+
+        var result = new QuickRow[(length)];
+        var readFn = FfiConverterTypeQuickRow.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result[i] = readFn(stream);
+        }
+        return result;
+    }
+
+    public override int AllocationSize(QuickRow[]  value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeQuickRow.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(QuickRow[] value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Length);
+        var writerFn = FfiConverterTypeQuickRow.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
 class FfiConverterSequenceTypeServiceMatch: FfiConverterRustBuffer<ServiceMatch[]> {
     public static FfiConverterSequenceTypeServiceMatch INSTANCE = new FfiConverterSequenceTypeServiceMatch();
 
@@ -13113,6 +13824,52 @@ class FfiConverterSequenceTypeVaultTeamInfo: FfiConverterRustBuffer<VaultTeamInf
 
         stream.WriteInt(value.Length);
         var writerFn = FfiConverterTypeVaultTeamInfo.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeQuickStep: FfiConverterRustBuffer<QuickStep[]> {
+    public static FfiConverterSequenceTypeQuickStep INSTANCE = new FfiConverterSequenceTypeQuickStep();
+
+    public override QuickStep[]  Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        if (length == 0) {
+            return [];
+        }
+
+        var result = new QuickStep[(length)];
+        var readFn = FfiConverterTypeQuickStep.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result[i] = readFn(stream);
+        }
+        return result;
+    }
+
+    public override int AllocationSize(QuickStep[]  value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeQuickStep.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(QuickStep[] value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Length);
+        var writerFn = FfiConverterTypeQuickStep.INSTANCE.Write;
         value.ForEach(item => writerFn(item, stream));
     }
 }
