@@ -69,6 +69,8 @@ impl From<pass_core::Error> for PassError {
 type R<T> = Result<T, PassError>;
 
 mod control;
+#[cfg(target_os = "linux")]
+mod mounts;
 mod share;
 mod ssh;
 pub use control::*;
@@ -787,6 +789,8 @@ impl PassApp {
         }
         let _ = self.keyring.delete(REFRESH_SECRET.into());
         let _ = self.keyring.delete(CLOUD_SECRET.into());
+        #[cfg(target_os = "linux")]
+        self.stop_mounts();
         self.store.erase_all()?;
         *s = State::default();
         drop(s);

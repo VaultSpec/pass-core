@@ -12,6 +12,8 @@ pub mod cloud;
 pub mod encoding;
 pub mod edit;
 pub mod env;
+#[cfg(target_os = "linux")]
+pub mod envmount;
 pub mod control;
 pub mod error;
 mod http;

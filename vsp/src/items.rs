@@ -297,7 +297,7 @@ pub const COMMANDS: &[(&str, &[&str])] = &[
     ("item", &["list", "get", "create", "edit", "delete", "types"]),
     ("totp", &[]),
     ("generate", &[]),
-    ("env", &["import", "link", "get", "set", "generate", "write"]),
+    ("env", &["import", "link", "get", "set", "generate", "write", "mount", "unmount", "mounts"]),
     ("ssh", &["list"]),
     ("mcp", &[]),
     ("scan", &[]),

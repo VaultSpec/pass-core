@@ -59,8 +59,34 @@ pub trait ControlDelegate: Send + Sync {
     /// Pass is locked: brings the window forward with `reason` and waits (up to a minute) for you to unlock. True
     /// once unlocked.
     fn unlock(&self, reason: String) -> bool;
+    /// A program is reading a mounted .env (`vsp env mount`). Ask; when `locked`, Allow also unlocks Pass. True once
+    /// allowed (and unlocked). Called off the main thread, and waits for your answer.
+    fn read_env(&self, request: EnvReadRequest) -> bool;
     /// Sessions, activity or pairings changed: refresh what's shown.
     fn changed(&self);
+}
+
+/// A program wants to read a mounted .env.
+#[derive(uniffi::Record, Clone, Debug)]
+pub struct EnvReadRequest {
+    /// The app it runs in: a coding agent, the terminal, an editor.
+    pub app_name: String,
+    /// "node", or "npm → node".
+    pub program: String,
+    /// The file, with ~ for your home folder.
+    pub path: String,
+    pub item_title: String,
+    /// Pass is locked: allowing also means unlocking it.
+    pub locked: bool,
+}
+
+#[derive(uniffi::Record, Clone, Debug, PartialEq, Eq)]
+pub struct EnvMountInfo {
+    pub path: String,
+    pub item_title: String,
+    pub vault_name: String,
+    /// Pass is serving it now.
+    pub serving: bool,
 }
 
 #[derive(uniffi::Record, Clone, Debug, PartialEq, Eq)]
@@ -256,13 +282,17 @@ pub(crate) struct Control {
     /// Waiting browser_watch requests wake when this changes.
     browser_changes: (Mutex<u64>, Condvar),
     pairing_shown: AtomicBool,
+    #[cfg(target_os = "linux")]
+    pub(crate) mounts: crate::mounts::Mounts,
+    /// The app, for what outlives a request (serving mounted files).
+    me: Mutex<Weak<PassApp>>,
 }
 
-fn take<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+pub(crate) fn take<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-fn fail(code: Code, message: &str) -> Failure {
+pub(crate) fn fail(code: Code, message: &str) -> Failure {
     Failure::new(code, message)
 }
 
@@ -289,6 +319,8 @@ impl Control {
         take(&self.sessions).clear();
         take(&self.approved_connections).clear();
         take(&self.agent_approvals).end_all();
+        #[cfg(target_os = "linux")]
+        self.mounts.forget();
         self.wake();
     }
 
@@ -302,15 +334,19 @@ impl Control {
         }
     }
 
-    fn delegate(&self) -> Option<Arc<dyn ControlDelegate>> {
+    pub(crate) fn delegate(&self) -> Option<Arc<dyn ControlDelegate>> {
         take(&self.delegate).clone()
     }
 
-    fn generation(&self) -> u64 {
+    fn me(&self) -> Option<Arc<PassApp>> {
+        take(&self.me).upgrade()
+    }
+
+    pub(crate) fn generation(&self) -> u64 {
         self.generation.load(Ordering::SeqCst)
     }
 
-    fn log(&self, command: &str, terminal: &str, allowed: bool) {
+    pub(crate) fn log(&self, command: &str, terminal: &str, allowed: bool) {
         let mut events = take(&self.events);
         events.insert(0, ControlEvent { date: pass_core::export::now_stamp(), command: shorten(command), terminal: terminal.into(), allowed });
         events.truncate(MAX_TERMINAL_EVENTS);
@@ -321,7 +357,7 @@ impl Control {
     }
 }
 
-fn data_of(s: &State) -> ControlData {
+pub(crate) fn data_of(s: &State) -> ControlData {
     ControlData {
         vaults: s
             .opened
@@ -454,6 +490,15 @@ impl PassApp {
                 Ok(Answer { deleted: Some(row), ..Default::default() })
             }
             Method::SshKeys => Ok(Answer { ssh_keys: Some(data.ssh_keys()), ..Default::default() }),
+            Method::EnvMount => {
+                let me = self.control.me().ok_or_else(|| fail(Code::Unavailable, "VaultSpec Pass is quitting."))?;
+                Ok(Answer { mounts: Some(me.mount(params)?), ..Default::default() })
+            }
+            Method::EnvUnmount => {
+                let path = params.path.as_deref().ok_or_else(|| fail(Code::Invalid, "Say which file: --path .env"))?;
+                Ok(Answer { mounts: Some(self.unmount(std::path::Path::new(path))?), ..Default::default() })
+            }
+            Method::EnvMounts => Ok(Answer { mounts: Some(self.mount_rows()), ..Default::default() }),
             _ => Err(fail(Code::NotAllowed, "That isn't allowed on this connection.")),
         }
     }
@@ -940,12 +985,14 @@ impl PassApp {
         *take(&self.control.allowed) = vsp_paths.iter().map(|p| std::fs::canonicalize(p).unwrap_or_else(|_| PathBuf::from(p))).collect();
         *take(&self.control.host_path) = host_path;
         *take(&self.control.app_version) = app_version;
+        *take(&self.control.me) = Arc::downgrade(&self);
         #[cfg(target_os = "linux")]
         {
             // The app may have moved, or browsers been installed, since last time.
             if self.control_saved().browser_enabled {
                 let _ = self.apply_manifests(true);
             }
+            self.start_mounts();
             self.update_server()
         }
         #[cfg(not(target_os = "linux"))]
@@ -954,7 +1001,26 @@ impl PassApp {
 
     pub fn control_stop(&self) {
         #[cfg(target_os = "linux")]
-        self.stop_server();
+        {
+            self.stop_server();
+            self.stop_mounts();
+        }
+    }
+
+    /// The .env files Pass fills when they're read (`vsp env mount`), for Settings ▸ Developer.
+    pub fn env_mounts(&self) -> Vec<EnvMountInfo> {
+        #[cfg(target_os = "linux")]
+        return self.mount_infos();
+        #[cfg(not(target_os = "linux"))]
+        vec![]
+    }
+
+    /// Stops filling one and removes it, by the path `env_mounts` shows.
+    pub fn remove_env_mount(&self, path: String) -> R<()> {
+        #[cfg(target_os = "linux")]
+        return self.remove_mount(path);
+        #[cfg(not(target_os = "linux"))]
+        Err(failed(&format!("Nothing is mounted at {path}.")))
     }
 
     pub fn control_running(&self) -> bool {

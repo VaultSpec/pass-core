@@ -511,6 +511,8 @@ Environments (projects' KEY=value sets)
   env set <vault>/<item> KEY=VALUE… [--secret | --plain]     (VALUE \"-\" reads it from stdin)
   env generate [<vault>/<item>] KEY [--kind K] [--length N] [--print]
   env write [<vault>/<item>] [--path .env] [--force] [--add-gitignore]
+  env mount [<vault>/<item>] [--path .env]   Pass fills the file each time an app reads it, once you allow that
+                                 app; nothing is written to disk. env unmount [--path .env], env mounts: the list.
 
 Checking a project
   scan [folder] [--json]         Finds secrets written in plain text. Nothing leaves this computer.

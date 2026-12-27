@@ -77,6 +77,10 @@ pub enum Method {
     ItemDelete,
     /// Public keys and fingerprints only.
     SshKeys,
+    /// Makes `path` a .env that Pass fills when it's read (`vsp env mount`).
+    EnvMount,
+    EnvUnmount,
+    EnvMounts,
     // For `vsp mcp`. A connection that says agent_hello may only use these from then on, and no other may.
     AgentHello,
     AgentList,
@@ -201,6 +205,9 @@ pub struct Params {
     pub command: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cwd: Option<String>,
+    /// An absolute file path, for env_mount and env_unmount.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub agent: Option<agent::AgentParams>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -267,6 +274,18 @@ pub struct Answer {
     pub variables: Option<Vec<Variable>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub browser: Option<browser::BrowserResult>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mounts: Option<Vec<EnvMountRow>>,
+}
+
+/// A .env file Pass fills when it's read.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EnvMountRow {
+    pub path: String,
+    pub vault_id: String,
+    pub item_id: String,
+    /// The Environment item's title when it was mounted (or last read).
+    pub title: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

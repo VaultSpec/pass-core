@@ -797,6 +797,7 @@ struct Asks {
     seen: Mutex<Vec<vaultspec_pass_ffi::ControlPrompt>>,
     pairs: Mutex<Vec<(String, String)>>,
     unlocks: Mutex<Vec<String>>,
+    reads: Mutex<Vec<vaultspec_pass_ffi::EnvReadRequest>>,
     app: Mutex<Option<std::sync::Weak<PassApp>>>,
 }
 
@@ -813,6 +814,16 @@ impl vaultspec_pass_ffi::ControlDelegate for Asks {
         self.unlocks.lock().unwrap().push(reason);
         let app = self.app.lock().unwrap().as_ref().and_then(|a| a.upgrade());
         app.is_some_and(|a| a.unlock(PASSWORD.into()).is_ok())
+    }
+    fn read_env(&self, request: vaultspec_pass_ffi::EnvReadRequest) -> bool {
+        let allow = self.answers.lock().unwrap().pop().unwrap_or(true);
+        let locked = request.locked;
+        self.reads.lock().unwrap().push(request);
+        if allow && locked {
+            let app = self.app.lock().unwrap().as_ref().and_then(|a| a.upgrade());
+            return app.is_some_and(|a| a.unlock(PASSWORD.into()).is_ok());
+        }
+        allow
     }
     fn changed(&self) {}
 }
@@ -930,6 +941,46 @@ fn vsp_agents_and_browsers_ask_first() {
     assert!(!app.agent_clients().unwrap().is_empty());
     assert!(app.agent_grant_removal_needs_password(saved.id.clone()).unwrap() == false);
     app.remove_agent_grant(saved.id, None).unwrap();
+
+    // A mounted .env: a pipe filled from the item each time it's read, once its app is allowed. Nothing on disk.
+    {
+        use pass_core::envmount::{NOT_ALLOWED, read_with_timeout};
+        use std::os::unix::fs::FileTypeExt;
+        let read = |p: &std::path::Path| read_with_timeout(p, std::time::Duration::from_secs(10));
+        let project = dir.path().join("project");
+        std::fs::create_dir(&project).unwrap();
+        let file = project.join(".env");
+        std::fs::write(&file, "OLD=1\n").unwrap();
+        let taken = vsp.ask(json!({"id": 20, "method": "env_mount", "params": {"item": "acme dev", "path": file}}));
+        assert!(taken["error"]["message"].as_str().unwrap_or("").contains("already exists"), "never over a real file: {taken}");
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "OLD=1\n");
+        std::fs::remove_file(&file).unwrap();
+        let mounted = vsp.ask(json!({"id": 21, "method": "env_mount", "params": {"item": "acme dev", "path": file}}));
+        assert_eq!(mounted["result"]["mounts"][0]["title"], "acme dev", "{mounted}");
+        assert!(std::fs::symlink_metadata(&file).unwrap().file_type().is_fifo());
+        assert_eq!(app.env_mounts().len(), 1);
+        assert!(app.env_mounts()[0].serving);
+        asks.answers.lock().unwrap().push(false);
+        assert_eq!(read(&file).as_deref(), Some(NOT_ALLOWED), "refused");
+        let text = read(&file).unwrap();
+        assert!(text.contains("PORT=3000") && text.contains("TOKEN=tok-123456") && text.contains("NEW=1"), "{text}");
+        assert_eq!(asks.reads.lock().unwrap().len(), 2);
+        assert!(!asks.reads.lock().unwrap()[1].locked);
+        // The same app reads again without asking, until Pass locks.
+        assert!(read(&file).unwrap().contains("PORT=3000"));
+        assert_eq!(asks.reads.lock().unwrap().len(), 2, "allowed for a while");
+        app.lock();
+        assert!(read(&file).unwrap().contains("PORT=3000"), "allowing while locked unlocks");
+        let last = asks.reads.lock().unwrap().last().cloned().unwrap();
+        assert!(last.locked && last.item_title == "acme dev" && last.path.ends_with("project/.env"), "{last:?}");
+        assert!(app.control_activity().iter().any(|e| e.command.starts_with("read ") && e.command.ends_with("project/.env")));
+        let list = vsp.ask(json!({"id": 22, "method": "env_mounts"}));
+        assert_eq!(list["result"]["mounts"].as_array().unwrap().len(), 1, "{list}");
+        let gone = vsp.ask(json!({"id": 23, "method": "env_unmount", "params": {"path": file}}));
+        assert_eq!(gone["result"]["mounts"].as_array().unwrap().len(), 0, "{gone}");
+        assert!(std::fs::symlink_metadata(&file).is_err(), "the pipe is removed");
+        assert_eq!(vsp.ask(json!({"id": 24, "method": "env_unmount", "params": {"path": file}}))["error"]["code"], "not_found");
+    }
 
     // A browser: off until turned on; pairing shows the code; unlocking seals the account key to it.
     let mut ext = Line::open(&sock);

@@ -704,6 +704,10 @@ static class _UniFFILib {
     );
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void UniffiCallbackInterfaceControlDelegateMethod3(
+        ulong @uniffiHandle,RustBuffer @request,ref sbyte @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
+    );
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void UniffiCallbackInterfaceControlDelegateMethod4(
         ulong @uniffiHandle,IntPtr @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
     );
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -746,6 +750,7 @@ static class _UniFFILib {
         public IntPtr @approve;
         public IntPtr @pairBrowser;
         public IntPtr @unlock;
+        public IntPtr @readEnv;
         public IntPtr @changed;
         public IntPtr @uniffiFree;
     }
@@ -771,6 +776,12 @@ static class _UniFFILib {
         public IntPtr @activityChanged;
         public IntPtr @uniffiFree;
     }
+    
+    
+    
+    
+    
+    
     
     
     
@@ -1200,6 +1211,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_vaultspec_pass_ffi_fn_method_controldelegate_read_env(IntPtr @ptr,RustBuffer @request,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern void uniffi_vaultspec_pass_ffi_fn_method_controldelegate_changed(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1424,6 +1439,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_env_mounts(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern uint uniffi_vaultspec_pass_ffi_fn_method_passapp_expiring_count(IntPtr @ptr,uint @withinDays,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1513,6 +1532,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_remove_browser_pairing(IntPtr @ptr,RustBuffer @publicKey,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_remove_env_mount(IntPtr @ptr,RustBuffer @path,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -2168,6 +2191,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_read_env(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_changed(
     );
 
@@ -2356,6 +2383,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_env_mounts(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_expiring_count(
     );
 
@@ -2445,6 +2476,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_remove_browser_pairing(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_remove_env_mount(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -2842,9 +2877,15 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_read_env();
+            if (checksum != 18975) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_read_env` checksum `18975`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_changed();
-            if (checksum != 7776) {
-                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_changed` checksum `7776`, library returned `{checksum}`");
+            if (checksum != 4377) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_changed` checksum `4377`, library returned `{checksum}`");
             }
         }
         {
@@ -3124,6 +3165,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_env_mounts();
+            if (checksum != 24439) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_env_mounts` checksum `24439`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_expiring_count();
             if (checksum != 10427) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_expiring_count` checksum `10427`, library returned `{checksum}`");
@@ -3259,6 +3306,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_remove_browser_pairing();
             if (checksum != 31026) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_remove_browser_pairing` checksum `31026`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_remove_env_mount();
+            if (checksum != 19596) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_remove_env_mount` checksum `19596`, library returned `{checksum}`");
             }
         }
         {
@@ -4081,6 +4134,11 @@ public interface ControlDelegate {
     /// </summary>
     bool Unlock(string @reason);
     /// <summary>
+    /// A program is reading a mounted .env (`vsp env mount`). Ask; when `locked`, Allow also unlocks Pass. True once
+    /// allowed (and unlocked). Called off the main thread, and waits for your answer.
+    /// </summary>
+    bool ReadEnv(EnvReadRequest @request);
+    /// <summary>
     /// Sessions, activity or pairings changed: refresh what's shown.
     /// </summary>
     void Changed();
@@ -4209,6 +4267,18 @@ public class ControlDelegateImpl : ControlDelegate, IDisposable {
     
     
     /// <summary>
+    /// A program is reading a mounted .env (`vsp env mount`). Ask; when `locked`, Allow also unlocks Pass. True once
+    /// allowed (and unlocked). Called off the main thread, and waits for your answer.
+    /// </summary>
+    public bool ReadEnv(EnvReadRequest @request) {
+        return CallWithPointer(thisPtr => FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_controldelegate_read_env(thisPtr, FfiConverterTypeEnvReadRequest.INSTANCE.Lower(@request), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
     /// Sessions, activity or pairings changed: refresh what's shown.
     /// </summary>
     public void Changed() {
@@ -4258,6 +4328,17 @@ class UniffiCallbackInterfaceControlDelegate {
             throw new InternalException($"No callback in handlemap '{handle}'");
         }
     }
+    static void ReadEnv(ulong @uniffiHandle,RustBuffer @request,ref sbyte @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err) {
+        var handle = @uniffiHandle;
+        if (FfiConverterTypeControlDelegate.INSTANCE.handleMap.TryGet(handle, out var uniffiObject)) {
+            var result =
+            uniffiObject.ReadEnv(
+                FfiConverterTypeEnvReadRequest.INSTANCE.Lift(@request));
+            @uniffiOutReturn = FfiConverterBoolean.INSTANCE.Lower(result);
+        } else {
+            throw new InternalException($"No callback in handlemap '{handle}'");
+        }
+    }
     static void Changed(ulong @uniffiHandle,IntPtr @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err) {
         var handle = @uniffiHandle;
         if (FfiConverterTypeControlDelegate.INSTANCE.handleMap.TryGet(handle, out var uniffiObject)) {
@@ -4273,14 +4354,16 @@ class UniffiCallbackInterfaceControlDelegate {
     static _UniFFILib.UniffiCallbackInterfaceControlDelegateMethod0 _m0 = new _UniFFILib.UniffiCallbackInterfaceControlDelegateMethod0(Approve);
     static _UniFFILib.UniffiCallbackInterfaceControlDelegateMethod1 _m1 = new _UniFFILib.UniffiCallbackInterfaceControlDelegateMethod1(PairBrowser);
     static _UniFFILib.UniffiCallbackInterfaceControlDelegateMethod2 _m2 = new _UniFFILib.UniffiCallbackInterfaceControlDelegateMethod2(Unlock);
-    static _UniFFILib.UniffiCallbackInterfaceControlDelegateMethod3 _m3 = new _UniFFILib.UniffiCallbackInterfaceControlDelegateMethod3(Changed);
+    static _UniFFILib.UniffiCallbackInterfaceControlDelegateMethod3 _m3 = new _UniFFILib.UniffiCallbackInterfaceControlDelegateMethod3(ReadEnv);
+    static _UniFFILib.UniffiCallbackInterfaceControlDelegateMethod4 _m4 = new _UniFFILib.UniffiCallbackInterfaceControlDelegateMethod4(Changed);
     static _UniFFILib.UniffiCallbackInterfaceFree _callback_interface_free = new _UniFFILib.UniffiCallbackInterfaceFree(UniffiFree);
 
     public static _UniFFILib.UniffiVTableCallbackInterfaceControlDelegate _vtable = new _UniFFILib.UniffiVTableCallbackInterfaceControlDelegate {
         @approve = Marshal.GetFunctionPointerForDelegate(_m0),
         @pairBrowser = Marshal.GetFunctionPointerForDelegate(_m1),
         @unlock = Marshal.GetFunctionPointerForDelegate(_m2),
-        @changed = Marshal.GetFunctionPointerForDelegate(_m3),
+        @readEnv = Marshal.GetFunctionPointerForDelegate(_m3),
+        @changed = Marshal.GetFunctionPointerForDelegate(_m4),
         @uniffiFree = Marshal.GetFunctionPointerForDelegate(_callback_interface_free)
     };
 
@@ -4885,6 +4968,10 @@ public interface IPassApp {
     /// </summary>
     void EndControlSessions();
     /// <summary>
+    /// The .env files Pass fills when they're read (`vsp env mount`), for Settings ▸ Developer.
+    /// </summary>
+    EnvMountInfo[] EnvMounts();
+    /// <summary>
     /// How many credentials end within `within_days` (or already have), for a reminder or a menu.
     /// </summary>
     /// <exception cref="PassException"></exception>
@@ -4971,6 +5058,11 @@ public interface IPassApp {
     void RemoveAgentGrant(string @id, string? @password);
     /// <exception cref="PassException"></exception>
     void RemoveBrowserPairing(string @publicKey);
+    /// <summary>
+    /// Stops filling one and removes it, by the path `env_mounts` shows.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    void RemoveEnvMount(string @path);
     /// <exception cref="PassException"></exception>
     void RemoveMember(string @vaultId, string @userId);
     /// <exception cref="PassException"></exception>
@@ -5737,6 +5829,17 @@ public class PassApp : IPassApp, IDisposable {
     
     
     /// <summary>
+    /// The .env files Pass fills when they're read (`vsp env mount`), for Settings ▸ Developer.
+    /// </summary>
+    public EnvMountInfo[] EnvMounts() {
+        return CallWithPointer(thisPtr => FfiConverterSequenceTypeEnvMountInfo.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_env_mounts(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <summary>
     /// How many credentials end within `within_days` (or already have), for a reminder or a menu.
     /// </summary>
     /// <exception cref="PassException"></exception>
@@ -5984,6 +6087,19 @@ public class PassApp : IPassApp, IDisposable {
         CallWithPointer(thisPtr =>
     _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_remove_browser_pairing(thisPtr, FfiConverterString.INSTANCE.Lower(@publicKey), ref _status)
+));
+    }
+    
+    
+    
+    /// <summary>
+    /// Stops filling one and removes it, by the path `env_mounts` shows.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public void RemoveEnvMount(string @path) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_remove_env_mount(thisPtr, FfiConverterString.INSTANCE.Lower(@path), ref _status)
 ));
     }
     
@@ -7416,6 +7532,119 @@ class FfiConverterTypeDevice: FfiConverterRustBuffer<Device> {
             FfiConverterString.INSTANCE.Write(value.@signedInAt, stream);
             FfiConverterOptionalString.INSTANCE.Write(value.@lastUsedAt, stream);
             FfiConverterBoolean.INSTANCE.Write(value.@current, stream);
+    }
+}
+
+
+
+/// <param name="serving">
+/// Pass is serving it now.
+/// </param>
+public record EnvMountInfo (
+    string @path, 
+    string @itemTitle, 
+    string @vaultName, 
+    /// <summary>
+    /// Pass is serving it now.
+    /// </summary>
+    bool @serving
+) {
+}
+
+class FfiConverterTypeEnvMountInfo: FfiConverterRustBuffer<EnvMountInfo> {
+    public static FfiConverterTypeEnvMountInfo INSTANCE = new FfiConverterTypeEnvMountInfo();
+
+    public override EnvMountInfo Read(BigEndianStream stream) {
+        return new EnvMountInfo(
+            @path: FfiConverterString.INSTANCE.Read(stream),
+            @itemTitle: FfiConverterString.INSTANCE.Read(stream),
+            @vaultName: FfiConverterString.INSTANCE.Read(stream),
+            @serving: FfiConverterBoolean.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(EnvMountInfo value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@path)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@itemTitle)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@vaultName)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@serving);
+    }
+
+    public override void Write(EnvMountInfo value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@path, stream);
+            FfiConverterString.INSTANCE.Write(value.@itemTitle, stream);
+            FfiConverterString.INSTANCE.Write(value.@vaultName, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@serving, stream);
+    }
+}
+
+
+
+/// <summary>
+/// A program wants to read a mounted .env.
+/// </summary>
+/// <param name="app_name">
+/// The app it runs in: a coding agent, the terminal, an editor.
+/// </param>
+/// <param name="program">
+/// "node", or "npm → node".
+/// </param>
+/// <param name="path">
+/// The file, with ~ for your home folder.
+/// </param>
+/// <param name="locked">
+/// Pass is locked: allowing also means unlocking it.
+/// </param>
+public record EnvReadRequest (
+    /// <summary>
+    /// The app it runs in: a coding agent, the terminal, an editor.
+    /// </summary>
+    string @appName, 
+    /// <summary>
+    /// "node", or "npm → node".
+    /// </summary>
+    string @program, 
+    /// <summary>
+    /// The file, with ~ for your home folder.
+    /// </summary>
+    string @path, 
+    string @itemTitle, 
+    /// <summary>
+    /// Pass is locked: allowing also means unlocking it.
+    /// </summary>
+    bool @locked
+) {
+}
+
+class FfiConverterTypeEnvReadRequest: FfiConverterRustBuffer<EnvReadRequest> {
+    public static FfiConverterTypeEnvReadRequest INSTANCE = new FfiConverterTypeEnvReadRequest();
+
+    public override EnvReadRequest Read(BigEndianStream stream) {
+        return new EnvReadRequest(
+            @appName: FfiConverterString.INSTANCE.Read(stream),
+            @program: FfiConverterString.INSTANCE.Read(stream),
+            @path: FfiConverterString.INSTANCE.Read(stream),
+            @itemTitle: FfiConverterString.INSTANCE.Read(stream),
+            @locked: FfiConverterBoolean.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(EnvReadRequest value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@appName)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@program)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@path)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@itemTitle)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@locked);
+    }
+
+    public override void Write(EnvReadRequest value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@appName, stream);
+            FfiConverterString.INSTANCE.Write(value.@program, stream);
+            FfiConverterString.INSTANCE.Write(value.@path, stream);
+            FfiConverterString.INSTANCE.Write(value.@itemTitle, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@locked, stream);
     }
 }
 
@@ -11780,6 +12009,52 @@ class FfiConverterSequenceTypeDevice: FfiConverterRustBuffer<Device[]> {
 
         stream.WriteInt(value.Length);
         var writerFn = FfiConverterTypeDevice.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeEnvMountInfo: FfiConverterRustBuffer<EnvMountInfo[]> {
+    public static FfiConverterSequenceTypeEnvMountInfo INSTANCE = new FfiConverterSequenceTypeEnvMountInfo();
+
+    public override EnvMountInfo[]  Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        if (length == 0) {
+            return [];
+        }
+
+        var result = new EnvMountInfo[(length)];
+        var readFn = FfiConverterTypeEnvMountInfo.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result[i] = readFn(stream);
+        }
+        return result;
+    }
+
+    public override int AllocationSize(EnvMountInfo[]  value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeEnvMountInfo.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(EnvMountInfo[] value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Length);
+        var writerFn = FfiConverterTypeEnvMountInfo.INSTANCE.Write;
         value.ForEach(item => writerFn(item, stream));
     }
 }

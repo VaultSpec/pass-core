@@ -21,7 +21,7 @@ pub fn stage_from_file_name(name: &str) -> String {
 
 impl Vsp {
     pub(crate) fn env(&self, args: &[String]) -> R<i32> {
-        let usage = "vsp env import|link|get|set|generate|write …";
+        let usage = "vsp env import|link|get|set|generate|write|mount|unmount|mounts …";
         let Some(sub) = args.first() else { return Err(VspError::usage(usage)) };
         let rest = &args[1..];
         match sub.as_str() {
@@ -31,6 +31,9 @@ impl Vsp {
             "generate" | "gen" => self.env_generate(rest),
             "write" | "export" => self.env_write(rest),
             "link" => self.env_link(rest),
+            "mount" => self.env_mount(rest),
+            "unmount" => self.env_unmount(rest),
+            "mounts" => self.env_mounts(rest),
             _ => Err(VspError::usage(usage)),
         }
     }
@@ -236,6 +239,57 @@ impl Vsp {
             return Ok(exit::OK);
         }
         self.console.line(&format!("Wrote {} variable{} to {path} (readable only by you).", variables.len(), if variables.len() == 1 { "" } else { "s" }));
+        Ok(exit::OK)
+    }
+
+    /// `vsp env mount`: makes the file a pipe that Pass fills from the item each time a program reads it, once you
+    /// allow that program's app. The values never reach the disk.
+    fn env_mount(&self, args: &[String]) -> R<i32> {
+        let a = Arguments::new(args, &["path"], &["json"], &[])?;
+        a.expect(0..=1, "vsp env mount [<vault>/<item>] [--path .env] [--json]")?;
+        let mut params = self.env_params(a.positional.first().map(String::as_str))?;
+        let shown = a.value("path").unwrap_or_else(|| ".env".into());
+        let file = self.console.path(&shown);
+        params.path = Some(file.to_string_lossy().into_owned());
+        let mounts = self.call(Method::EnvMount, params)?.mounts.unwrap_or_default();
+        let row = mounts.iter().find(|m| std::path::Path::new(&m.path) == file).ok_or_else(|| VspError::failed("VaultSpec Pass didn't mount it."))?;
+        if a.flag("json") {
+            self.print_json(row)?;
+            return Ok(exit::OK);
+        }
+        self.console.line(&format!("{shown} now comes from “{}”. Each app that reads it asks you first; nothing is written to disk.", row.title));
+        self.console.line("It works while VaultSpec Pass is running. Stop with: vsp env unmount");
+        Ok(exit::OK)
+    }
+
+    fn env_unmount(&self, args: &[String]) -> R<i32> {
+        let a = Arguments::new(args, &["path"], &["json"], &[])?;
+        a.expect(0..=0, "vsp env unmount [--path .env] [--json]")?;
+        let shown = a.value("path").unwrap_or_else(|| ".env".into());
+        let file = self.console.path(&shown);
+        let mounts = self.call(Method::EnvUnmount, Params { path: Some(file.to_string_lossy().into_owned()), ..Default::default() })?.mounts.unwrap_or_default();
+        if a.flag("json") {
+            self.print_json(&mounts)?;
+            return Ok(exit::OK);
+        }
+        self.console.line(&format!("Unmounted {shown}."));
+        Ok(exit::OK)
+    }
+
+    fn env_mounts(&self, args: &[String]) -> R<i32> {
+        let a = Arguments::new(args, &[], &["json"], &[])?;
+        a.expect(0..=0, "vsp env mounts [--json]")?;
+        let mounts = self.call(Method::EnvMounts, Params::default())?.mounts.unwrap_or_default();
+        if a.flag("json") {
+            self.print_json(&mounts)?;
+            return Ok(exit::OK);
+        }
+        if mounts.is_empty() {
+            self.console.line("Nothing is mounted. Try: vsp env mount <vault>/<item> --path .env");
+        }
+        for m in &mounts {
+            self.console.line(&format!("{}  ← “{}”", m.path, m.title));
+        }
         Ok(exit::OK)
     }
 
