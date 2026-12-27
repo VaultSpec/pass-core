@@ -35,9 +35,9 @@ for t in "${targets[@]}"; do
     v=${t//-/_}
     # cc builds ring's C and assembly for the target against its SDK
     env SDKROOT="$(xcrun --sdk "$(sdk_for "$t")" --show-sdk-path)" "CC_$v=clang" "AR_$v=llvm-ar" \
-      cargo rustc --release -p pass-ffi --lib --target "$t" --crate-type staticlib
+      cargo rustc --profile apple -p pass-ffi --lib --target "$t" --crate-type staticlib
   else
-    cargo rustc --release -p pass-ffi --lib --target "$t" --crate-type staticlib
+    cargo rustc --profile apple -p pass-ffi --lib --target "$t" --crate-type staticlib
   fi
 done
 lib=libvaultspec_pass_ffi.a
@@ -47,7 +47,7 @@ objcopy=$(echo "$(rustc --print sysroot)"/lib/rustlib/*/bin/llvm-objcopy)
 [ -x "$objcopy" ] || { echo "No llvm-objcopy: rustup component add llvm-tools" >&2; exit 1; }
 for t in "${targets[@]}"; do
   mkdir -p "$out/thin/$t"
-  cp "target/$t/release/$lib" "$out/thin/$t/$lib"
+  cp "target/$t/apple/$lib" "$out/thin/$t/$lib"
   "$objcopy" --redefine-sym _rust_eh_personality=_vaultspec_pass_eh_personality "$out/thin/$t/$lib"
 done
 thin() { echo "$out/thin/$1/$lib"; }
