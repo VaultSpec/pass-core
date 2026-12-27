@@ -1309,6 +1309,10 @@ static class _UniFFILib {
     
     
     
+    
+    
+    
+    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
@@ -1503,6 +1507,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_ask_phone(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_browser_hosts_installed(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1544,6 +1552,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_check_env_mount(IntPtr @ptr,RustBuffer @path,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_check_phone(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -2851,6 +2863,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_ask_phone(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_browser_hosts_installed(
     );
 
@@ -2892,6 +2908,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_check_env_mount(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_check_phone(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -3917,6 +3937,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_ask_phone();
+            if (checksum != 14157) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_ask_phone` checksum `14157`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_browser_hosts_installed();
             if (checksum != 28565) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_browser_hosts_installed` checksum `28565`, library returned `{checksum}`");
@@ -3980,6 +4006,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_check_env_mount();
             if (checksum != 8174) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_check_env_mount` checksum `8174`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_check_phone();
+            if (checksum != 35533) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_check_phone` checksum `35533`, library returned `{checksum}`");
             }
         }
         {
@@ -6236,6 +6268,13 @@ public interface IPassApp {
     /// <exception cref="PassException"></exception>
     AgentGrantRow[] AgentGrants();
     /// <summary>
+    /// After [`SignInStep::TwoFactor`]: asks the user's phone to approve, instead of a code. Show the number and poll
+    /// [`PassApp::check_phone`] every couple of seconds. None: no phone is set up for it, so ask for a code. Call it
+    /// again to send a new request; [`PassApp::sign_in_code`] works at any time.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    PhoneRequest? AskPhone();
+    /// <summary>
     /// The browsers that have Pass's host manifest.
     /// </summary>
     string[] BrowserHostsInstalled();
@@ -6279,6 +6318,12 @@ public interface IPassApp {
     /// Before mounting at `path` (a file's full path): whether it's free, already mounted, or holds a .env to import.
     /// </summary>
     EnvMountCheck CheckEnvMount(string @path);
+    /// <summary>
+    /// Whether the phone has approved: None while it waits, what's next once it has. An error ends the wait (denied,
+    /// or too late); [`PassApp::ask_phone`] and a code still work then.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    SignInStep? CheckPhone();
     /// <summary>
     /// Asks VaultSpec whether two-step sign-in is on now, when an organisation holds its vaults back for it; true
     /// means sync again to get them. False when there's no VaultSpec session to ask with.
@@ -6970,6 +7015,20 @@ public class PassApp : IPassApp, IDisposable {
     
     
     /// <summary>
+    /// After [`SignInStep::TwoFactor`]: asks the user's phone to approve, instead of a code. Show the number and poll
+    /// [`PassApp::check_phone`] every couple of seconds. None: no phone is set up for it, so ask for a code. Call it
+    /// again to send a new request; [`PassApp::sign_in_code`] works at any time.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public PhoneRequest? AskPhone() {
+        return CallWithPointer(thisPtr => FfiConverterOptionalTypePhoneRequest.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_ask_phone(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <summary>
     /// The browsers that have Pass's host manifest.
     /// </summary>
     public string[] BrowserHostsInstalled() {
@@ -7092,6 +7151,19 @@ public class PassApp : IPassApp, IDisposable {
         return CallWithPointer(thisPtr => FfiConverterTypeEnvMountCheck.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_check_env_mount(thisPtr, FfiConverterString.INSTANCE.Lower(@path), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// Whether the phone has approved: None while it waits, what's next once it has. An error ends the wait (denied,
+    /// or too late); [`PassApp::ask_phone`] and a code still work then.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public SignInStep? CheckPhone() {
+        return CallWithPointer(thisPtr => FfiConverterOptionalTypeSignInStep.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_check_phone(thisPtr,  ref _status)
 )));
     }
     
@@ -10999,6 +11071,51 @@ class FfiConverterTypePasswordSettings: FfiConverterRustBuffer<PasswordSettings>
             FfiConverterBoolean.INSTANCE.Write(value.@digits, stream);
             FfiConverterBoolean.INSTANCE.Write(value.@symbols, stream);
             FfiConverterBoolean.INSTANCE.Write(value.@avoidAmbiguous, stream);
+    }
+}
+
+
+
+/// <summary>
+/// The user's phone was asked to approve the sign-in ([`PassApp::ask_phone`]).
+/// </summary>
+/// <param name="number">
+/// Show it: VaultSpec Authenticator offers three numbers, and they tap this one.
+/// </param>
+/// <param name="expires_in">
+/// How long they have, in seconds from now.
+/// </param>
+public record PhoneRequest (
+    /// <summary>
+    /// Show it: VaultSpec Authenticator offers three numbers, and they tap this one.
+    /// </summary>
+    uint @number, 
+    /// <summary>
+    /// How long they have, in seconds from now.
+    /// </summary>
+    uint @expiresIn
+) {
+}
+
+class FfiConverterTypePhoneRequest: FfiConverterRustBuffer<PhoneRequest> {
+    public static FfiConverterTypePhoneRequest INSTANCE = new FfiConverterTypePhoneRequest();
+
+    public override PhoneRequest Read(BigEndianStream stream) {
+        return new PhoneRequest(
+            @number: FfiConverterUInt32.INSTANCE.Read(stream),
+            @expiresIn: FfiConverterUInt32.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(PhoneRequest value) {
+        return 0
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@number)
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@expiresIn);
+    }
+
+    public override void Write(PhoneRequest value, BigEndianStream stream) {
+            FfiConverterUInt32.INSTANCE.Write(value.@number, stream);
+            FfiConverterUInt32.INSTANCE.Write(value.@expiresIn, stream);
     }
 }
 
@@ -14936,6 +15053,37 @@ class FfiConverterOptionalTypeNetworkMark: FfiConverterRustBuffer<NetworkMark?> 
 
 
 
+class FfiConverterOptionalTypePhoneRequest: FfiConverterRustBuffer<PhoneRequest?> {
+    public static FfiConverterOptionalTypePhoneRequest INSTANCE = new FfiConverterOptionalTypePhoneRequest();
+
+    public override PhoneRequest? Read(BigEndianStream stream) {
+        if (stream.ReadByte() == 0) {
+            return null;
+        }
+        return FfiConverterTypePhoneRequest.INSTANCE.Read(stream);
+    }
+
+    public override int AllocationSize(PhoneRequest? value) {
+        if (value == null) {
+            return 1;
+        } else {
+            return 1 + FfiConverterTypePhoneRequest.INSTANCE.AllocationSize((PhoneRequest)value);
+        }
+    }
+
+    public override void Write(PhoneRequest? value, BigEndianStream stream) {
+        if (value == null) {
+            stream.WriteByte(0);
+        } else {
+            stream.WriteByte(1);
+            FfiConverterTypePhoneRequest.INSTANCE.Write((PhoneRequest)value, stream);
+        }
+    }
+}
+
+
+
+
 class FfiConverterOptionalTypePinSettings: FfiConverterRustBuffer<PinSettings?> {
     public static FfiConverterOptionalTypePinSettings INSTANCE = new FfiConverterOptionalTypePinSettings();
 
@@ -15115,6 +15263,37 @@ class FfiConverterOptionalTypePersonKey: FfiConverterRustBuffer<PersonKey?> {
         } else {
             stream.WriteByte(1);
             FfiConverterTypePersonKey.INSTANCE.Write((PersonKey)value, stream);
+        }
+    }
+}
+
+
+
+
+class FfiConverterOptionalTypeSignInStep: FfiConverterRustBuffer<SignInStep?> {
+    public static FfiConverterOptionalTypeSignInStep INSTANCE = new FfiConverterOptionalTypeSignInStep();
+
+    public override SignInStep? Read(BigEndianStream stream) {
+        if (stream.ReadByte() == 0) {
+            return null;
+        }
+        return FfiConverterTypeSignInStep.INSTANCE.Read(stream);
+    }
+
+    public override int AllocationSize(SignInStep? value) {
+        if (value == null) {
+            return 1;
+        } else {
+            return 1 + FfiConverterTypeSignInStep.INSTANCE.AllocationSize((SignInStep)value);
+        }
+    }
+
+    public override void Write(SignInStep? value, BigEndianStream stream) {
+        if (value == null) {
+            stream.WriteByte(0);
+        } else {
+            stream.WriteByte(1);
+            FfiConverterTypeSignInStep.INSTANCE.Write((SignInStep)value, stream);
         }
     }
 }

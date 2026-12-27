@@ -10,7 +10,7 @@ let ffi: Target = Context.environment["PASS_CORE_XCFRAMEWORK"].map {
 } ?? .binaryTarget(
     name: "VaultSpecPassCoreFFI",
     url: "https://github.com/VaultSpec/pass-core/releases/download/v0.4.0/VaultSpecPassCoreFFI.xcframework.zip",
-    checksum: "0000000000000000000000000000000000000000000000000000000000000000"
+    checksum: "9738745d1cdd71c5d65fa9453f85734958e73704ba9731dba8856b1c62a1b80f"
 )
 
 let package = Package(

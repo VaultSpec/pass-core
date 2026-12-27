@@ -1842,6 +1842,13 @@ public protocol PassAppProtocol: AnyObject, Sendable {
     func agentGrants() throws  -> [AgentGrantRow]
     
     /**
+     * After [`SignInStep::TwoFactor`]: asks the user's phone to approve, instead of a code. Show the number and poll
+     * [`PassApp::check_phone`] every couple of seconds. None: no phone is set up for it, so ask for a code. Call it
+     * again to send a new request; [`PassApp::sign_in_code`] works at any time.
+     */
+    func askPhone() throws  -> PhoneRequest?
+    
+    /**
      * The browsers that have Pass's host manifest.
      */
     func browserHostsInstalled()  -> [String]
@@ -1888,6 +1895,12 @@ public protocol PassAppProtocol: AnyObject, Sendable {
      * Before mounting at `path` (a file's full path): whether it's free, already mounted, or holds a .env to import.
      */
     func checkEnvMount(path: String)  -> EnvMountCheck
+    
+    /**
+     * Whether the phone has approved: None while it waits, what's next once it has. An error ends the wait (denied,
+     * or too late); [`PassApp::ask_phone`] and a code still work then.
+     */
+    func checkPhone() throws  -> SignInStep?
     
     /**
      * Asks VaultSpec whether two-step sign-in is on now, when an organisation holds its vaults back for it; true
@@ -2566,6 +2579,18 @@ open func agentGrants()throws  -> [AgentGrantRow]  {
 }
     
     /**
+     * After [`SignInStep::TwoFactor`]: asks the user's phone to approve, instead of a code. Show the number and poll
+     * [`PassApp::check_phone`] every couple of seconds. None: no phone is set up for it, so ask for a code. Call it
+     * again to send a new request; [`PassApp::sign_in_code`] works at any time.
+     */
+open func askPhone()throws  -> PhoneRequest?  {
+    return try  FfiConverterOptionTypePhoneRequest.lift(try rustCallWithError(FfiConverterTypePassError_lift) {
+    uniffi_vaultspec_pass_ffi_fn_method_passapp_ask_phone(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
      * The browsers that have Pass's host manifest.
      */
 open func browserHostsInstalled() -> [String]  {
@@ -2669,6 +2694,17 @@ open func checkEnvMount(path: String) -> EnvMountCheck  {
     return try!  FfiConverterTypeEnvMountCheck_lift(try! rustCall() {
     uniffi_vaultspec_pass_ffi_fn_method_passapp_check_env_mount(self.uniffiClonePointer(),
         FfiConverterString.lower(path),$0
+    )
+})
+}
+    
+    /**
+     * Whether the phone has approved: None while it waits, what's next once it has. An error ends the wait (denied,
+     * or too late); [`PassApp::ask_phone`] and a code still work then.
+     */
+open func checkPhone()throws  -> SignInStep?  {
+    return try  FfiConverterOptionTypeSignInStep.lift(try rustCallWithError(FfiConverterTypePassError_lift) {
+    uniffi_vaultspec_pass_ffi_fn_method_passapp_check_phone(self.uniffiClonePointer(),$0
     )
 })
 }
@@ -8493,6 +8529,91 @@ public func FfiConverterTypePasswordSettings_lift(_ buf: RustBuffer) throws -> P
 #endif
 public func FfiConverterTypePasswordSettings_lower(_ value: PasswordSettings) -> RustBuffer {
     return FfiConverterTypePasswordSettings.lower(value)
+}
+
+
+/**
+ * The user's phone was asked to approve the sign-in ([`PassApp::ask_phone`]).
+ */
+public struct PhoneRequest {
+    /**
+     * Show it: VaultSpec Authenticator offers three numbers, and they tap this one.
+     */
+    public var number: UInt32
+    /**
+     * How long they have, in seconds from now.
+     */
+    public var expiresIn: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Show it: VaultSpec Authenticator offers three numbers, and they tap this one.
+         */number: UInt32, 
+        /**
+         * How long they have, in seconds from now.
+         */expiresIn: UInt32) {
+        self.number = number
+        self.expiresIn = expiresIn
+    }
+}
+
+#if compiler(>=6)
+extension PhoneRequest: Sendable {}
+#endif
+
+
+extension PhoneRequest: Equatable, Hashable {
+    public static func ==(lhs: PhoneRequest, rhs: PhoneRequest) -> Bool {
+        if lhs.number != rhs.number {
+            return false
+        }
+        if lhs.expiresIn != rhs.expiresIn {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(number)
+        hasher.combine(expiresIn)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePhoneRequest: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PhoneRequest {
+        return
+            try PhoneRequest(
+                number: FfiConverterUInt32.read(from: &buf), 
+                expiresIn: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PhoneRequest, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.number, into: &buf)
+        FfiConverterUInt32.write(value.expiresIn, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePhoneRequest_lift(_ buf: RustBuffer) throws -> PhoneRequest {
+    return try FfiConverterTypePhoneRequest.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePhoneRequest_lower(_ value: PhoneRequest) -> RustBuffer {
+    return FfiConverterTypePhoneRequest.lower(value)
 }
 
 
@@ -14439,6 +14560,30 @@ fileprivate struct FfiConverterOptionTypeNetworkMark: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypePhoneRequest: FfiConverterRustBuffer {
+    typealias SwiftType = PhoneRequest?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypePhoneRequest.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypePhoneRequest.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypePinSettings: FfiConverterRustBuffer {
     typealias SwiftType = PinSettings?
 
@@ -14575,6 +14720,30 @@ fileprivate struct FfiConverterOptionTypePersonKey: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypePersonKey.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeSignInStep: FfiConverterRustBuffer {
+    typealias SwiftType = SignInStep?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeSignInStep.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeSignInStep.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -16477,6 +16646,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_agent_grants() != 60847) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_ask_phone() != 14157) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_browser_hosts_installed() != 28565) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -16508,6 +16680,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_check_env_mount() != 8174) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_check_phone() != 35533) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_check_two_step() != 41798) {
