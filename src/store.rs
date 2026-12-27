@@ -28,6 +28,8 @@ use crate::vsp::{self, Envelope};
 const ACCOUNT_FILE: &str = "account.json";
 const CACHE_FILE: &str = "cache.vsp";
 const PIN_FILE: &str = "pin.json";
+/// The VaultSpec account's main address, for showing.
+const ADDRESS_FILE: &str = "address.json";
 /// Bumped when the cache's shape changes; an older or newer cache is dropped and synced again from 0.
 const CACHE_FORMAT: u32 = 1;
 
@@ -268,6 +270,18 @@ impl Store {
 
     pub fn save_account(&self, account: &PassAccount) -> Result<(), Error> {
         self.write(ACCOUNT_FILE, &serde_json::to_vec_pretty(account).map_err(|e| Error::Json(e.to_string()))?)
+    }
+
+    /// The VaultSpec account's main address, kept for `user_id`: what the apps show instead of the account's email once
+    /// it has a username. The email stays what Pass knows the account by.
+    pub fn load_address(&self, user_id: &str) -> Option<String> {
+        let v: serde_json::Value = serde_json::from_slice(&self.read(ADDRESS_FILE).ok()??).ok()?;
+        (v["user_id"].as_str() == Some(user_id)).then(|| v["address"].as_str().map(String::from)).flatten()
+    }
+
+    pub fn save_address(&self, user_id: &str, address: Option<&str>) -> Result<(), Error> {
+        let v = serde_json::json!({ "user_id": user_id, "address": address });
+        self.write(ADDRESS_FILE, &serde_json::to_vec_pretty(&v).map_err(|e| Error::Json(e.to_string()))?)
     }
 
     /// The PIN settings ([`crate::quick::PinSaved`]): the choice, and the PIN sealed under the account key.

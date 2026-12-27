@@ -30,6 +30,9 @@ pub struct Mock {
     pub record: String,
     pub cloud_account: Value,
     pub two_factor: bool,
+    /// A phone set up to approve sign-ins, and what it answered ("pending", "approved", "denied").
+    pub phone: Option<String>,
+    pub phone_requests: u32,
     pub logins: HashMap<String, String>,
     pub pass_account: Value,
     pub access: String,
@@ -142,8 +145,26 @@ fn handle(mock: &Mutex<Mock>, mut req: tiny_http::Request) {
             let a = m.cloud_account.clone();
             return reply(req, 200, json!({ "accessToken": "cloud-access", "refreshToken": "cloud-refresh", "account": a }));
         }
+        ("POST", "/v2/login/approval") => {
+            assert_eq!(body["loginId"], "2fa-1");
+            if m.phone.is_none() {
+                return reply(req, 200, json!({ "status": "unavailable" }));
+            }
+            m.phone = Some("pending".into());
+            m.phone_requests += 1;
+            let n = m.phone_requests;
+            return reply(req, 200, json!({ "status": "approval_pending", "requestId": format!("request-{n}"), "number": 40 + n, "pollToken": format!("poll-{n}"), "expiresAt": "2026-12-28T10:00:00Z", "expiresIn": 90 }));
+        }
+        ("POST", "/v2/login/approval/check") => {
+            assert_eq!(body["pollToken"], format!("poll-{}", m.phone_requests));
+            return match m.phone.as_deref() {
+                Some("denied") => reply(req, 401, json!({ "error": "approval_denied", "message": "The sign-in was denied on your phone." })),
+                other => reply(req, 200, json!({ "status": other })),
+            };
+        }
         ("POST", "/v2/login/two-factor") => {
-            if body["code"] != "123456" {
+            let approved = m.phone.as_deref() == Some("approved") && body["code"] == format!("poll-{}", m.phone_requests);
+            if body["code"] != "123456" && !approved {
                 return reply(req, 401, json!({ "error": "invalid_code", "message": "Wrong code." }));
             }
             let a = m.cloud_account.clone();
@@ -681,6 +702,8 @@ pub fn start_with(addr: &str, password: &str, second_password: bool, two_factor:
         record,
         cloud_account,
         two_factor,
+        phone: None,
+        phone_requests: 0,
         logins: HashMap::new(),
         pass_account,
         access: String::new(),

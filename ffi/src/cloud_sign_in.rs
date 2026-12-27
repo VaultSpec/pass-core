@@ -76,6 +76,7 @@ impl PassApp {
         let account = session.account.clone();
         self.store.save_account(&account)?;
         s.account = Some(account.clone());
+        self.check_address(s);
         let unlocked = unlock::with_account_key(&account, new.account_key.clone())?;
         self.open_with(s, unlocked, true)?;
         self.link_pass_key(s);
@@ -100,6 +101,8 @@ impl PassApp {
         s.pass_setup = None;
         s.previous = None;
         s.linked = None;
+        s.address = None;
+        s.address_checked = false;
         let version2 = linked.is_some();
         self.keep_cloud(&CloudSession { access_token: signed_in.access_token.clone(), refresh_token: signed_in.refresh_token.clone() }, version2);
         s.cloud_access = Some((signed_in.access_token.clone(), Instant::now()));
@@ -123,6 +126,7 @@ impl PassApp {
         self.store.save_account(&account)?;
         s.account = Some(account.clone());
         s.pending = None;
+        self.check_address(&mut s);
         if account.unlock_mode == UnlockMode::SecondPassword {
             s.linked = linked;
             return Ok(PassStep::SecondPassword);

@@ -192,6 +192,72 @@ fn two_step_code_and_second_password() {
 }
 
 #[test]
+fn the_phone_approves_instead_of_a_code() {
+    let (base, mock) = start(false, true);
+    let dir = tempfile::tempdir().unwrap();
+    let keyring = Arc::new(MemoryKeyring::default());
+    let app = app(&base, dir.path(), &keyring);
+    assert!(app.ask_phone().is_err(), "nobody is signing in");
+
+    // No phone set up for it: a code
+    assert!(matches!(app.sign_in("alex".into(), PASSWORD.into()).unwrap(), SignInStep::TwoFactor { .. }));
+    assert_eq!(app.ask_phone().unwrap(), None);
+
+    mock.lock().unwrap().phone = Some(String::new());
+    let asked = app.ask_phone().unwrap().unwrap();
+    assert_eq!((asked.number, asked.expires_in), (41, 90));
+    assert_eq!(app.check_phone().unwrap(), None);
+    mock.lock().unwrap().phone = Some("denied".into());
+    assert!(matches!(app.check_phone(), Err(PassError::Server { code, .. }) if code == "approval_denied"));
+
+    // The same sign-in can ask again
+    assert_eq!(app.ask_phone().unwrap().unwrap().number, 42);
+    mock.lock().unwrap().phone = Some("approved".into());
+    assert_eq!(app.check_phone().unwrap(), Some(SignInStep::Done));
+    assert!(matches!(app.state(), AppState::Unlocked { .. }));
+    assert!(app.check_phone().is_err(), "that sign-in is over");
+}
+
+#[test]
+fn a_moved_account_shows_its_vaultspec_address() {
+    let (base, mock) = start(false, false);
+    let old = "alex@example.com";
+    mock.lock().unwrap().pass_account["email"] = old.into();
+    let shown = |app: &PassApp| match app.state() {
+        AppState::Unlocked { email } | AppState::Locked { email, .. } => email,
+        AppState::SignedOut => String::new(),
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let keyring = Arc::new(MemoryKeyring::default());
+    {
+        let app = app(&base, dir.path(), &keyring);
+        app.sign_in("alex".into(), PASSWORD.into()).unwrap();
+        assert_eq!(shown(&app), "alex@vaultspec.me");
+        assert_eq!(app.account_info().unwrap().email, "alex@vaultspec.me");
+    }
+    // Kept for the next start, locked and offline too
+    assert_eq!(shown(&app(&base, dir.path(), &keyring)), "alex@vaultspec.me");
+
+    // Signed in with an app that didn't keep it: the next sync finds it, and a changed main address
+    std::fs::remove_file(dir.path().join("address.json")).unwrap();
+    mock.lock().unwrap().cloud_account["addresses"][0]["address"] = "alex@vaultspecmail.com".into();
+    let restarted = app(&base, dir.path(), &keyring);
+    assert_eq!(shown(&restarted), old);
+    restarted.unlock(PASSWORD.into()).unwrap();
+    restarted.sync().unwrap();
+    assert_eq!(shown(&restarted), "alex@vaultspecmail.com");
+
+    // Not moved yet: no username, so the email stays
+    mock.lock().unwrap().cloud_account["username"] = serde_json::Value::Null;
+    let again = app(&base, dir.path(), &keyring);
+    again.unlock(PASSWORD.into()).unwrap();
+    again.sync().unwrap();
+    assert_eq!(shown(&again), old);
+    again.sign_out().unwrap();
+    assert!(!dir.path().join("address.json").exists());
+}
+
+#[test]
 fn free_functions() {
     let types = vaultspec_pass_ffi::item_types();
     assert_eq!(types.len(), 21);

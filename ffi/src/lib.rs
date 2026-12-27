@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use pass_core::api::{CloudSignIn, PassAccount, PassClient, Role, UnlockMode};
-use pass_core::cloud::{CloudClient, CloudSession, LegacyStart, SignInResult, TwoFactorPending, TwoFactorState};
+use pass_core::cloud::{CloudClient, CloudSession, LegacyStart, PhoneApproval, SignInResult, TwoFactorPending, TwoFactorState};
 use pass_core::health::{self, Day, Health};
 use pass_core::passwords;
 use pass_core::payload::{ItemType, Payload, Totp};
@@ -185,6 +185,15 @@ pub enum SignInStep {
     SecondPassword,
     /// This account hasn't set up Pass yet: set it up on the web for now.
     SetupRequired,
+}
+
+/// The user's phone was asked to approve the sign-in ([`PassApp::ask_phone`]).
+#[derive(uniffi::Record, Clone, Debug, PartialEq, Eq)]
+pub struct PhoneRequest {
+    /// Show it: VaultSpec Authenticator offers three numbers, and they tap this one.
+    pub number: u32,
+    /// How long they have, in seconds from now.
+    pub expires_in: u32,
 }
 
 #[derive(uniffi::Enum, Clone, Debug, PartialEq, Eq)]
@@ -541,11 +550,17 @@ struct Pending {
     name: String,
     password: Zeroizing<String>,
     two_factor: Option<TwoFactorPending>,
+    /// The request on the user's phone, if it was asked.
+    phone: Option<PhoneApproval>,
 }
 
 #[derive(Default)]
 struct State {
     account: Option<PassAccount>,
+    /// The VaultSpec account's main address, shown instead of the account's email once it has a username.
+    address: Option<String>,
+    /// Whether Cloud was asked for it since Pass started.
+    address_checked: bool,
     pending: Option<Pending>,
     unlocked: Option<Unlocked>,
     cache: Cache,
@@ -633,7 +648,36 @@ fn locked<'a>(s: &'a State) -> R<(&'a Unlocked, &'a PassAccount)> {
     }
 }
 
+impl State {
+    /// The account as its owner sees it. Only for showing: Pass itself, and the browser extension, know the account by
+    /// `account.email`.
+    fn shown_email(&self) -> String {
+        self.address.clone().or_else(|| self.account.as_ref().map(|a| a.email.clone())).unwrap_or_default()
+    }
+}
+
 impl PassApp {
+    fn keep_address(&self, s: &mut State, address: Option<&str>) {
+        let Some(a) = &s.account else { return };
+        s.address_checked = true;
+        if s.address.as_deref() != address {
+            let _ = self.store.save_address(&a.user_id, address);
+            s.address = address.map(String::from);
+        }
+    }
+
+    /// Asks Cloud for the account's main address, once each time Pass runs. Best effort: what's known stays shown.
+    fn check_address(&self, s: &mut State) {
+        if s.address_checked || !self.kept_cloud().is_some_and(|k| k.v2) {
+            return;
+        }
+        match self.cloud_access(s).and_then(|(token, _)| Ok(self.cloud.account(&token)?)) {
+            Ok(account) => self.keep_address(s, account.shown_address()),
+            Err(PassError::Offline) => {}
+            Err(_) => s.address_checked = true,
+        }
+    }
+
     fn guard(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
     }
@@ -682,6 +726,20 @@ impl PassApp {
         let unlocked = unlock::with_password(&account, password)?;
         self.open_with(s, unlocked, true)?;
         Ok(SignInStep::Done)
+    }
+
+    /// `code`: from the authenticator app or an email, a recovery code, or the poll token of an approved phone request.
+    fn finish_second_step(&self, s: &mut State, p: Pending, code: &str) -> R<SignInStep> {
+        let Some(t) = &p.two_factor else {
+            let session = self.cloud.legacy_finish(p.name.trim(), &p.password, code)?;
+            self.keep_cloud(&session, false);
+            return self.finish_sign_in(s, &session.access_token, &p.password);
+        };
+        let signed = self.cloud.complete_two_factor(t, code)?;
+        self.keep_cloud(&signed.session, true);
+        let step = self.finish_sign_in(s, &signed.session.access_token, &p.password)?;
+        self.keep_address(s, signed.account.shown_address());
+        Ok(step)
     }
 
     fn keep_cloud(&self, session: &CloudSession, v2: bool) {
@@ -760,7 +818,8 @@ impl PassApp {
                 pass.resume(&refresh);
             }
         }
-        let mut state = State { account, ..State::default() };
+        let address = account.as_ref().and_then(|a| store.load_address(&a.user_id));
+        let mut state = State { account, address, ..State::default() };
         // "Also when Pass starts": the seals from the keyring
         if let Some(a) = &state.account {
             if store.load_pin_saved()?.map(|p| p.mode) == Some(quick::PinMode::Start) {
@@ -785,9 +844,9 @@ impl PassApp {
         let s = self.guard();
         match (&s.account, &s.unlocked) {
             (None, _) => AppState::SignedOut,
-            (Some(a), Some(_)) => AppState::Unlocked { email: a.email.clone() },
+            (Some(_), Some(_)) => AppState::Unlocked { email: s.shown_email() },
             (Some(a), None) => AppState::Locked {
-                email: a.email.clone(),
+                email: s.shown_email(),
                 second_password: a.unlock_mode == UnlockMode::SecondPassword,
                 pin: s.pin.as_ref().is_some_and(|p| p.tries < quick::PIN_TRIES),
                 fingerprint: s.fingerprint.is_some(),
@@ -804,16 +863,18 @@ impl PassApp {
         match self.cloud.sign_in(name.trim(), &password)? {
             SignInResult::SignedIn(signed) => {
                 self.keep_cloud(&signed.session, true);
-                self.finish_sign_in(&mut s, &signed.session.access_token, &password)
+                let step = self.finish_sign_in(&mut s, &signed.session.access_token, &password)?;
+                self.keep_address(&mut s, signed.account.shown_address());
+                Ok(step)
             }
             SignInResult::TwoFactorRequired(p) => {
                 let methods = p.methods.clone();
-                s.pending = Some(Pending { name, password, two_factor: Some(p) });
+                s.pending = Some(Pending { name, password, two_factor: Some(p), phone: None });
                 Ok(SignInStep::TwoFactor { methods })
             }
             SignInResult::Failed { legacy: true } => match self.cloud.legacy_start(name.trim(), &password) {
                 Ok(how) => {
-                    s.pending = Some(Pending { name, password, two_factor: None });
+                    s.pending = Some(Pending { name, password, two_factor: None, phone: None });
                     Ok(if how == LegacyStart::CodeSent { SignInStep::EmailCode } else { SignInStep::AuthenticatorCode })
                 }
                 Err(e) if matches!(&e, pass_core::Error::Api(a) if a.status == 401) => Ok(SignInStep::WrongPassword),
@@ -827,13 +888,32 @@ impl PassApp {
     pub fn sign_in_code(&self, code: String) -> R<SignInStep> {
         let mut s = self.guard();
         let p = s.pending.take().ok_or(PassError::Failed { reason: "Start signing in again.".into() })?;
-        let (session, v2) = match &p.two_factor {
-            Some(t) => (self.cloud.complete_two_factor(t, &code)?.session, true),
-            None => (self.cloud.legacy_finish(p.name.trim(), &p.password, &code)?, false),
-        };
-        self.keep_cloud(&session, v2);
-        let token = session.access_token;
-        self.finish_sign_in(&mut s, &token, &p.password)
+        self.finish_second_step(&mut s, p, &code)
+    }
+
+    /// After [`SignInStep::TwoFactor`]: asks the user's phone to approve, instead of a code. Show the number and poll
+    /// [`PassApp::check_phone`] every couple of seconds. None: no phone is set up for it, so ask for a code. Call it
+    /// again to send a new request; [`PassApp::sign_in_code`] works at any time.
+    pub fn ask_phone(&self) -> R<Option<PhoneRequest>> {
+        let mut s = self.guard();
+        let p = s.pending.as_mut().ok_or_else(|| failed("Start signing in again."))?;
+        let Some(t) = &p.two_factor else { return Ok(None) };
+        p.phone = self.cloud.ask_phone(t)?;
+        Ok(p.phone.as_ref().map(|a| PhoneRequest { number: a.number, expires_in: a.expires_in }))
+    }
+
+    /// Whether the phone has approved: None while it waits, what's next once it has. An error ends the wait (denied,
+    /// or too late); [`PassApp::ask_phone`] and a code still work then.
+    pub fn check_phone(&self) -> R<Option<SignInStep>> {
+        let mut s = self.guard();
+        let p = s.pending.as_ref().ok_or_else(|| failed("Start signing in again."))?;
+        let (Some(t), Some(a)) = (&p.two_factor, &p.phone) else { return Err(failed("Start signing in again.")) };
+        if !self.cloud.phone_approved(t, a)? {
+            return Ok(None);
+        }
+        let token = a.poll_token.clone();
+        let p = s.pending.take().ok_or_else(|| failed("Start signing in again."))?;
+        self.finish_second_step(&mut s, p, &token).map(Some)
     }
 
     /// Signs this device out: ends the Pass session, and erases the local cache, settings and keyring entries.
@@ -1009,6 +1089,7 @@ impl PassApp {
         s.cache.apply(result);
         self.check_orgs(&mut s);
         self.after_change(&mut s)?;
+        self.check_address(&mut s);
         let summary = SyncSummary { vaults: s.opened.vaults.len() as u32, items: s.opened.items.len() as u32, problems: s.opened.problems.len() as u32 };
         let waiting = !s.reports.is_empty();
         drop(s);
@@ -1359,7 +1440,7 @@ impl PassApp {
         let (u, a) = locked(&s)?;
         let kept = self.kept_cloud();
         Ok(AccountInfo {
-            email: a.email.clone(),
+            email: s.shown_email(),
             fingerprint: u.public_keys.fingerprint(),
             second_password: a.unlock_mode == UnlockMode::SecondPassword,
             password_min: if kept.as_ref().is_some_and(|k| !k.v2) { 8 } else { ACCOUNT_PASSWORD_MIN },

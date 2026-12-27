@@ -55,6 +55,13 @@ impl Account {
     pub fn main_address(&self) -> Option<&str> {
         self.addresses.iter().find(|a| a.main).map(|a| a.address.as_str())
     }
+
+    /// What to show as the account: its main address once it has a username (accounts moved over before that keep
+    /// showing their email).
+    pub fn shown_address(&self) -> Option<&str> {
+        self.username.as_ref()?;
+        self.addresses.iter().find(|a| a.main && a.active).map(|a| a.address.as_str())
+    }
 }
 
 /// Signed in and unlocked: the session, the account, and its account key opened on this device.
@@ -79,6 +86,22 @@ pub struct TwoFactorPending {
     pub login_id: String,
     pub methods: Vec<String>,
     export_key: Zeroizing<Vec<u8>>,
+}
+
+/// A sign-in waiting for the user's phone: VaultSpec Authenticator shows three numbers, and they tap this one.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PhoneApproval {
+    pub request_id: String,
+    pub number: u32,
+    pub poll_token: String,
+    /// Seconds it can be answered for, so a wrong clock here doesn't matter.
+    #[serde(default = "approval_seconds")]
+    pub expires_in: u32,
+}
+
+fn approval_seconds() -> u32 {
+    120
 }
 
 pub enum SignInResult {
@@ -242,6 +265,32 @@ impl CloudClient {
             self.call("POST", "/v2/login/two-factor", Some(json!({ "loginId": pending.login_id, "code": code })), None)?;
         let account_key = Self::unlock(&out.account, &pending.export_key)?;
         Ok(SignedIn { session: out.session, account: out.account, account_key })
+    }
+
+    /// Asks the user's phone (VaultSpec Authenticator) to approve instead of a code. None when no phone is set up for
+    /// it, or this Cloud doesn't have it: ask for a code. Calling it again sends a new request.
+    pub fn ask_phone(&self, pending: &TwoFactorPending) -> Result<Option<PhoneApproval>, Error> {
+        let v: Value = match self.call("POST", "/v2/login/approval", Some(json!({ "loginId": pending.login_id })), None) {
+            Ok(v) => v,
+            Err(Error::Api(a)) if a.status == 404 => return Ok(None),
+            Err(e) => return Err(e),
+        };
+        if v["status"] != "approval_pending" {
+            return Ok(None);
+        }
+        serde_json::from_value(v).map(Some).map_err(|e| Error::Protocol(e.to_string()))
+    }
+
+    /// Whether the phone has approved: finish with [`CloudClient::complete_two_factor`] and the poll token as the code.
+    /// Denied is a 401 `approval_denied`; too late, a 410 `approval_expired`.
+    pub fn phone_approved(&self, pending: &TwoFactorPending, approval: &PhoneApproval) -> Result<bool, Error> {
+        let v: Value = self.call(
+            "POST",
+            "/v2/login/approval/check",
+            Some(json!({ "loginId": pending.login_id, "requestId": approval.request_id, "pollToken": approval.poll_token })),
+            None,
+        )?;
+        Ok(v["status"] == "approved")
     }
 
     /// Version 1, step 1: checks the password and emails a code (or asks for the authenticator app's code).

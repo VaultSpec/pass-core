@@ -567,9 +567,9 @@ impl PassApp {
         let (v, mine) = {
             let s = self.guard();
             let (_, a) = locked(&s)?;
-            (vault_of(&s, &vault_id)?, a.email.to_lowercase())
+            (vault_of(&s, &vault_id)?, [a.email.to_lowercase(), s.shown_email().to_lowercase()])
         };
-        if email == mine {
+        if mine.contains(&email) {
             return Err(refused("That's you. Enter someone else's email."));
         }
         let found = match self.pass.lookup(&email) {
