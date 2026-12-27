@@ -8,6 +8,9 @@
 # SDKs, the Swift toolchain's clang and llvm-ar, and scripts/fat.py and xcframework.py in place of lipo and
 # xcodebuild (whose llvm-lipo can't read the newest Rust's objects); the bindings are the committed ones
 # (scripts/bindings.sh).
+# Every Rust static library defines rust_eh_personality under that exact name, so an app that links two (pass-core and
+# vaultspec-account) fails with a duplicate symbol. Ours is renamed with llvm-objcopy from Rust's llvm-tools
+# (rustup component add llvm-tools), which reads its objects on any OS.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export IPHONEOS_DEPLOYMENT_TARGET=17.0 MACOSX_DEPLOYMENT_TARGET=13.0
@@ -40,12 +43,20 @@ done
 lib=libvaultspec_pass_ffi.a
 out=dist/apple
 rm -rf "$out" && mkdir -p "$out/sim" "$out/mac" "$out/headers"
+objcopy=$(echo "$(rustc --print sysroot)"/lib/rustlib/*/bin/llvm-objcopy)
+[ -x "$objcopy" ] || { echo "No llvm-objcopy: rustup component add llvm-tools" >&2; exit 1; }
+for t in "${targets[@]}"; do
+  mkdir -p "$out/thin/$t"
+  cp "target/$t/release/$lib" "$out/thin/$t/$lib"
+  "$objcopy" --redefine-sym _rust_eh_personality=_vaultspec_pass_eh_personality "$out/thin/$t/$lib"
+done
+thin() { echo "$out/thin/$1/$lib"; }
 if $linux; then
-  python3 scripts/fat.py "$out/sim/$lib" target/aarch64-apple-ios-sim/release/$lib target/x86_64-apple-ios/release/$lib
-  python3 scripts/fat.py "$out/mac/$lib" target/aarch64-apple-darwin/release/$lib target/x86_64-apple-darwin/release/$lib
+  python3 scripts/fat.py "$out/sim/$lib" "$(thin aarch64-apple-ios-sim)" "$(thin x86_64-apple-ios)"
+  python3 scripts/fat.py "$out/mac/$lib" "$(thin aarch64-apple-darwin)" "$(thin x86_64-apple-darwin)"
 else
-  lipo -create target/aarch64-apple-ios-sim/release/$lib target/x86_64-apple-ios/release/$lib -output "$out/sim/$lib"
-  lipo -create target/aarch64-apple-darwin/release/$lib target/x86_64-apple-darwin/release/$lib -output "$out/mac/$lib"
+  lipo -create "$(thin aarch64-apple-ios-sim)" "$(thin x86_64-apple-ios)" -output "$out/sim/$lib"
+  lipo -create "$(thin aarch64-apple-darwin)" "$(thin x86_64-apple-darwin)" -output "$out/mac/$lib"
 fi
 
 if ! $linux; then
@@ -62,10 +73,10 @@ cp ffi/swift/Generated/VaultSpecPassCoreFFI.modulemap "$out/headers/module.modul
 
 if $linux; then
   python3 scripts/xcframework.py "$out/VaultSpecPassCoreFFI.xcframework" "$out/headers" \
-    "target/aarch64-apple-ios/release/$lib:ios:arm64" "$out/sim/$lib:ios:simulator:arm64,x86_64" "$out/mac/$lib:macos:arm64,x86_64"
+    "$(thin aarch64-apple-ios):ios:arm64" "$out/sim/$lib:ios:simulator:arm64,x86_64" "$out/mac/$lib:macos:arm64,x86_64"
 else
   xcodebuild -create-xcframework \
-    -library target/aarch64-apple-ios/release/$lib -headers "$out/headers" \
+    -library "$(thin aarch64-apple-ios)" -headers "$out/headers" \
     -library "$out/sim/$lib" -headers "$out/headers" \
     -library "$out/mac/$lib" -headers "$out/headers" \
     -output "$out/VaultSpecPassCoreFFI.xcframework"
