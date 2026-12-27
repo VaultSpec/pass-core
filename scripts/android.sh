@@ -6,15 +6,18 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ndk="${ANDROID_NDK_HOME:-$(ls -d "$HOME"/Android/Sdk/ndk/* 2>/dev/null | sort -V | tail -1)}"
 [ -d "$ndk" ] || { echo "No Android NDK: install one with the SDK manager or set ANDROID_NDK_HOME." >&2; exit 1; }
+# In the environment and as a header, never in an argument or a URL: other programs can read command lines
 token="${GH_TOKEN:-$(gh auth token 2>/dev/null || ~/.local/bin/gh auth token)}"
+GIT_CONFIG_VALUE_0="Authorization: Basic $(printf 'x-access-token:%s' "$token" | base64 | tr -d '\n')"
+export GIT_CONFIG_VALUE_0
 out=dist/android/vaultspec-pass-core
 rm -rf "$out" && mkdir -p "$out/src/main/jniLibs" "$out/src/main/kotlin"
 run() {
   docker run --rm -u "$(id -u):$(id -g)" \
     -e CARGO_HOME=/src/.cargo-home -e CARGO_NET_GIT_FETCH_WITH_CLI=true -e HOME=/tmp -e ANDROID_NDK_HOME=/ndk \
     -e PATH=/src/.cargo-home/bin:/opt/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-    -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0="url.https://x-access-token:${token}@github.com/.insteadOf" \
-    -e GIT_CONFIG_VALUE_0="https://github.com/" \
+    -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
+    -e GIT_CONFIG_VALUE_0 \
     -v "$ndk":/ndk:ro -v "$PWD":/src -w /src vaultspec-pass-android-build "$@"
 }
 # 16 KB pages: Google Play requires it of apps that target Android 15 or later
