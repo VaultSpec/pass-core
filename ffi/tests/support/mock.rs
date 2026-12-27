@@ -68,6 +68,12 @@ pub struct Mock {
     pub joins: BTreeMap<String, (Value, Vec<Value>, Vec<Value>)>,
     /// Activity reports received.
     pub events: Vec<Value>,
+    /// This account hasn't set up Pass yet.
+    pub needs_setup: bool,
+    /// Product keys stored in the VaultSpec account, by product.
+    pub product_keys: BTreeMap<String, Value>,
+    /// The unlock_mode of each second-password reset.
+    pub resets: Vec<String>,
 }
 
 fn reply(req: tiny_http::Request, status: u16, body: Value) {
@@ -153,6 +159,12 @@ fn handle(mock: &Mutex<Mock>, mut req: tiny_http::Request) {
         }
         let wrong = || json!({ "error": "invalid_credentials", "message": "Wrong password." });
         return match (req.method().as_str(), path.as_str()) {
+            ("PUT", p) if p.starts_with("/v2/product-keys/") => {
+                let product = p.trim_start_matches("/v2/product-keys/").to_string();
+                m.cloud_account["productKeys"][&product] = body["envelope"].clone();
+                m.product_keys.insert(product, body["envelope"].clone());
+                reply(req, 204, Value::Null)
+            }
             ("GET", "/v2/account") => {
                 let a = m.cloud_account.clone();
                 reply(req, 200, a)
@@ -239,10 +251,28 @@ fn handle(mock: &Mutex<Mock>, mut req: tiny_http::Request) {
     match (req.method().as_str(), path.as_str()) {
         ("POST", "/auth/cloud") => {
             assert_eq!(body["cloud_token"], "cloud-access");
+            if m.needs_setup {
+                return reply(req, 200, json!({ "status": "setup_required", "email": "alex@vaultspec.me" }));
+            }
             let session = json!({ "access_token": "access-1", "refresh_token": "refresh-1", "expires_in": 900, "account": m.pass_account });
             m.access = "access-1".into();
             m.refresh = "refresh-1".into();
             return reply(req, 200, json!({ "status": "signed_in", "email": "alex@vaultspec.me", "session": session }));
+        }
+        ("POST", "/auth/setup") => {
+            assert!(body["cloud_token"].as_str().unwrap().starts_with("cloud-access") && m.needs_setup);
+            m.needs_setup = false;
+            m.auth_key = body["auth_key"].as_str().unwrap().into();
+            m.pass_account = json!({
+                "user_id": "7e57e57e-0000-4000-8000-000000000001", "email": "alex@vaultspec.me", "kdf": body["kdf"], "salt": body["salt"],
+                "public_keys": body["public_keys"], "account_key_password": body["account_key_password"], "private_keys": body["private_keys"],
+                "key_version": 1, "unlock_mode": "account"
+            });
+            m.vaults.clear();
+            m.items.clear();
+            m.access = "access-1".into();
+            m.refresh = "refresh-1".into();
+            return reply(req, 200, json!({ "access_token": "access-1", "refresh_token": "refresh-1", "expires_in": 900, "account": m.pass_account }));
         }
         ("POST", "/auth/refresh") => {
             if body["refresh_token"] != m.refresh.as_str() {
@@ -277,7 +307,9 @@ fn handle(mock: &Mutex<Mock>, mut req: tiny_http::Request) {
             if !proven || !body["cloud_token"].as_str().unwrap_or("").starts_with("cloud-access") || body["signature"].is_null() {
                 return reply(req, 401, json!({ "error": "invalid_credentials", "message": "Wrong password." }));
             }
-            take_credentials(&mut m, &body["new"], "second_password");
+            let mode = body["unlock_mode"].as_str().unwrap().to_string();
+            take_credentials(&mut m, &body["new"], &mode);
+            m.resets.push(mode);
             reply(req, 204, Value::Null)
         }
         ("DELETE", ["auth", "account"]) => {
@@ -592,6 +624,9 @@ pub fn start_with(addr: &str, password: &str, second_password: bool, two_factor:
         org_invites: Vec::new(),
         joins: BTreeMap::new(),
         events: Vec::new(),
+        needs_setup: false,
+        product_keys: BTreeMap::new(),
+        resets: Vec::new(),
     };
     let http = tiny_http::Server::http(addr).unwrap();
     let base = format!("http://{}", http.server_addr().to_ip().unwrap());

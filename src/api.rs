@@ -585,7 +585,13 @@ impl PassClient {
 
     /// Forgot the second password: replaced from a device where the vault is open, signed with the account's keys.
     pub fn reset_second_password(&self, cloud_token: &str, proof: &AccountProof, new: &Credentials, signature: &Signature) -> Result<(), Error> {
-        let mut body = json!({ "cloud_token": cloud_token, "new": new, "signature": signature, "unlock_mode": "second_password" });
+        self.reset_unlock(cloud_token, proof, new, signature, UnlockMode::SecondPassword)
+    }
+
+    /// Replaces the unlock password from a device where the vault is open, signed with the account's keys. With
+    /// [`UnlockMode::Account`] it re-seals the vault under an account password changed elsewhere.
+    pub fn reset_unlock(&self, cloud_token: &str, proof: &AccountProof, new: &Credentials, signature: &Signature, mode: UnlockMode) -> Result<(), Error> {
+        let mut body = json!({ "cloud_token": cloud_token, "new": new, "signature": signature, "unlock_mode": mode });
         match proof {
             AccountProof::Password(p) => body["account_password"] = json!(p),
             AccountProof::ReauthToken(t) => body["account_reauth_token"] = json!(t),

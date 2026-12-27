@@ -1275,6 +1275,16 @@ static class _UniFFILib {
     
     
     
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
@@ -1433,6 +1443,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr uniffi_vaultspec_pass_ffi_fn_constructor_passapp_new_on(RustBuffer @config,IntPtr @keyring,RustBuffer @platform,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_accept_org_invite(IntPtr @ptr,RustBuffer @inviteId,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1474,6 +1488,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_cancel_import(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_cancel_sign_in(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1626,6 +1644,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_find_person(IntPtr @ptr,RustBuffer @vaultId,RustBuffer @email,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_finish_setup(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1821,6 +1843,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_sign_in_cloud(IntPtr @ptr,RustBuffer @signedIn,RustBuffer @password,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_sign_in_code(IntPtr @ptr,RustBuffer @code,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1906,6 +1932,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_unlock(IntPtr @ptr,RustBuffer @password,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_unlock_previous(IntPtr @ptr,RustBuffer @previous,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -2761,6 +2791,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_cancel_sign_in(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_cancel_vault_invite(
     );
 
@@ -2910,6 +2944,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_find_person(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_finish_setup(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -3105,6 +3143,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_sign_in_cloud(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_sign_in_code(
     );
 
@@ -3193,6 +3235,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_unlock_previous(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_unlock_with_fingerprint(
     );
 
@@ -3238,6 +3284,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_constructor_passapp_new(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_constructor_passapp_new_on(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -3765,6 +3815,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_cancel_sign_in();
+            if (checksum != 47774) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_cancel_sign_in` checksum `47774`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_cancel_vault_invite();
             if (checksum != 22882) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_cancel_vault_invite` checksum `22882`, library returned `{checksum}`");
@@ -3990,6 +4046,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_find_person();
             if (checksum != 20328) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_find_person` checksum `20328`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_finish_setup();
+            if (checksum != 49969) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_finish_setup` checksum `49969`, library returned `{checksum}`");
             }
         }
         {
@@ -4281,6 +4343,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_sign_in_cloud();
+            if (checksum != 58325) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_sign_in_cloud` checksum `58325`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_sign_in_code();
             if (checksum != 61096) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_sign_in_code` checksum `61096`, library returned `{checksum}`");
@@ -4413,6 +4481,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_unlock_previous();
+            if (checksum != 30480) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_unlock_previous` checksum `30480`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_unlock_with_fingerprint();
             if (checksum != 17463) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_unlock_with_fingerprint` checksum `17463`, library returned `{checksum}`");
@@ -4482,6 +4556,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_constructor_passapp_new();
             if (checksum != 14468) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_constructor_passapp_new` checksum `14468`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_constructor_passapp_new_on();
+            if (checksum != 65153) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_constructor_passapp_new_on` checksum `65153`, library returned `{checksum}`");
             }
         }
     }
@@ -5972,6 +6052,11 @@ public interface IPassApp {
     /// Forgets the file read for importing.
     /// </summary>
     void CancelImport();
+    /// <summary>
+    /// Leaves a sign-in that isn't finished: nothing of it stays on this device.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    void CancelSignIn();
     /// <exception cref="PassException"></exception>
     void CancelVaultInvite(string @vaultId, string @inviteId);
     /// <summary>
@@ -6106,6 +6191,11 @@ public interface IPassApp {
     /// </summary>
     /// <exception cref="PassException"></exception>
     SharePerson? FindPerson(string @vaultId, string @email);
+    /// <summary>
+    /// After the recovery kit: creates the Pass account and opens it. Can be called again if it failed.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    void FinishSetup();
     GitSigningInfo GitSigningStatus();
     /// <summary>
     /// Saves the .env at `path` as a new Environment item (titled from its folder) and returns its ID. The app moves the
@@ -6312,6 +6402,11 @@ public interface IPassApp {
     /// <exception cref="PassException"></exception>
     SignInStep SignIn(string @name, string @password);
     /// <summary>
+    /// Pass's side of signing in, with the account password: unlocks, or says what's next.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    PassStep SignInCloud(CloudSignedIn @signedIn, string @password);
+    /// <summary>
     /// The code a sign-in asked for.
     /// </summary>
     /// <exception cref="PassException"></exception>
@@ -6403,6 +6498,11 @@ public interface IPassApp {
     /// </summary>
     /// <exception cref="PassException"></exception>
     void Unlock(string @password);
+    /// <summary>
+    /// The account password from before it was reset: opens the vault and seals it again under the current one.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    void UnlockPrevious(string @previous);
     /// <summary>
     /// Call only after the fingerprint reader said yes.
     /// </summary>
@@ -6640,6 +6740,19 @@ public class PassApp : IPassApp, IDisposable {
         CallWithPointer(thisPtr =>
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_cancel_import(thisPtr,  ref _status)
+));
+    }
+    
+    
+    
+    /// <summary>
+    /// Leaves a sign-in that isn't finished: nothing of it stays on this device.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public void CancelSignIn() {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_cancel_sign_in(thisPtr,  ref _status)
 ));
     }
     
@@ -7060,6 +7173,19 @@ public class PassApp : IPassApp, IDisposable {
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_find_person(thisPtr, FfiConverterString.INSTANCE.Lower(@vaultId), FfiConverterString.INSTANCE.Lower(@email), ref _status)
 )));
     }
+    
+    
+    /// <summary>
+    /// After the recovery kit: creates the Pass account and opens it. Can be called again if it failed.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public void FinishSetup() {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_finish_setup(thisPtr,  ref _status)
+));
+    }
+    
     
     
     public GitSigningInfo GitSigningStatus() {
@@ -7626,6 +7752,18 @@ public class PassApp : IPassApp, IDisposable {
     
     
     /// <summary>
+    /// Pass's side of signing in, with the account password: unlocks, or says what's next.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public PassStep SignInCloud(CloudSignedIn @signedIn, string @password) {
+        return CallWithPointer(thisPtr => FfiConverterTypePassStep.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_sign_in_cloud(thisPtr, FfiConverterTypeCloudSignedIn.INSTANCE.Lower(@signedIn), FfiConverterString.INSTANCE.Lower(@password), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
     /// The code a sign-in asked for.
     /// </summary>
     /// <exception cref="PassException"></exception>
@@ -7876,6 +8014,19 @@ public class PassApp : IPassApp, IDisposable {
     
     
     /// <summary>
+    /// The account password from before it was reset: opens the vault and seals it again under the current one.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public void UnlockPrevious(string @previous) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_unlock_previous(thisPtr, FfiConverterString.INSTANCE.Lower(@previous), ref _status)
+));
+    }
+    
+    
+    
+    /// <summary>
     /// Call only after the fingerprint reader said yes.
     /// </summary>
     /// <exception cref="PassException"></exception>
@@ -7942,6 +8093,18 @@ public class PassApp : IPassApp, IDisposable {
     
     
 
+    
+    /// <summary>
+    /// The same, naming the platform VaultSpec Cloud is told about: "android", "linux" or "windows".
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public static PassApp NewOn(AppConfig @config, Keyring @keyring, string @platform) {
+        return new PassApp(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_constructor_passapp_new_on(FfiConverterTypeAppConfig.INSTANCE.Lower(@config), FfiConverterTypeKeyring.INSTANCE.Lower(@keyring), FfiConverterString.INSTANCE.Lower(@platform), ref _status)
+));
+    }
+    
     
 }
 class FfiConverterTypePassApp: FfiConverter<PassApp, IntPtr> {
@@ -8447,6 +8610,46 @@ class FfiConverterTypeAccountInfo: FfiConverterRustBuffer<AccountInfo> {
 
 
 
+/// <param name="pass_key">
+/// Pass's key as the account keeps it (the "pass" product key), already opened; None if it was never stored.
+/// </param>
+public record AccountKeys (
+    string @accountId, 
+    byte[] @accountKey, 
+    /// <summary>
+    /// Pass's key as the account keeps it (the "pass" product key), already opened; None if it was never stored.
+    /// </summary>
+    byte[]? @passKey
+) {
+}
+
+class FfiConverterTypeAccountKeys: FfiConverterRustBuffer<AccountKeys> {
+    public static FfiConverterTypeAccountKeys INSTANCE = new FfiConverterTypeAccountKeys();
+
+    public override AccountKeys Read(BigEndianStream stream) {
+        return new AccountKeys(
+            @accountId: FfiConverterString.INSTANCE.Read(stream),
+            @accountKey: FfiConverterByteArray.INSTANCE.Read(stream),
+            @passKey: FfiConverterOptionalByteArray.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(AccountKeys value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@accountId)
+            + FfiConverterByteArray.INSTANCE.AllocationSize(value.@accountKey)
+            + FfiConverterOptionalByteArray.INSTANCE.AllocationSize(value.@passKey);
+    }
+
+    public override void Write(AccountKeys value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@accountId, stream);
+            FfiConverterByteArray.INSTANCE.Write(value.@accountKey, stream);
+            FfiConverterOptionalByteArray.INSTANCE.Write(value.@passKey, stream);
+    }
+}
+
+
+
 /// <param name="recognised">
 /// A coding agent Pass recognises by name. Not a signature: Linux has none to check.
 /// </param>
@@ -8768,6 +8971,49 @@ class FfiConverterTypeBrowserPairing: FfiConverterRustBuffer<BrowserPairing> {
             FfiConverterString.INSTANCE.Write(value.@browser, stream);
             FfiConverterString.INSTANCE.Write(value.@paired, stream);
             FfiConverterString.INSTANCE.Write(value.@code, stream);
+    }
+}
+
+
+
+/// <summary>
+/// A finished VaultSpec account sign-in.
+/// </summary>
+/// <param name="account">
+/// Version 2 accounts: the account's ID and key, so Pass's key can be kept in it.
+/// </param>
+public record CloudSignedIn (
+    string @accessToken, 
+    string @refreshToken, 
+    /// <summary>
+    /// Version 2 accounts: the account's ID and key, so Pass's key can be kept in it.
+    /// </summary>
+    AccountKeys? @account
+) {
+}
+
+class FfiConverterTypeCloudSignedIn: FfiConverterRustBuffer<CloudSignedIn> {
+    public static FfiConverterTypeCloudSignedIn INSTANCE = new FfiConverterTypeCloudSignedIn();
+
+    public override CloudSignedIn Read(BigEndianStream stream) {
+        return new CloudSignedIn(
+            @accessToken: FfiConverterString.INSTANCE.Read(stream),
+            @refreshToken: FfiConverterString.INSTANCE.Read(stream),
+            @account: FfiConverterOptionalTypeAccountKeys.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(CloudSignedIn value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@accessToken)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@refreshToken)
+            + FfiConverterOptionalTypeAccountKeys.INSTANCE.AllocationSize(value.@account);
+    }
+
+    public override void Write(CloudSignedIn value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@accessToken, stream);
+            FfiConverterString.INSTANCE.Write(value.@refreshToken, stream);
+            FfiConverterOptionalTypeAccountKeys.INSTANCE.Write(value.@account, stream);
     }
 }
 
@@ -12944,6 +13190,105 @@ class FfiConverterTypePassError : FfiConverterRustBuffer<PassException>, CallSta
 
 
 
+public record PassStep {
+    
+    /// <summary>
+    /// Signed in and unlocked.
+    /// </summary>
+    public record Done: PassStep {}
+    
+    
+    /// <summary>
+    /// Signed in; the vault opens with the second password: [`PassApp::unlock`].
+    /// </summary>
+    public record SecondPassword: PassStep {}
+    
+    
+    /// <summary>
+    /// First use of Pass by an older account: keys were made on this device. Show the recovery key, then
+    /// [`PassApp::finish_setup`].
+    /// </summary>
+    public record RecoveryKit (
+        string @recoveryKey
+    ) : PassStep {}
+    
+    /// <summary>
+    /// The vault was sealed with an earlier account password (it was reset): [`PassApp::unlock_previous`].
+    /// </summary>
+    public record PreviousPassword: PassStep {}
+    
+    
+
+    
+}
+
+class FfiConverterTypePassStep : FfiConverterRustBuffer<PassStep>{
+    public static FfiConverterRustBuffer<PassStep> INSTANCE = new FfiConverterTypePassStep();
+
+    public override PassStep Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new PassStep.Done(
+                );
+            case 2:
+                return new PassStep.SecondPassword(
+                );
+            case 3:
+                return new PassStep.RecoveryKit(
+                    FfiConverterString.INSTANCE.Read(stream)
+                );
+            case 4:
+                return new PassStep.PreviousPassword(
+                );
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypePassStep.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(PassStep value) {
+        switch (value) {
+            case PassStep.Done variant_value:
+                return 4;
+            case PassStep.SecondPassword variant_value:
+                return 4;
+            case PassStep.RecoveryKit variant_value:
+                return 4
+                    + FfiConverterString.INSTANCE.AllocationSize(variant_value.@recoveryKey);
+            case PassStep.PreviousPassword variant_value:
+                return 4;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypePassStep.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(PassStep value, BigEndianStream stream) {
+        switch (value) {
+            case PassStep.Done variant_value:
+                stream.WriteInt(1);
+                break;
+            case PassStep.SecondPassword variant_value:
+                stream.WriteInt(2);
+                break;
+            case PassStep.RecoveryKit variant_value:
+                stream.WriteInt(3);
+                FfiConverterString.INSTANCE.Write(variant_value.@recoveryKey, stream);
+                break;
+            case PassStep.PreviousPassword variant_value:
+                stream.WriteInt(4);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypePassStep.Write()", value));
+        }
+    }
+}
+
+
+
+
+
+
+
 /// <summary>
 /// How someone's key compares with the one this device (or their organisation's record) knows.
 /// </summary>
@@ -13849,6 +14194,37 @@ class FfiConverterOptionalByteArray: FfiConverterRustBuffer<byte[]?> {
         } else {
             stream.WriteByte(1);
             FfiConverterByteArray.INSTANCE.Write((byte[])value, stream);
+        }
+    }
+}
+
+
+
+
+class FfiConverterOptionalTypeAccountKeys: FfiConverterRustBuffer<AccountKeys?> {
+    public static FfiConverterOptionalTypeAccountKeys INSTANCE = new FfiConverterOptionalTypeAccountKeys();
+
+    public override AccountKeys? Read(BigEndianStream stream) {
+        if (stream.ReadByte() == 0) {
+            return null;
+        }
+        return FfiConverterTypeAccountKeys.INSTANCE.Read(stream);
+    }
+
+    public override int AllocationSize(AccountKeys? value) {
+        if (value == null) {
+            return 1;
+        } else {
+            return 1 + FfiConverterTypeAccountKeys.INSTANCE.AllocationSize((AccountKeys)value);
+        }
+    }
+
+    public override void Write(AccountKeys? value, BigEndianStream stream) {
+        if (value == null) {
+            stream.WriteByte(0);
+        } else {
+            stream.WriteByte(1);
+            FfiConverterTypeAccountKeys.INSTANCE.Write((AccountKeys)value, stream);
         }
     }
 }

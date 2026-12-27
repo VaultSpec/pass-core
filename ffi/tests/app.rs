@@ -1122,3 +1122,140 @@ fn quick_access_lists_suggests_copies_and_types() {
     let rows = app.quick_results(String::new(), QuickContext::default()).unwrap();
     assert!(rows.iter().all(|r| r.group != QuickGroup::Recent), "recent items are forgotten on lock");
 }
+
+// ─── Signing in with a VaultSpec sign-in the app finished itself (Android) ──────────────────────────────────────
+
+mod cloud_sign_in {
+    use super::*;
+    use support::mock::ACCOUNT_ID;
+    use vaultspec_account as account;
+    use vaultspec_pass_ffi::{AccountKeys, CloudSignedIn, PassStep};
+
+    /// The VaultSpec account's key in the mock (its password slot holds it).
+    const ACCOUNT_KEY: [u8; 32] = [7u8; 32];
+
+    fn pass_key() -> Vec<u8> {
+        hex::decode(vectors()["accounts"][0]["account_key"].as_str().unwrap()).unwrap()
+    }
+
+    fn signed_in(pass_key: Option<Vec<u8>>, version2: bool) -> CloudSignedIn {
+        CloudSignedIn {
+            access_token: "cloud-access".into(),
+            refresh_token: "cloud-refresh".into(),
+            account: version2.then(|| AccountKeys { account_id: ACCOUNT_ID.into(), account_key: ACCOUNT_KEY.to_vec(), pass_key }),
+        }
+    }
+
+    /// The product key the mock account keeps for Pass, opened.
+    fn stored_pass_key(mock: &Arc<Mutex<support::mock::Mock>>) -> Option<Vec<u8>> {
+        let env: account::Envelope = serde_json::from_value(mock.lock().unwrap().product_keys.get("pass")?.clone()).unwrap();
+        Some(account::open_key(&ACCOUNT_KEY, &env, &account::aad_product_key("pass", ACCOUNT_ID)).unwrap().to_vec())
+    }
+
+    /// Pass's key sealed under an older account password, as after a reset elsewhere.
+    fn seal_under(mock: &Arc<Mutex<support::mock::Mock>>, password: &str) {
+        let key: [u8; 32] = pass_key().try_into().unwrap();
+        let kdf = pass_core::vsp::Kdf { m: 1024, t: 1, p: 1, ..pass_core::vsp::DEFAULT_KDF };
+        let c = pass_core::vsp::new_credentials(password, &key, kdf).unwrap();
+        let mut m = mock.lock().unwrap();
+        m.auth_key = pass_core::vsp::auth_key_for(password, &c.salt, &c.kdf).unwrap();
+        m.pass_account["kdf"] = serde_json::to_value(c.kdf).unwrap();
+        m.pass_account["salt"] = json!(c.salt);
+        m.pass_account["account_key_password"] = serde_json::to_value(c.account_key_password).unwrap();
+    }
+
+    fn unlocked(app: &PassApp) -> bool {
+        matches!(app.state(), AppState::Unlocked { .. })
+    }
+
+    #[test]
+    fn an_older_account_sets_up_pass_with_its_own_recovery_kit() {
+        let (base, mock) = start(false, false);
+        mock.lock().unwrap().needs_setup = true;
+        let dir = tempfile::tempdir().unwrap();
+        let app = app(&base, dir.path(), &Arc::new(MemoryKeyring::default()));
+        let PassStep::RecoveryKit { recovery_key } = app.sign_in_cloud(signed_in(None, false), PASSWORD.into()).unwrap() else { panic!() };
+        assert_eq!(recovery_key.replace('-', "").len(), 52);
+        assert!(!unlocked(&app));
+        app.finish_setup().unwrap();
+        assert!(unlocked(&app));
+        assert!(mock.lock().unwrap().product_keys.is_empty());
+        app.lock();
+        app.unlock(PASSWORD.into()).unwrap();
+        assert!(matches!(app.finish_setup(), Err(PassError::Failed { .. })));
+    }
+
+    #[test]
+    fn a_newer_account_sets_up_pass_at_once_and_keeps_its_key() {
+        let (base, mock) = start(false, false);
+        mock.lock().unwrap().needs_setup = true;
+        let dir = tempfile::tempdir().unwrap();
+        let app = app(&base, dir.path(), &Arc::new(MemoryKeyring::default()));
+        assert_eq!(app.sign_in_cloud(signed_in(None, true), PASSWORD.into()).unwrap(), PassStep::Done);
+        assert!(unlocked(&app));
+        // The key the account keeps opens the new Pass account
+        let key = stored_pass_key(&mock).expect("kept in the account");
+        let private: pass_core::vsp::Envelope = serde_json::from_value(mock.lock().unwrap().pass_account["private_keys"].clone()).unwrap();
+        assert!(pass_core::vsp::open_private_keys(&key, &private).is_ok());
+    }
+
+    #[test]
+    fn pass_key_is_kept_in_the_account_once() {
+        let (base, mock) = start(false, false);
+        let dir = tempfile::tempdir().unwrap();
+        let app = app(&base, dir.path(), &Arc::new(MemoryKeyring::default()));
+        assert_eq!(app.sign_in_cloud(signed_in(None, true), PASSWORD.into()).unwrap(), PassStep::Done);
+        assert_eq!(stored_pass_key(&mock), Some(pass_key()));
+        // Already there: not stored again
+        mock.lock().unwrap().product_keys.clear();
+        app.lock();
+        assert_eq!(app.sign_in_cloud(signed_in(Some(pass_key()), true), PASSWORD.into()).unwrap(), PassStep::Done);
+        assert!(mock.lock().unwrap().product_keys.is_empty());
+    }
+
+    #[test]
+    fn a_password_changed_elsewhere_reseals_with_the_accounts_copy() {
+        let (base, mock) = start(false, false);
+        seal_under(&mock, "the password before the reset");
+        let dir = tempfile::tempdir().unwrap();
+        let app = app(&base, dir.path(), &Arc::new(MemoryKeyring::default()));
+        assert_eq!(app.sign_in_cloud(signed_in(Some(pass_key()), true), PASSWORD.into()).unwrap(), PassStep::Done);
+        assert_eq!(mock.lock().unwrap().resets, vec!["account".to_string()]);
+        app.lock();
+        app.unlock(PASSWORD.into()).unwrap();
+    }
+
+    #[test]
+    fn without_it_the_previous_password_opens_and_reseals() {
+        let (base, mock) = start(false, false);
+        seal_under(&mock, "the password before the reset");
+        let dir = tempfile::tempdir().unwrap();
+        let app = app(&base, dir.path(), &Arc::new(MemoryKeyring::default()));
+        assert_eq!(app.sign_in_cloud(signed_in(None, false), PASSWORD.into()).unwrap(), PassStep::PreviousPassword);
+        assert!(matches!(app.unlock_previous("not it".into()), Err(PassError::WrongPassword)));
+        app.unlock_previous("the password before the reset".into()).unwrap();
+        assert!(unlocked(&app));
+        app.lock();
+        app.unlock(PASSWORD.into()).unwrap();
+
+        // Leaving at that step leaves nothing behind
+        let (base, mock) = start(false, false);
+        seal_under(&mock, "the password before the reset");
+        let dir = tempfile::tempdir().unwrap();
+        let app = super::app(&base, dir.path(), &Arc::new(MemoryKeyring::default()));
+        assert_eq!(app.sign_in_cloud(signed_in(None, false), PASSWORD.into()).unwrap(), PassStep::PreviousPassword);
+        app.cancel_sign_in().unwrap();
+        assert_eq!(app.state(), AppState::SignedOut);
+    }
+
+    #[test]
+    fn the_second_password_then_keeps_pass_key_in_the_account() {
+        let (base, mock) = start(true, false);
+        let dir = tempfile::tempdir().unwrap();
+        let app = app(&base, dir.path(), &Arc::new(MemoryKeyring::default()));
+        assert_eq!(app.sign_in_cloud(signed_in(None, true), PASSWORD.into()).unwrap(), PassStep::SecondPassword);
+        assert!(mock.lock().unwrap().product_keys.is_empty());
+        app.unlock(SECOND.into()).unwrap();
+        assert_eq!(stored_pass_key(&mock), Some(pass_key()));
+    }
+}

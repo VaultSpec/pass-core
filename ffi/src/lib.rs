@@ -68,6 +68,7 @@ impl From<pass_core::Error> for PassError {
 
 type R<T> = Result<T, PassError>;
 
+mod cloud_sign_in;
 mod control;
 mod pass_api;
 mod protocol;
@@ -78,6 +79,7 @@ mod share;
 mod ssh;
 pub use control::*;
 pub use quick_access::*;
+pub use cloud_sign_in::*;
 pub use pass_api::*;
 pub use share::*;
 pub use ssh::*;
@@ -530,6 +532,12 @@ struct State {
     reports: pass_core::share::Reports,
     /// Items used lately, newest first, for Quick Access; forgotten on lock.
     recents: Vec<String>,
+    /// Keys made for setting Pass up, while the recovery kit is shown.
+    pass_setup: Option<pass_core::vsp::NewAccount>,
+    /// The current account password, while the vault waits for the one from before it was reset.
+    previous: Option<Zeroizing<String>>,
+    /// The VaultSpec account's keys during sign-in, until Pass's key is kept in the account.
+    linked: Option<cloud_sign_in::Linked>,
 }
 
 struct KeptCloud {
@@ -694,6 +702,14 @@ impl PassApp {
     /// Loads what this device kept: the account (if signed in) and its Pass session from the keyring. Offline is fine.
     #[uniffi::constructor]
     pub fn new(config: AppConfig, keyring: Arc<dyn Keyring>) -> R<Arc<Self>> {
+        let device = config.device_name.to_lowercase();
+        let platform = if device.contains("windows") { "windows" } else { "linux" };
+        Self::new_on(config, keyring, platform.into())
+    }
+
+    /// The same, naming the platform VaultSpec Cloud is told about: "android", "linux" or "windows".
+    #[uniffi::constructor]
+    pub fn new_on(config: AppConfig, keyring: Arc<dyn Keyring>, platform: String) -> R<Arc<Self>> {
         let dir = if config.data_dir.trim().is_empty() {
             pass_core::store::default_dir().ok_or(PassError::Failed { reason: "no folder for app data".into() })?
         } else {
@@ -719,9 +735,8 @@ impl PassApp {
                 state.fingerprint = fp;
             }
         }
-        let device = config.device_name.to_lowercase();
         Ok(Arc::new(PassApp {
-            cloud: CloudClient::new(&config.cloud_api, if device.contains("windows") { "windows" } else { "linux" }),
+            cloud: CloudClient::new(&config.cloud_api, &platform),
             pass,
             store,
             keyring,
@@ -814,7 +829,10 @@ impl PassApp {
         let mut s = self.guard();
         let account = s.account.clone().ok_or(PassError::SignedOut)?;
         let unlocked = unlock::with_password(&account, &password)?;
-        self.open_with(&mut s, unlocked, true)
+        self.open_with(&mut s, unlocked, true)?;
+        // After a sign-in that asked for the second password
+        self.link_pass_key(&mut s);
+        Ok(())
     }
 
     /// Checks the password that unlocks the vault, to confirm it's the person before something like an export.
@@ -881,6 +899,9 @@ impl PassApp {
         s.breach = None;
         s.pending_import = None;
         s.recents.clear();
+        s.pass_setup = None;
+        s.previous = None;
+        s.linked = None;
         drop(s);
         self.ssh.forget();
         self.control.forget();

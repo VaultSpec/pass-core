@@ -290,6 +290,13 @@ impl CloudClient {
         Ok(self.reauth_with_key(access_token, password)?.0)
     }
 
+    /// Keeps a product's root key in the account (Pass's account key, for "pass"), sealed under the account key, so
+    /// the account's recovery key and a password changed elsewhere still reach it.
+    pub fn set_product_key(&self, access_token: &str, account_id: &str, account_key: &[u8; 32], product: &str, key: &[u8]) -> Result<(), Error> {
+        let envelope = account::seal(&mut OsRng, account_key, key, &account::aad_product_key(product, account_id));
+        self.call::<Value>("PUT", &format!("/v2/product-keys/{product}"), Some(json!({ "envelope": envelope })), Some(access_token)).map(|_| ())
+    }
+
     /// The account password, proven the way this account takes it, for Pass calls that need it.
     pub fn account_proof(&self, version2: bool, access_token: &str, password: &str) -> Result<crate::api::AccountProof, Error> {
         if version2 {

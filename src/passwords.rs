@@ -82,6 +82,17 @@ pub fn reset_second_password(pass: &PassClient, account: &PassAccount, unlocked:
     Ok(PassAccount { kdf: creds.kdf, salt: creds.salt, account_key_password: creds.account_key_password, ..account.clone() })
 }
 
+/// The vault was sealed with an earlier account password, and opened here with the account key from the VaultSpec
+/// account: sealed again under the current account password, which unlocks it from now on.
+pub fn reseal_after_account_change(pass: &PassClient, account: &PassAccount, unlocked: &Unlocked, cloud_token: &str, proof: &AccountProof, password: &str) -> Result<PassAccount, Error> {
+    let creds = vsp::new_credentials(password, &unlocked.account_key, DEFAULT_KDF)?;
+    let salt = crate::encoding::unb64(&creds.salt).map_err(|_| Error::Protocol("bad salt".into()))?;
+    let auth = crate::encoding::unb64(&creds.auth_key).map_err(|_| Error::Protocol("bad auth key".into()))?;
+    let signature = unlocked.private_keys.sign(&vsp::reset_unlock_message(&account.user_id, &salt, &auth));
+    pass.reset_unlock(cloud_token, proof, &creds, &signature, UnlockMode::Account)?;
+    Ok(PassAccount { kdf: creds.kdf, salt: creds.salt, account_key_password: creds.account_key_password, unlock_mode: UnlockMode::Account, ..account.clone() })
+}
+
 /// Recovery step 1 is done: the account key from the recovery slot, waiting for the emailed code.
 pub struct RecoveryStarted {
     pub email: String,
