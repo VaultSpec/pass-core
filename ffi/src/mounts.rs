@@ -11,7 +11,7 @@ use pass_core::env;
 use pass_core::envmount::{self, Reader, Server};
 use serde::{Deserialize, Serialize};
 
-use crate::control::{EnvMountInfo, EnvReadRequest, data_of, fail, take};
+use crate::control::{EnvMountCheck, EnvMountInfo, EnvReadRequest, data_of, fail, take};
 use crate::{PassApp, R, failed};
 
 /// How long an app you allowed may read a mounted file again.
@@ -218,5 +218,81 @@ impl PassApp {
             d.changed();
         }
         Ok(())
+    }
+}
+
+/// "development" for .env, "production" for .env.production.
+fn stage_of(path: &Path) -> String {
+    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    name.split('.').find(|p| !p.is_empty() && *p != "env" && *p != "local").unwrap_or("development").to_string()
+}
+
+impl PassApp {
+    pub(crate) fn mount_check(&self, path: &str) -> EnvMountCheck {
+        let full = PathBuf::from(path);
+        let mut check = EnvMountCheck { path: home_short(&full), mounted_item: None, exists: false, variables: 0, problem: None };
+        if !full.is_absolute() || full.file_name().is_none() || !full.parent().is_some_and(Path::is_dir) {
+            check.problem = Some("Choose a folder that exists.".into());
+            return check;
+        }
+        if let Some(saved) = self.saved_mounts().into_iter().find(|s| s.path == full) {
+            let data = data_of(&self.guard());
+            check.mounted_item = Some(data.items.iter().find(|i| i.id == saved.item_id).map(|i| i.payload.display_title()).unwrap_or(saved.title));
+            return check;
+        }
+        let Ok(meta) = full.symlink_metadata() else { return check };
+        check.exists = true;
+        if !meta.is_file() {
+            check.problem = Some(format!("{} is there and isn't a file.", check.path));
+        } else if meta.len() > 1 << 20 {
+            check.problem = Some(format!("{} is too large to be a .env file.", check.path));
+        } else {
+            match std::fs::read_to_string(&full) {
+                Ok(text) => check.variables = env::parse_dotenv(&text).variables.len() as u32,
+                Err(_) => check.problem = Some(format!("Can't read {}.", check.path)),
+            }
+        }
+        check
+    }
+
+    pub(crate) fn mount_from_app(&self, path: String, item_id: String) -> R<()> {
+        let me = self.control.me().ok_or_else(|| failed("VaultSpec Pass is quitting."))?;
+        me.mount(&Params { path: Some(path), item: Some(item_id), ..Default::default() }).map_err(|e| failed(&e.message))?;
+        if let Some(d) = self.control.delegate() {
+            d.changed();
+        }
+        Ok(())
+    }
+
+    pub(crate) fn import_dotenv_file(&self, path: &str, vault_id: Option<String>) -> R<String> {
+        let full = PathBuf::from(path);
+        let text = std::fs::read_to_string(&full).map_err(|_| failed(&format!("Can't read {}.", home_short(&full))))?;
+        let parsed = env::parse_dotenv(&text);
+        if parsed.variables.is_empty() {
+            return Err(failed(&format!("{} has no variables.", home_short(&full))));
+        }
+        let project = full.parent().and_then(Path::file_name).map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let stage = stage_of(&full);
+        let data = data_of(&self.guard());
+        let base = [project.as_str(), stage.as_str()].iter().filter(|s| !s.is_empty()).copied().collect::<Vec<_>>().join(" ");
+        let variables: Vec<ctl::Variable> = parsed.variables.iter().map(|(k, v)| ctl::Variable::new(k, v, Some(env::looks_secret(k, v)))).collect();
+        // A free title: "acme-api development", then "… 2"
+        let mut params = Params { vault: vault_id, variables: Some(variables), project: Some(project), stage: Some(stage), ..Default::default() };
+        let mut created = None;
+        for n in 1..50 {
+            params.title = Some(if n == 1 { base.clone() } else { format!("{base} {n}") });
+            match data.env_create(&params) {
+                Ok(c) => {
+                    created = Some(c);
+                    break;
+                }
+                Err(e) if e.message.contains("already has an item named") => continue,
+                Err(e) => return Err(failed(&e.message)),
+            }
+        }
+        let (vault_id, payload) = created.ok_or_else(|| failed("Couldn't find a free name for the new item."))?;
+        drop(data);
+        let json = serde_json::to_string(&serde_json::Value::Object(payload.0)).map_err(|e| failed(&e.to_string()))?;
+        self.save_item(vault_id, None, json)
     }
 }

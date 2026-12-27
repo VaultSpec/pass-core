@@ -80,6 +80,21 @@ pub struct EnvReadRequest {
     pub locked: bool,
 }
 
+/// What's at a path before you mount a .env there from the app.
+#[derive(uniffi::Record, Clone, Debug, PartialEq, Eq)]
+pub struct EnvMountCheck {
+    /// The path as Pass shows it (~/…).
+    pub path: String,
+    /// Already mounted: from this item.
+    pub mounted_item: Option<String>,
+    /// Something that isn't Pass's is there.
+    pub exists: bool,
+    /// It's a .env file Pass can import (its variable count).
+    pub variables: u32,
+    /// Why it can't be mounted there at all.
+    pub problem: Option<String>,
+}
+
 #[derive(uniffi::Record, Clone, Debug, PartialEq, Eq)]
 pub struct EnvMountInfo {
     pub path: String,
@@ -345,7 +360,7 @@ impl Control {
         take(&self.active_tab).clone().filter(|(url, _)| !url.is_empty())
     }
 
-    fn me(&self) -> Option<Arc<PassApp>> {
+    pub(crate) fn me(&self) -> Option<Arc<PassApp>> {
         take(&self.me).upgrade()
     }
 
@@ -1029,6 +1044,31 @@ impl PassApp {
         return self.mount_infos();
         #[cfg(not(target_os = "linux"))]
         vec![]
+    }
+
+    /// Before mounting at `path` (a file's full path): whether it's free, already mounted, or holds a .env to import.
+    pub fn check_env_mount(&self, path: String) -> EnvMountCheck {
+        #[cfg(target_os = "linux")]
+        return self.mount_check(&path);
+        #[cfg(not(target_os = "linux"))]
+        EnvMountCheck { path, mounted_item: None, exists: false, variables: 0, problem: Some("Mounting .env files needs Linux.".into()) }
+    }
+
+    /// Mounts the Environment item at `path`, the same as `vsp env mount`.
+    pub fn add_env_mount(&self, path: String, item_id: String) -> R<()> {
+        #[cfg(target_os = "linux")]
+        return self.mount_from_app(path, item_id);
+        #[cfg(not(target_os = "linux"))]
+        Err(failed(&format!("Can't mount {path} {item_id} here.")))
+    }
+
+    /// Saves the .env at `path` as a new Environment item (titled from its folder) and returns its ID. The app moves the
+    /// file to the Trash and mounts the item in its place.
+    pub fn import_env_file(&self, path: String, vault_id: Option<String>) -> R<String> {
+        #[cfg(target_os = "linux")]
+        return self.import_dotenv_file(&path, vault_id);
+        #[cfg(not(target_os = "linux"))]
+        Err(failed(&format!("Can't import {path} {vault_id:?} here.")))
     }
 
     /// Stops filling one and removes it, by the path `env_mounts` shows.

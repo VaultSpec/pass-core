@@ -951,6 +951,30 @@ fn vsp_agents_and_browsers_ask_first() {
         std::fs::create_dir(&project).unwrap();
         let file = project.join(".env");
         std::fs::write(&file, "OLD=1\n").unwrap();
+        // From the app: check the place, import the .env there as an item, mount that item in its place.
+        {
+            let web = dir.path().join("web");
+            std::fs::create_dir(&web).unwrap();
+            let env_file = web.join(".env.production");
+            let path = env_file.display().to_string();
+            assert!(app.check_env_mount(dir.path().join("nowhere/.env").display().to_string()).problem.is_some());
+            let free = app.check_env_mount(path.clone());
+            assert!(!free.exists && free.problem.is_none() && free.mounted_item.is_none(), "{free:?}");
+            std::fs::write(&env_file, "API_KEY=sk-live-123456\n# note\nDEBUG=true\n").unwrap();
+            let found = app.check_env_mount(path.clone());
+            assert!(found.exists && found.variables == 2 && found.problem.is_none(), "{found:?}");
+            assert!(app.add_env_mount(path.clone(), "acme dev".into()).is_err(), "never over a real file");
+            let id = app.import_env_file(path.clone(), None).unwrap();
+            let again = app.import_env_file(path.clone(), None).unwrap();
+            let titles: Vec<String> = app.items(None, String::new()).unwrap().iter().filter(|i| i.id == id || i.id == again).map(|i| i.title.clone()).collect();
+            assert!(titles.contains(&"web production".to_string()) && titles.contains(&"web production 2".to_string()), "{titles:?}");
+            std::fs::remove_file(&env_file).unwrap();
+            app.add_env_mount(path.clone(), id).unwrap();
+            assert!(std::fs::symlink_metadata(&env_file).unwrap().file_type().is_fifo());
+            assert_eq!(app.check_env_mount(path.clone()).mounted_item.as_deref(), Some("web production"));
+            app.remove_env_mount(path.clone()).unwrap();
+            assert!(app.env_mounts().is_empty() && std::fs::symlink_metadata(&env_file).is_err());
+        }
         let taken = vsp.ask(json!({"id": 20, "method": "env_mount", "params": {"item": "acme dev", "path": file}}));
         assert!(taken["error"]["message"].as_str().unwrap_or("").contains("already exists"), "never over a real file: {taken}");
         assert_eq!(std::fs::read_to_string(&file).unwrap(), "OLD=1\n");

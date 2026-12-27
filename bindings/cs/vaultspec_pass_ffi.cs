@@ -1170,6 +1170,12 @@ static class _UniFFILib {
     
     
     
+    
+    
+    
+    
+    
+    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
@@ -1291,6 +1297,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_add_env_mount(IntPtr @ptr,RustBuffer @path,RustBuffer @itemId,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_add_second_password(IntPtr @ptr,RustBuffer @accountPassword,RustBuffer @new,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1340,6 +1350,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern uint uniffi_vaultspec_pass_ffi_fn_method_passapp_check_breaches(IntPtr @ptr,IntPtr @progress,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_check_env_mount(IntPtr @ptr,RustBuffer @path,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1472,6 +1486,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_git_signing_status(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_import_env_file(IntPtr @ptr,RustBuffer @path,RustBuffer @vaultId,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -2259,6 +2277,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_add_env_mount(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_add_second_password(
     );
 
@@ -2308,6 +2330,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_check_breaches(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_check_env_mount(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -2440,6 +2466,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_git_signing_status(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_import_env_file(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -2985,6 +3015,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_add_env_mount();
+            if (checksum != 52250) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_add_env_mount` checksum `52250`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_add_second_password();
             if (checksum != 16461) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_add_second_password` checksum `16461`, library returned `{checksum}`");
@@ -3060,6 +3096,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_check_breaches();
             if (checksum != 64082) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_check_breaches` checksum `64082`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_check_env_mount();
+            if (checksum != 8174) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_check_env_mount` checksum `8174`, library returned `{checksum}`");
             }
         }
         {
@@ -3258,6 +3300,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_git_signing_status();
             if (checksum != 13551) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_git_signing_status` checksum `13551`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_import_env_file();
+            if (checksum != 27452) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_import_env_file` checksum `27452`, library returned `{checksum}`");
             }
         }
         {
@@ -4927,6 +4975,11 @@ public interface IPassApp {
     /// <exception cref="PassException"></exception>
     AccountInfo AccountInfo();
     /// <summary>
+    /// Mounts the Environment item at `path`, the same as `vsp env mount`.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    void AddEnvMount(string @path, string @itemId);
+    /// <summary>
     /// Extra security: from now on a second password, not the account password, unlocks the vault.
     /// </summary>
     /// <exception cref="PassException"></exception>
@@ -4974,6 +5027,10 @@ public interface IPassApp {
     /// </summary>
     /// <exception cref="PassException"></exception>
     uint CheckBreaches(BreachProgress @progress);
+    /// <summary>
+    /// Before mounting at `path` (a file's full path): whether it's free, already mounted, or holds a .env to import.
+    /// </summary>
+    EnvMountCheck CheckEnvMount(string @path);
     /// <exception cref="PassException"></exception>
     void ClearAgentActivity();
     /// <exception cref="PassException"></exception>
@@ -5086,6 +5143,12 @@ public interface IPassApp {
     /// <exception cref="PassException"></exception>
     SharePerson? FindPerson(string @vaultId, string @email);
     GitSigningInfo GitSigningStatus();
+    /// <summary>
+    /// Saves the .env at `path` as a new Environment item (titled from its folder) and returns its ID. The app moves the
+    /// file to the Trash and mounts the item in its place.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    string ImportEnvFile(string @path, string? @vaultId);
     /// <summary>
     /// Invites someone without Pass to a personal vault: they get an email, and you share once they've set it up.
     /// </summary>
@@ -5519,6 +5582,19 @@ public class PassApp : IPassApp, IDisposable {
     
     
     /// <summary>
+    /// Mounts the Environment item at `path`, the same as `vsp env mount`.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public void AddEnvMount(string @path, string @itemId) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_add_env_mount(thisPtr, FfiConverterString.INSTANCE.Lower(@path), FfiConverterString.INSTANCE.Lower(@itemId), ref _status)
+));
+    }
+    
+    
+    
+    /// <summary>
     /// Extra security: from now on a second password, not the account password, unlocks the vault.
     /// </summary>
     /// <exception cref="PassException"></exception>
@@ -5659,6 +5735,17 @@ public class PassApp : IPassApp, IDisposable {
         return CallWithPointer(thisPtr => FfiConverterUInt32.INSTANCE.Lift(
     _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_check_breaches(thisPtr, FfiConverterTypeBreachProgress.INSTANCE.Lower(@progress), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// Before mounting at `path` (a file's full path): whether it's free, already mounted, or holds a .env to import.
+    /// </summary>
+    public EnvMountCheck CheckEnvMount(string @path) {
+        return CallWithPointer(thisPtr => FfiConverterTypeEnvMountCheck.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_check_env_mount(thisPtr, FfiConverterString.INSTANCE.Lower(@path), ref _status)
 )));
     }
     
@@ -6015,6 +6102,19 @@ public class PassApp : IPassApp, IDisposable {
         return CallWithPointer(thisPtr => FfiConverterTypeGitSigningInfo.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_git_signing_status(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// Saves the .env at `path` as a new Environment item (titled from its folder) and returns its ID. The app moves the
+    /// file to the Trash and mounts the item in its place.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public string ImportEnvFile(string @path, string? @vaultId) {
+        return CallWithPointer(thisPtr => FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_import_env_file(thisPtr, FfiConverterString.INSTANCE.Lower(@path), FfiConverterOptionalString.INSTANCE.Lower(@vaultId), ref _status)
 )));
     }
     
@@ -7731,6 +7831,81 @@ class FfiConverterTypeDevice: FfiConverterRustBuffer<Device> {
             FfiConverterString.INSTANCE.Write(value.@signedInAt, stream);
             FfiConverterOptionalString.INSTANCE.Write(value.@lastUsedAt, stream);
             FfiConverterBoolean.INSTANCE.Write(value.@current, stream);
+    }
+}
+
+
+
+/// <summary>
+/// What's at a path before you mount a .env there from the app.
+/// </summary>
+/// <param name="path">
+/// The path as Pass shows it (~/…).
+/// </param>
+/// <param name="mounted_item">
+/// Already mounted: from this item.
+/// </param>
+/// <param name="exists">
+/// Something that isn't Pass's is there.
+/// </param>
+/// <param name="variables">
+/// It's a .env file Pass can import (its variable count).
+/// </param>
+/// <param name="problem">
+/// Why it can't be mounted there at all.
+/// </param>
+public record EnvMountCheck (
+    /// <summary>
+    /// The path as Pass shows it (~/…).
+    /// </summary>
+    string @path, 
+    /// <summary>
+    /// Already mounted: from this item.
+    /// </summary>
+    string? @mountedItem, 
+    /// <summary>
+    /// Something that isn't Pass's is there.
+    /// </summary>
+    bool @exists, 
+    /// <summary>
+    /// It's a .env file Pass can import (its variable count).
+    /// </summary>
+    uint @variables, 
+    /// <summary>
+    /// Why it can't be mounted there at all.
+    /// </summary>
+    string? @problem
+) {
+}
+
+class FfiConverterTypeEnvMountCheck: FfiConverterRustBuffer<EnvMountCheck> {
+    public static FfiConverterTypeEnvMountCheck INSTANCE = new FfiConverterTypeEnvMountCheck();
+
+    public override EnvMountCheck Read(BigEndianStream stream) {
+        return new EnvMountCheck(
+            @path: FfiConverterString.INSTANCE.Read(stream),
+            @mountedItem: FfiConverterOptionalString.INSTANCE.Read(stream),
+            @exists: FfiConverterBoolean.INSTANCE.Read(stream),
+            @variables: FfiConverterUInt32.INSTANCE.Read(stream),
+            @problem: FfiConverterOptionalString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(EnvMountCheck value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@path)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@mountedItem)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@exists)
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@variables)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@problem);
+    }
+
+    public override void Write(EnvMountCheck value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@path, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@mountedItem, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@exists, stream);
+            FfiConverterUInt32.INSTANCE.Write(value.@variables, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@problem, stream);
     }
 }
 
