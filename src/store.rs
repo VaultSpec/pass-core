@@ -47,6 +47,9 @@ pub struct Cache {
     /// Each person's key hash, remembered the first time ([`crate::rotate::check_pin`]).
     #[serde(default)]
     pub key_pins: BTreeMap<String, String>,
+    /// The SSH agent's settings and activity log, kept on this device only.
+    #[serde(default)]
+    pub ssh: crate::ssh::policy::Saved,
 }
 
 impl Cache {

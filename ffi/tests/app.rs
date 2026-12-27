@@ -479,3 +479,112 @@ fn importing_and_exporting() {
     assert!(vaultspec_pass_ffi::export_file_name(ExportKind::Json, true).ends_with("-encrypted.json"));
     assert!(vaultspec_pass_ffi::export_file_name(ExportKind::Csv, false).ends_with(".csv"));
 }
+
+#[derive(Default)]
+struct Prompts {
+    answers: Mutex<Vec<Option<vaultspec_pass_ffi::SshApproval>>>,
+    seen: Mutex<Vec<vaultspec_pass_ffi::SshApprovalRequest>>,
+    unlocks: Mutex<u32>,
+}
+
+impl vaultspec_pass_ffi::SshAgentDelegate for Prompts {
+    fn approve(&self, request: vaultspec_pass_ffi::SshApprovalRequest) -> Option<vaultspec_pass_ffi::SshApproval> {
+        self.seen.lock().unwrap().push(request);
+        self.answers.lock().unwrap().pop().flatten()
+    }
+    fn unlock(&self) -> bool {
+        *self.unlocks.lock().unwrap() += 1;
+        false
+    }
+    fn activity_changed(&self) {}
+}
+
+fn agent_call(path: &str, request: &[u8]) -> Vec<u8> {
+    use std::io::{Read, Write};
+    let mut c = std::os::unix::net::UnixStream::connect(path).unwrap();
+    c.write_all(&(request.len() as u32).to_be_bytes()).unwrap();
+    c.write_all(request).unwrap();
+    let mut len = [0u8; 4];
+    c.read_exact(&mut len).unwrap();
+    let mut body = vec![0u8; u32::from_be_bytes(len) as usize];
+    c.read_exact(&mut body).unwrap();
+    body
+}
+
+fn ssh_string(b: &[u8]) -> Vec<u8> {
+    [(b.len() as u32).to_be_bytes().to_vec(), b.to_vec()].concat()
+}
+
+#[test]
+fn the_ssh_agent_asks_before_signing() {
+    use vaultspec_pass_ffi::{SshApproval, SshKeySetting};
+    let (base, _mock) = start(false, false);
+    let dir = tempfile::tempdir().unwrap();
+    let sock = dir.path().join("agent/ssh-agent.sock");
+    // SAFETY: only this test reads the variable.
+    unsafe { std::env::set_var("VAULTSPEC_SSH_SOCK", &sock) };
+    let keyring = Arc::new(MemoryKeyring::default());
+    let app = app(&base, dir.path(), &keyring);
+    app.sign_in("alex".into(), PASSWORD.into()).unwrap();
+    app.sync().unwrap();
+    let vault = app.vaults().unwrap()[0].id.clone();
+    let made = vaultspec_pass_ffi::generate_ssh_key("alex@test".into());
+    let item = app.save_item(vault.clone(), None, json!({"type": "ssh_key", "title": "GitHub", "private_key": made.private_key, "public_key": made.public_key}).to_string()).unwrap();
+    app.save_item(vault.clone(), None, json!({"type": "ssh_key", "title": "Locked key", "private_key": "-----BEGIN ENCRYPTED PRIVATE KEY-----\nAAAA\n-----END ENCRYPTED PRIVATE KEY-----"}).to_string()).unwrap();
+    let keys = app.ssh_keys().unwrap();
+    let github = keys.iter().find(|k| k.title == "GitHub").unwrap();
+    assert!(github.offered && github.problem.is_none() && github.public_key == made.public_key && github.key_type == "ssh-ed25519");
+    let bad = keys.iter().find(|k| k.title == "Locked key").unwrap();
+    assert!(!bad.offered && bad.problem.as_deref().unwrap().contains("passphrase"));
+
+    let prompts = Arc::new(Prompts::default());
+    let path = app.clone().ssh_agent_start(prompts.clone()).unwrap();
+    assert_eq!(path, sock.to_string_lossy());
+    assert!(app.ssh_agent_running());
+    let list = agent_call(&path, &[11]);
+    assert_eq!((list[0], u32::from_be_bytes(list[1..5].try_into().unwrap())), (12, 1), "only the key the agent can use");
+    let blob = base64::Engine::decode(&base64::engine::general_purpose::STANDARD, made.public_key.split(' ').nth(1).unwrap()).unwrap();
+    let sign = [vec![13], ssh_string(&blob), ssh_string(&[b"SSHSIG".to_vec(), ssh_string(b"git")].concat()), vec![0, 0, 0, 0]].concat();
+
+    // Refused, then allowed until locked: the second request doesn't ask
+    prompts.answers.lock().unwrap().push(None);
+    assert_eq!(agent_call(&path, &sign), [5]);
+    prompts.answers.lock().unwrap().push(Some(SshApproval::UntilLocked));
+    assert_eq!(agent_call(&path, &sign)[0], 14);
+    assert_eq!(agent_call(&path, &sign)[0], 14);
+    let seen = prompts.seen.lock().unwrap().clone();
+    assert_eq!(seen.len(), 2);
+    assert_eq!((seen[0].key_name.as_str(), seen[0].purpose.as_str(), seen[0].forwarded), ("GitHub", "sign a git commit or tag", false));
+    assert_eq!(seen[0].suggested, SshApproval::UntilLocked);
+    let activity = app.ssh_activity().unwrap();
+    assert_eq!(activity.iter().map(|e| e.allowed).collect::<Vec<_>>(), [true, true, false], "newest first");
+
+    // Stricter settings need no password, and end approvals; looser ones do
+    let mut settings = app.ssh_settings().unwrap();
+    settings.approval = SshApproval::EveryTime;
+    assert!(!app.ssh_settings_need_password(settings.clone()).unwrap());
+    app.set_ssh_settings(settings.clone(), None).unwrap();
+    prompts.answers.lock().unwrap().push(Some(SshApproval::EveryTime));
+    assert_eq!(agent_call(&path, &sign)[0], 14);
+    assert_eq!(prompts.seen.lock().unwrap().len(), 3);
+    settings.keys.push(SshKeySetting { item_id: item.clone(), off: true, approval: None });
+    app.set_ssh_settings(settings.clone(), None).unwrap();
+    assert_eq!(u32::from_be_bytes(agent_call(&path, &[11])[1..5].try_into().unwrap()), 0, "turned off");
+    settings.keys.clear();
+    settings.approval = SshApproval::UntilLocked;
+    assert!(app.ssh_settings_need_password(settings.clone()).unwrap());
+    assert!(app.set_ssh_settings(settings.clone(), None).is_err());
+    assert!(matches!(app.set_ssh_settings(settings.clone(), Some("wrong".into())), Err(PassError::WrongPassword)));
+    app.set_ssh_settings(settings, Some(PASSWORD.into())).unwrap();
+    assert_eq!(app.ssh_settings().unwrap().approval, SshApproval::UntilLocked);
+
+    // Locked: ssh asks Pass to unlock; nothing is offered while it stays locked
+    app.lock();
+    assert_eq!(u32::from_be_bytes(agent_call(&path, &[11])[1..5].try_into().unwrap()), 0);
+    assert_eq!(*prompts.unlocks.lock().unwrap(), 1);
+    app.unlock(PASSWORD.into()).unwrap();
+    app.clear_ssh_activity().unwrap();
+    assert!(app.ssh_activity().unwrap().is_empty());
+    app.ssh_agent_stop();
+    assert!(!app.ssh_agent_running() && !sock.exists());
+}

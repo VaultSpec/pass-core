@@ -43,11 +43,18 @@ using (var app = new PassApp(config, keyring)) {
     Throws<PassException.Locked>("the breach check while locked", () => app.CheckBreaches(new NoProgress()));
     Throws<PassException.Locked>("reading an import while locked", () => app.ReadImport("apple", "csv", "Passwords.csv", csv, null));
     Throws<PassException.Locked>("exporting while locked", () => app.ExportVaults(ExportKind.Csv, new[] { "v" }, null));
+    Throws<PassException.Locked>("SSH keys while locked", () => app.SshKeys());
+    Throws<PassException.Locked>("SSH agent settings while locked", () => app.SshSettings());
+    Check("the SSH agent isn't running until started", !app.SshAgentRunning());
     keyring.Set("pass-refresh", "old");
     app.SignOut();
     Check("signing out clears the keyring through the callback", keyring.Get("pass-refresh") == null && keyring.Deletes > 0);
 }
 Check("signing out erased the local data folder", !Directory.Exists(dir));
+
+var newKey = PassCore.GenerateSshKey("alex@windows");
+Check("a new SSH key is an OpenSSH Ed25519 key", newKey.privateKey.StartsWith("-----BEGIN OPENSSH PRIVATE KEY-----") && newKey.publicKey.StartsWith("ssh-ed25519 ") && newKey.publicKey.EndsWith(" alex@windows"));
+Check("its public key reads back", PassCore.SshKeyInfo(newKey.publicKey) is { kind: "Ed25519" });
 
 Console.WriteLine(failures == 0 ? "All passed." : $"{failures} failed.");
 return failures == 0 ? 0 : 1;

@@ -68,6 +68,9 @@ impl From<pass_core::Error> for PassError {
 
 type R<T> = Result<T, PassError>;
 
+mod ssh;
+pub use ssh::*;
+
 // ─── What the app provides ───────────────────────────────────────────────────
 
 /// The system keyring. Values are small text; a missing entry is `None`, never an error.
@@ -545,6 +548,7 @@ pub struct PassApp {
     keyring: Arc<dyn Keyring>,
     state: Mutex<State>,
     breach_api: String,
+    ssh: ssh::Agent,
 }
 
 fn summary(i: &pass_core::store::OpenItem, p: &Payload) -> ItemSummary {
@@ -703,6 +707,7 @@ impl PassApp {
             keyring,
             state: Mutex::new(state),
             breach_api: if config.breach_api.trim().is_empty() { health::PWNED_API.into() } else { config.breach_api.trim().into() },
+            ssh: ssh::Agent::default(),
         }))
     }
 
@@ -772,6 +777,8 @@ impl PassApp {
         let _ = self.keyring.delete(CLOUD_SECRET.into());
         self.store.erase_all()?;
         *s = State::default();
+        drop(s);
+        self.ssh.forget();
         Ok(())
     }
 
@@ -849,6 +856,8 @@ impl PassApp {
         s.cloud_access = None;
         s.breach = None;
         s.pending_import = None;
+        drop(s);
+        self.ssh.forget();
     }
 
     // ── PIN

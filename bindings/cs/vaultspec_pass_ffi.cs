@@ -706,6 +706,18 @@ static class _UniFFILib {
     public delegate void UniffiCallbackInterfaceKeyringMethod2(
         ulong @uniffiHandle,RustBuffer @name,IntPtr @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
     );
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void UniffiCallbackInterfaceSshAgentDelegateMethod0(
+        ulong @uniffiHandle,RustBuffer @request,ref RustBuffer @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
+    );
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void UniffiCallbackInterfaceSshAgentDelegateMethod1(
+        ulong @uniffiHandle,ref sbyte @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
+    );
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void UniffiCallbackInterfaceSshAgentDelegateMethod2(
+        ulong @uniffiHandle,IntPtr @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
+    );
     [StructLayout(LayoutKind.Sequential)]
     public struct UniffiVTableCallbackInterfaceBreachProgress
     {
@@ -726,6 +738,49 @@ static class _UniFFILib {
         public IntPtr @delete;
         public IntPtr @uniffiFree;
     }
+    [StructLayout(LayoutKind.Sequential)]
+    public struct UniffiVTableCallbackInterfaceSshAgentDelegate
+    {
+        public IntPtr @approve;
+        public IntPtr @unlock;
+        public IntPtr @activityChanged;
+        public IntPtr @uniffiFree;
+    }
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
     
     
     
@@ -950,6 +1005,7 @@ static class _UniFFILib {
         UniffiCallbackInterfaceBreachProgress.Register();
         UniffiCallbackInterfaceImportProgress.Register();
         UniffiCallbackInterfaceKeyring.Register();
+        UniffiCallbackInterfaceSshAgentDelegate.Register();
         }
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1042,6 +1098,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern uint uniffi_vaultspec_pass_ffi_fn_method_passapp_check_breaches(IntPtr @ptr,IntPtr @progress,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_clear_ssh_activity(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1149,6 +1209,14 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_set_ssh_default_agent(IntPtr @ptr,sbyte @on,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_set_ssh_settings(IntPtr @ptr,RustBuffer @settings,RustBuffer @password,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_sign_in(IntPtr @ptr,RustBuffer @name,RustBuffer @password,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1166,6 +1234,38 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_site_icon(IntPtr @ptr,RustBuffer @siteHost,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_ssh_activity(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_vaultspec_pass_ffi_fn_method_passapp_ssh_agent_running(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_ssh_agent_start(IntPtr @ptr,IntPtr @delegate,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_ssh_agent_stop(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_vaultspec_pass_ffi_fn_method_passapp_ssh_is_default_agent(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_ssh_keys(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_ssh_settings(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_vaultspec_pass_ffi_fn_method_passapp_ssh_settings_need_password(IntPtr @ptr,RustBuffer @settings,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1221,6 +1321,30 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr uniffi_vaultspec_pass_ffi_fn_clone_sshagentdelegate(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_free_sshagentdelegate(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_init_callback_vtable_sshagentdelegate(ref _UniFFILib.UniffiVTableCallbackInterfaceSshAgentDelegate @vtable
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_sshagentdelegate_approve(IntPtr @ptr,RustBuffer @request,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_vaultspec_pass_ffi_fn_method_sshagentdelegate_unlock(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_sshagentdelegate_activity_changed(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_brand_glyph(RustBuffer @slug,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1246,6 +1370,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_generate_pin(uint @length,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_generate_ssh_key(RustBuffer @comment,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1278,6 +1406,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_ssh_key_info(RustBuffer @publicKey,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_ssh_socket_path(ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1545,6 +1677,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_generate_ssh_key(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_generate_username(
     );
 
@@ -1574,6 +1710,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_ssh_key_info(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_ssh_socket_path(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1630,6 +1770,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_check_breaches(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_clear_ssh_activity(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1737,6 +1881,14 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_ssh_default_agent(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_ssh_settings(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_sign_in(
     );
 
@@ -1754,6 +1906,38 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_site_icon(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_ssh_activity(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_ssh_agent_running(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_ssh_agent_start(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_ssh_agent_stop(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_ssh_is_default_agent(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_ssh_keys(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_ssh_settings(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_ssh_settings_need_password(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1806,6 +1990,18 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_vaults(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_sshagentdelegate_approve(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_sshagentdelegate_unlock(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_sshagentdelegate_activity_changed(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1869,6 +2065,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_generate_ssh_key();
+            if (checksum != 50699) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_generate_ssh_key` checksum `50699`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_generate_username();
             if (checksum != 23297) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_generate_username` checksum `23297`, library returned `{checksum}`");
@@ -1914,6 +2116,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_ssh_key_info();
             if (checksum != 20091) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_ssh_key_info` checksum `20091`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_ssh_socket_path();
+            if (checksum != 3167) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_ssh_socket_path` checksum `3167`, library returned `{checksum}`");
             }
         }
         {
@@ -1998,6 +2206,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_check_breaches();
             if (checksum != 64082) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_check_breaches` checksum `64082`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_clear_ssh_activity();
+            if (checksum != 22410) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_clear_ssh_activity` checksum `22410`, library returned `{checksum}`");
             }
         }
         {
@@ -2157,6 +2371,18 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_ssh_default_agent();
+            if (checksum != 7861) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_ssh_default_agent` checksum `7861`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_ssh_settings();
+            if (checksum != 46114) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_ssh_settings` checksum `46114`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_sign_in();
             if (checksum != 28940) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_sign_in` checksum `28940`, library returned `{checksum}`");
@@ -2184,6 +2410,54 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_site_icon();
             if (checksum != 33932) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_site_icon` checksum `33932`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_ssh_activity();
+            if (checksum != 45978) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_ssh_activity` checksum `45978`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_ssh_agent_running();
+            if (checksum != 12893) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_ssh_agent_running` checksum `12893`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_ssh_agent_start();
+            if (checksum != 49621) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_ssh_agent_start` checksum `49621`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_ssh_agent_stop();
+            if (checksum != 44431) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_ssh_agent_stop` checksum `44431`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_ssh_is_default_agent();
+            if (checksum != 27501) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_ssh_is_default_agent` checksum `27501`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_ssh_keys();
+            if (checksum != 23187) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_ssh_keys` checksum `23187`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_ssh_settings();
+            if (checksum != 33692) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_ssh_settings` checksum `33692`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_ssh_settings_need_password();
+            if (checksum != 42020) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_ssh_settings_need_password` checksum `42020`, library returned `{checksum}`");
             }
         }
         {
@@ -2262,6 +2536,24 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_vaults();
             if (checksum != 24665) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_vaults` checksum `24665`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_sshagentdelegate_approve();
+            if (checksum != 47107) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_sshagentdelegate_approve` checksum `47107`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_sshagentdelegate_unlock();
+            if (checksum != 4374) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_sshagentdelegate_unlock` checksum `4374`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_sshagentdelegate_activity_changed();
+            if (checksum != 33538) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_sshagentdelegate_activity_changed` checksum `33538`, library returned `{checksum}`");
             }
         }
         {
@@ -3202,6 +3494,8 @@ public interface IPassApp {
     /// </summary>
     /// <exception cref="PassException"></exception>
     uint CheckBreaches(BreachProgress @progress);
+    /// <exception cref="PassException"></exception>
+    void ClearSshActivity();
     /// <summary>
     /// Checks the password that unlocks the vault, to confirm it's the person before something like an export.
     /// Slow on purpose (Argon2id): call it off the UI thread. Err(WrongPassword) if it isn't right.
@@ -3308,6 +3602,16 @@ public interface IPassApp {
     /// <exception cref="PassException"></exception>
     void SetPin(string @pin, PinMode @mode, bool @fingerprint);
     /// <summary>
+    /// Makes Pass's agent the one ssh and git use (~/.ssh/config, and SSH_AUTH_SOCK for the session), or stops.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    void SetSshDefaultAgent(bool @on);
+    /// <summary>
+    /// Saves the settings, with your Pass password when they're looser than before. Approvals given so far end.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    void SetSshSettings(SshSettings @settings, string? @password);
+    /// <summary>
     /// The VaultSpec username or email and the account password.
     /// </summary>
     /// <exception cref="PassException"></exception>
@@ -3334,6 +3638,35 @@ public interface IPassApp {
     /// if it has none or can't be reached. Slow: call it off the UI thread, for the `site_host` of an [`ItemLogo`].
     /// </summary>
     byte[]? SiteIcon(string @siteHost);
+    /// <summary>
+    /// What the agent signed or refused, newest first.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    SshEvent[] SshActivity();
+    bool SshAgentRunning();
+    /// <summary>
+    /// Starts listening at `ssh_socket_path()` (again, if it already was). The delegate is asked before keys sign.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    string SshAgentStart(SshAgentDelegate @delegate);
+    void SshAgentStop();
+    /// <summary>
+    /// Whether ssh uses Pass's agent: ~/.ssh/config names it first.
+    /// </summary>
+    bool SshIsDefaultAgent();
+    /// <summary>
+    /// Every SSH key item, and whether the agent can use it.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    SshKeyStatus[] SshKeys();
+    /// <exception cref="PassException"></exception>
+    SshSettings SshSettings();
+    /// <summary>
+    /// Whether saving these settings needs your Pass password: they offer a key or let an approval last longer than
+    /// now.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    bool SshSettingsNeedPassword(SshSettings @settings);
     AppState State();
     /// <exception cref="PassException"></exception>
     SyncSummary Sync();
@@ -3554,6 +3887,16 @@ public class PassApp : IPassApp, IDisposable {
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_check_breaches(thisPtr, FfiConverterTypeBreachProgress.INSTANCE.Lower(@progress), ref _status)
 )));
     }
+    
+    
+    /// <exception cref="PassException"></exception>
+    public void ClearSshActivity() {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_clear_ssh_activity(thisPtr,  ref _status)
+));
+    }
+    
     
     
     /// <summary>
@@ -3856,6 +4199,32 @@ public class PassApp : IPassApp, IDisposable {
     
     
     /// <summary>
+    /// Makes Pass's agent the one ssh and git use (~/.ssh/config, and SSH_AUTH_SOCK for the session), or stops.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public void SetSshDefaultAgent(bool @on) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_set_ssh_default_agent(thisPtr, FfiConverterBoolean.INSTANCE.Lower(@on), ref _status)
+));
+    }
+    
+    
+    
+    /// <summary>
+    /// Saves the settings, with your Pass password when they're looser than before. Approvals given so far end.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public void SetSshSettings(SshSettings @settings, string? @password) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_set_ssh_settings(thisPtr, FfiConverterTypeSshSettings.INSTANCE.Lower(@settings), FfiConverterOptionalString.INSTANCE.Lower(@password), ref _status)
+));
+    }
+    
+    
+    
+    /// <summary>
     /// The VaultSpec username or email and the account password.
     /// </summary>
     /// <exception cref="PassException"></exception>
@@ -3915,6 +4284,92 @@ public class PassApp : IPassApp, IDisposable {
         return CallWithPointer(thisPtr => FfiConverterOptionalByteArray.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_site_icon(thisPtr, FfiConverterString.INSTANCE.Lower(@siteHost), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// What the agent signed or refused, newest first.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public SshEvent[] SshActivity() {
+        return CallWithPointer(thisPtr => FfiConverterSequenceTypeSshEvent.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_ssh_activity(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    public bool SshAgentRunning() {
+        return CallWithPointer(thisPtr => FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_ssh_agent_running(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// Starts listening at `ssh_socket_path()` (again, if it already was). The delegate is asked before keys sign.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public string SshAgentStart(SshAgentDelegate @delegate) {
+        return CallWithPointer(thisPtr => FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_ssh_agent_start(thisPtr, FfiConverterTypeSshAgentDelegate.INSTANCE.Lower(@delegate), ref _status)
+)));
+    }
+    
+    
+    public void SshAgentStop() {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_ssh_agent_stop(thisPtr,  ref _status)
+));
+    }
+    
+    
+    
+    /// <summary>
+    /// Whether ssh uses Pass's agent: ~/.ssh/config names it first.
+    /// </summary>
+    public bool SshIsDefaultAgent() {
+        return CallWithPointer(thisPtr => FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_ssh_is_default_agent(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// Every SSH key item, and whether the agent can use it.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public SshKeyStatus[] SshKeys() {
+        return CallWithPointer(thisPtr => FfiConverterSequenceTypeSshKeyStatus.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_ssh_keys(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <exception cref="PassException"></exception>
+    public SshSettings SshSettings() {
+        return CallWithPointer(thisPtr => FfiConverterTypeSshSettings.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_ssh_settings(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// Whether saving these settings needs your Pass password: they offer a key or let an approval last longer than
+    /// now.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public bool SshSettingsNeedPassword(SshSettings @settings) {
+        return CallWithPointer(thisPtr => FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_ssh_settings_need_password(thisPtr, FfiConverterTypeSshSettings.INSTANCE.Lower(@settings), ref _status)
 )));
     }
     
@@ -4088,6 +4543,237 @@ class FfiConverterTypePassApp: FfiConverter<PassApp, IntPtr> {
     }
 
     public override void Write(PassApp value, BigEndianStream stream) {
+        stream.WriteLong(Lower(value).ToInt64());
+    }
+}
+
+
+
+/// <summary>
+/// The app's side of the agent. Both calls come from the agent's threads, and may wait for you (return within a
+/// minute or so: ssh gives up after a while).
+/// </summary>
+public interface SshAgentDelegate {
+    /// <summary>
+    /// Shows the prompt; None to refuse (or when you close it or it times out).
+    /// </summary>
+    SshApproval? Approve(SshApprovalRequest @request);
+    /// <summary>
+    /// Pass is locked and ssh wants its keys: show Pass to unlock, and return whether it was.
+    /// </summary>
+    bool Unlock();
+    /// <summary>
+    /// The activity log has a new entry.
+    /// </summary>
+    void ActivityChanged();
+}
+/// <summary>
+/// The app's side of the agent. Both calls come from the agent's threads, and may wait for you (return within a
+/// minute or so: ssh gives up after a while).
+/// </summary>
+public class SshAgentDelegateImpl : SshAgentDelegate, IDisposable {
+    protected IntPtr pointer;
+    private int _wasDestroyed = 0;
+    private long _callCounter = 1;
+
+    public SshAgentDelegateImpl(IntPtr pointer) {
+        this.pointer = pointer;
+    }
+
+    ~SshAgentDelegateImpl() {
+        Destroy();
+    }
+
+    protected void FreeRustArcPtr() {
+        _UniffiHelpers.RustCall((ref UniffiRustCallStatus status) => {
+            _UniFFILib.uniffi_vaultspec_pass_ffi_fn_free_sshagentdelegate(this.pointer, ref status);
+        });
+    }
+
+    protected IntPtr CloneRustArcPtr() {
+        return _UniffiHelpers.RustCall((ref UniffiRustCallStatus status) => {
+            return _UniFFILib.uniffi_vaultspec_pass_ffi_fn_clone_sshagentdelegate(this.pointer, ref status);
+        });
+    }
+
+    public void Destroy()
+    {
+        // Only allow a single call to this method.
+        if (Interlocked.CompareExchange(ref _wasDestroyed, 1, 0) == 0)
+        {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (Interlocked.Decrement(ref _callCounter) == 0)
+            {
+                FreeRustArcPtr();
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        Destroy();
+        GC.SuppressFinalize(this); // Suppress finalization to avoid unnecessary GC overhead.
+    }
+
+    private void IncrementCallCounter() 
+    {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        long count;
+        do
+        {
+            count = Interlocked.Read(ref _callCounter);
+            if (count == 0L) throw new System.ObjectDisposedException(String.Format("'{0}' object has already been destroyed", this.GetType().Name));
+            if (count == long.MaxValue) throw new System.OverflowException(String.Format("'{0}' call counter would overflow", this.GetType().Name));
+
+        } while (Interlocked.CompareExchange(ref _callCounter, count + 1, count) != count);
+    }
+
+    private void DecrementCallCounter() 
+    {
+        // This decrement always matches the increment we performed above.
+        if (Interlocked.Decrement(ref _callCounter) == 0) {
+            FreeRustArcPtr();
+        }
+    }
+
+    internal void CallWithPointer(Action<IntPtr> action)
+    {
+        IncrementCallCounter();
+        try {
+            action(CloneRustArcPtr());
+        }
+        finally {
+            DecrementCallCounter();
+        }
+    }
+
+    internal T CallWithPointer<T>(Func<IntPtr, T> func)
+    {   
+        IncrementCallCounter();
+        try {
+            return func(CloneRustArcPtr());
+        }
+        finally {
+            DecrementCallCounter();
+        }
+    }
+
+    
+    /// <summary>
+    /// Shows the prompt; None to refuse (or when you close it or it times out).
+    /// </summary>
+    public SshApproval? Approve(SshApprovalRequest @request) {
+        return CallWithPointer(thisPtr => FfiConverterOptionalTypeSshApproval.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_sshagentdelegate_approve(thisPtr, FfiConverterTypeSshApprovalRequest.INSTANCE.Lower(@request), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// Pass is locked and ssh wants its keys: show Pass to unlock, and return whether it was.
+    /// </summary>
+    public bool Unlock() {
+        return CallWithPointer(thisPtr => FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_sshagentdelegate_unlock(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// The activity log has a new entry.
+    /// </summary>
+    public void ActivityChanged() {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_sshagentdelegate_activity_changed(thisPtr,  ref _status)
+));
+    }
+    
+    
+    
+
+    
+}
+class UniffiCallbackInterfaceSshAgentDelegate {
+    static void Approve(ulong @uniffiHandle,RustBuffer @request,ref RustBuffer @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err) {
+        var handle = @uniffiHandle;
+        if (FfiConverterTypeSshAgentDelegate.INSTANCE.handleMap.TryGet(handle, out var uniffiObject)) {
+            var result =
+            uniffiObject.Approve(
+                FfiConverterTypeSshApprovalRequest.INSTANCE.Lift(@request));
+            @uniffiOutReturn = FfiConverterOptionalTypeSshApproval.INSTANCE.Lower(result);
+        } else {
+            throw new InternalException($"No callback in handlemap '{handle}'");
+        }
+    }
+    static void Unlock(ulong @uniffiHandle,ref sbyte @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err) {
+        var handle = @uniffiHandle;
+        if (FfiConverterTypeSshAgentDelegate.INSTANCE.handleMap.TryGet(handle, out var uniffiObject)) {
+            var result =
+            uniffiObject.Unlock();
+            @uniffiOutReturn = FfiConverterBoolean.INSTANCE.Lower(result);
+        } else {
+            throw new InternalException($"No callback in handlemap '{handle}'");
+        }
+    }
+    static void ActivityChanged(ulong @uniffiHandle,IntPtr @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err) {
+        var handle = @uniffiHandle;
+        if (FfiConverterTypeSshAgentDelegate.INSTANCE.handleMap.TryGet(handle, out var uniffiObject)) {
+            uniffiObject.ActivityChanged();
+        } else {
+            throw new InternalException($"No callback in handlemap '{handle}'");
+        }
+    }
+
+    static void UniffiFree(ulong @handle) {
+        FfiConverterTypeSshAgentDelegate.INSTANCE.handleMap.Remove(@handle);
+    }
+    static _UniFFILib.UniffiCallbackInterfaceSshAgentDelegateMethod0 _m0 = new _UniFFILib.UniffiCallbackInterfaceSshAgentDelegateMethod0(Approve);
+    static _UniFFILib.UniffiCallbackInterfaceSshAgentDelegateMethod1 _m1 = new _UniFFILib.UniffiCallbackInterfaceSshAgentDelegateMethod1(Unlock);
+    static _UniFFILib.UniffiCallbackInterfaceSshAgentDelegateMethod2 _m2 = new _UniFFILib.UniffiCallbackInterfaceSshAgentDelegateMethod2(ActivityChanged);
+    static _UniFFILib.UniffiCallbackInterfaceFree _callback_interface_free = new _UniFFILib.UniffiCallbackInterfaceFree(UniffiFree);
+
+    public static _UniFFILib.UniffiVTableCallbackInterfaceSshAgentDelegate _vtable = new _UniFFILib.UniffiVTableCallbackInterfaceSshAgentDelegate {
+        @approve = Marshal.GetFunctionPointerForDelegate(_m0),
+        @unlock = Marshal.GetFunctionPointerForDelegate(_m1),
+        @activityChanged = Marshal.GetFunctionPointerForDelegate(_m2),
+        @uniffiFree = Marshal.GetFunctionPointerForDelegate(_callback_interface_free)
+    };
+
+    public static void Register() {
+        _UniFFILib.uniffi_vaultspec_pass_ffi_fn_init_callback_vtable_sshagentdelegate(ref UniffiCallbackInterfaceSshAgentDelegate._vtable);
+    }
+}
+
+
+
+
+class FfiConverterTypeSshAgentDelegate: FfiConverter<SshAgentDelegate, IntPtr> {
+    public ConcurrentHandleMap<SshAgentDelegate> handleMap = new ConcurrentHandleMap<SshAgentDelegate>();
+    
+    public static FfiConverterTypeSshAgentDelegate INSTANCE = new FfiConverterTypeSshAgentDelegate();
+
+
+    public override IntPtr Lower(SshAgentDelegate value) {
+        return (IntPtr)handleMap.Insert(value);
+    }
+
+    public override SshAgentDelegate Lift(IntPtr value) {
+        return new SshAgentDelegateImpl(value);
+    }
+
+    public override SshAgentDelegate Read(BigEndianStream stream) {
+        return Lift(new IntPtr(stream.ReadLong()));
+    }
+
+    public override int AllocationSize(SshAgentDelegate value) {
+        return 8;
+    }
+
+    public override void Write(SshAgentDelegate value, BigEndianStream stream) {
         stream.WriteLong(Lower(value).ToInt64());
     }
 }
@@ -5199,6 +5885,147 @@ class FfiConverterTypeServiceMatch: FfiConverterRustBuffer<ServiceMatch> {
 
 
 /// <summary>
+/// A key asking to sign, for the prompt.
+/// </summary>
+/// <param name="key_name">
+/// The item's title.
+/// </param>
+/// <param name="app_name">
+/// The app it's for: "konsole", "code", "claude".
+/// </param>
+/// <param name="client">
+/// What connected: "ssh", "git → ssh".
+/// </param>
+/// <param name="purpose">
+/// "sign in to github.com as git", "sign a git commit or tag".
+/// </param>
+/// <param name="forwarded">
+/// The connection is forwarded from another computer: what's asking may not be you.
+/// </param>
+/// <param name="suggested">
+/// The choice to start the prompt on.
+/// </param>
+public record SshApprovalRequest (
+    string @itemId, 
+    /// <summary>
+    /// The item's title.
+    /// </summary>
+    string @keyName, 
+    string @fingerprint, 
+    /// <summary>
+    /// The app it's for: "konsole", "code", "claude".
+    /// </summary>
+    string @appName, 
+    /// <summary>
+    /// What connected: "ssh", "git → ssh".
+    /// </summary>
+    string @client, 
+    /// <summary>
+    /// "sign in to github.com as git", "sign a git commit or tag".
+    /// </summary>
+    string @purpose, 
+    /// <summary>
+    /// The connection is forwarded from another computer: what's asking may not be you.
+    /// </summary>
+    bool @forwarded, 
+    /// <summary>
+    /// The choice to start the prompt on.
+    /// </summary>
+    SshApproval @suggested
+) {
+}
+
+class FfiConverterTypeSshApprovalRequest: FfiConverterRustBuffer<SshApprovalRequest> {
+    public static FfiConverterTypeSshApprovalRequest INSTANCE = new FfiConverterTypeSshApprovalRequest();
+
+    public override SshApprovalRequest Read(BigEndianStream stream) {
+        return new SshApprovalRequest(
+            @itemId: FfiConverterString.INSTANCE.Read(stream),
+            @keyName: FfiConverterString.INSTANCE.Read(stream),
+            @fingerprint: FfiConverterString.INSTANCE.Read(stream),
+            @appName: FfiConverterString.INSTANCE.Read(stream),
+            @client: FfiConverterString.INSTANCE.Read(stream),
+            @purpose: FfiConverterString.INSTANCE.Read(stream),
+            @forwarded: FfiConverterBoolean.INSTANCE.Read(stream),
+            @suggested: FfiConverterTypeSshApproval.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(SshApprovalRequest value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@itemId)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@keyName)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@fingerprint)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@appName)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@client)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@purpose)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@forwarded)
+            + FfiConverterTypeSshApproval.INSTANCE.AllocationSize(value.@suggested);
+    }
+
+    public override void Write(SshApprovalRequest value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@itemId, stream);
+            FfiConverterString.INSTANCE.Write(value.@keyName, stream);
+            FfiConverterString.INSTANCE.Write(value.@fingerprint, stream);
+            FfiConverterString.INSTANCE.Write(value.@appName, stream);
+            FfiConverterString.INSTANCE.Write(value.@client, stream);
+            FfiConverterString.INSTANCE.Write(value.@purpose, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@forwarded, stream);
+            FfiConverterTypeSshApproval.INSTANCE.Write(value.@suggested, stream);
+    }
+}
+
+
+
+/// <param name="date">
+/// ISO 8601, UTC.
+/// </param>
+public record SshEvent (
+    /// <summary>
+    /// ISO 8601, UTC.
+    /// </summary>
+    string @date, 
+    string @keyName, 
+    string @client, 
+    string @purpose, 
+    bool @allowed
+) {
+}
+
+class FfiConverterTypeSshEvent: FfiConverterRustBuffer<SshEvent> {
+    public static FfiConverterTypeSshEvent INSTANCE = new FfiConverterTypeSshEvent();
+
+    public override SshEvent Read(BigEndianStream stream) {
+        return new SshEvent(
+            @date: FfiConverterString.INSTANCE.Read(stream),
+            @keyName: FfiConverterString.INSTANCE.Read(stream),
+            @client: FfiConverterString.INSTANCE.Read(stream),
+            @purpose: FfiConverterString.INSTANCE.Read(stream),
+            @allowed: FfiConverterBoolean.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(SshEvent value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@date)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@keyName)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@client)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@purpose)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@allowed);
+    }
+
+    public override void Write(SshEvent value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@date, stream);
+            FfiConverterString.INSTANCE.Write(value.@keyName, stream);
+            FfiConverterString.INSTANCE.Write(value.@client, stream);
+            FfiConverterString.INSTANCE.Write(value.@purpose, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@allowed, stream);
+    }
+}
+
+
+
+/// <summary>
 /// An SSH public key's type and size, for display.
 /// </summary>
 /// <param name="kind">
@@ -5238,6 +6065,192 @@ class FfiConverterTypeSshKeyInfo: FfiConverterRustBuffer<SshKeyInfo> {
     public override void Write(SshKeyInfo value, BigEndianStream stream) {
             FfiConverterString.INSTANCE.Write(value.@kind, stream);
             FfiConverterString.INSTANCE.Write(value.@fingerprint, stream);
+    }
+}
+
+
+
+/// <param name="approval">
+/// None: as for every key.
+/// </param>
+public record SshKeySetting (
+    string @itemId, 
+    bool @off, 
+    /// <summary>
+    /// None: as for every key.
+    /// </summary>
+    SshApproval? @approval
+) {
+}
+
+class FfiConverterTypeSshKeySetting: FfiConverterRustBuffer<SshKeySetting> {
+    public static FfiConverterTypeSshKeySetting INSTANCE = new FfiConverterTypeSshKeySetting();
+
+    public override SshKeySetting Read(BigEndianStream stream) {
+        return new SshKeySetting(
+            @itemId: FfiConverterString.INSTANCE.Read(stream),
+            @off: FfiConverterBoolean.INSTANCE.Read(stream),
+            @approval: FfiConverterOptionalTypeSshApproval.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(SshKeySetting value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@itemId)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@off)
+            + FfiConverterOptionalTypeSshApproval.INSTANCE.AllocationSize(value.@approval);
+    }
+
+    public override void Write(SshKeySetting value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@itemId, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@off, stream);
+            FfiConverterOptionalTypeSshApproval.INSTANCE.Write(value.@approval, stream);
+    }
+}
+
+
+
+/// <summary>
+/// An SSH key item, as the agent sees it.
+/// </summary>
+/// <param name="key_type">
+/// "ssh-ed25519"; empty if it couldn't be read.
+/// </param>
+/// <param name="problem">
+/// Why the agent can't use it ("Keys protected by a passphrase can't be used by the agent yet.").
+/// </param>
+/// <param name="offered">
+/// The agent offers it: it can be used, and it isn't turned off or in a hidden vault.
+/// </param>
+public record SshKeyStatus (
+    string @itemId, 
+    string @vaultId, 
+    string @vaultName, 
+    string @title, 
+    /// <summary>
+    /// "ssh-ed25519"; empty if it couldn't be read.
+    /// </summary>
+    string @keyType, 
+    string @fingerprint, 
+    string @publicKey, 
+    /// <summary>
+    /// Why the agent can't use it ("Keys protected by a passphrase can't be used by the agent yet.").
+    /// </summary>
+    string? @problem, 
+    /// <summary>
+    /// The agent offers it: it can be used, and it isn't turned off or in a hidden vault.
+    /// </summary>
+    bool @offered
+) {
+}
+
+class FfiConverterTypeSshKeyStatus: FfiConverterRustBuffer<SshKeyStatus> {
+    public static FfiConverterTypeSshKeyStatus INSTANCE = new FfiConverterTypeSshKeyStatus();
+
+    public override SshKeyStatus Read(BigEndianStream stream) {
+        return new SshKeyStatus(
+            @itemId: FfiConverterString.INSTANCE.Read(stream),
+            @vaultId: FfiConverterString.INSTANCE.Read(stream),
+            @vaultName: FfiConverterString.INSTANCE.Read(stream),
+            @title: FfiConverterString.INSTANCE.Read(stream),
+            @keyType: FfiConverterString.INSTANCE.Read(stream),
+            @fingerprint: FfiConverterString.INSTANCE.Read(stream),
+            @publicKey: FfiConverterString.INSTANCE.Read(stream),
+            @problem: FfiConverterOptionalString.INSTANCE.Read(stream),
+            @offered: FfiConverterBoolean.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(SshKeyStatus value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@itemId)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@vaultId)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@vaultName)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@title)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@keyType)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@fingerprint)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@publicKey)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@problem)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@offered);
+    }
+
+    public override void Write(SshKeyStatus value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@itemId, stream);
+            FfiConverterString.INSTANCE.Write(value.@vaultId, stream);
+            FfiConverterString.INSTANCE.Write(value.@vaultName, stream);
+            FfiConverterString.INSTANCE.Write(value.@title, stream);
+            FfiConverterString.INSTANCE.Write(value.@keyType, stream);
+            FfiConverterString.INSTANCE.Write(value.@fingerprint, stream);
+            FfiConverterString.INSTANCE.Write(value.@publicKey, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@problem, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@offered, stream);
+    }
+}
+
+
+
+/// <summary>
+/// A new key's files.
+/// </summary>
+public record SshNewKey (
+    string @privateKey, 
+    string @publicKey
+) {
+}
+
+class FfiConverterTypeSshNewKey: FfiConverterRustBuffer<SshNewKey> {
+    public static FfiConverterTypeSshNewKey INSTANCE = new FfiConverterTypeSshNewKey();
+
+    public override SshNewKey Read(BigEndianStream stream) {
+        return new SshNewKey(
+            @privateKey: FfiConverterString.INSTANCE.Read(stream),
+            @publicKey: FfiConverterString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(SshNewKey value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@privateKey)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@publicKey);
+    }
+
+    public override void Write(SshNewKey value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@privateKey, stream);
+            FfiConverterString.INSTANCE.Write(value.@publicKey, stream);
+    }
+}
+
+
+
+public record SshSettings (
+    SshApproval @approval, 
+    SshKeySetting[] @keys, 
+    string[] @hiddenVaults
+) {
+}
+
+class FfiConverterTypeSshSettings: FfiConverterRustBuffer<SshSettings> {
+    public static FfiConverterTypeSshSettings INSTANCE = new FfiConverterTypeSshSettings();
+
+    public override SshSettings Read(BigEndianStream stream) {
+        return new SshSettings(
+            @approval: FfiConverterTypeSshApproval.INSTANCE.Read(stream),
+            @keys: FfiConverterSequenceTypeSshKeySetting.INSTANCE.Read(stream),
+            @hiddenVaults: FfiConverterSequenceString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(SshSettings value) {
+        return 0
+            + FfiConverterTypeSshApproval.INSTANCE.AllocationSize(value.@approval)
+            + FfiConverterSequenceTypeSshKeySetting.INSTANCE.AllocationSize(value.@keys)
+            + FfiConverterSequenceString.INSTANCE.AllocationSize(value.@hiddenVaults);
+    }
+
+    public override void Write(SshSettings value, BigEndianStream stream) {
+            FfiConverterTypeSshApproval.INSTANCE.Write(value.@approval, stream);
+            FfiConverterSequenceTypeSshKeySetting.INSTANCE.Write(value.@keys, stream);
+            FfiConverterSequenceString.INSTANCE.Write(value.@hiddenVaults, stream);
     }
 }
 
@@ -6278,6 +7291,98 @@ class FfiConverterTypeSignInStep : FfiConverterRustBuffer<SignInStep>{
 
 
 
+/// <summary>
+/// How long approving a key for an app lasts.
+/// </summary>
+public record SshApproval {
+    
+    public record EveryTime: SshApproval {}
+    
+    
+    public record Minutes (
+        uint @minutes
+    ) : SshApproval {}
+    
+    /// <summary>
+    /// Until the app that asked quits.
+    /// </summary>
+    public record UntilAppQuits: SshApproval {}
+    
+    
+    public record UntilLocked: SshApproval {}
+    
+    
+
+    
+}
+
+class FfiConverterTypeSshApproval : FfiConverterRustBuffer<SshApproval>{
+    public static FfiConverterRustBuffer<SshApproval> INSTANCE = new FfiConverterTypeSshApproval();
+
+    public override SshApproval Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new SshApproval.EveryTime(
+                );
+            case 2:
+                return new SshApproval.Minutes(
+                    FfiConverterUInt32.INSTANCE.Read(stream)
+                );
+            case 3:
+                return new SshApproval.UntilAppQuits(
+                );
+            case 4:
+                return new SshApproval.UntilLocked(
+                );
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeSshApproval.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(SshApproval value) {
+        switch (value) {
+            case SshApproval.EveryTime variant_value:
+                return 4;
+            case SshApproval.Minutes variant_value:
+                return 4
+                    + FfiConverterUInt32.INSTANCE.AllocationSize(variant_value.@minutes);
+            case SshApproval.UntilAppQuits variant_value:
+                return 4;
+            case SshApproval.UntilLocked variant_value:
+                return 4;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeSshApproval.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(SshApproval value, BigEndianStream stream) {
+        switch (value) {
+            case SshApproval.EveryTime variant_value:
+                stream.WriteInt(1);
+                break;
+            case SshApproval.Minutes variant_value:
+                stream.WriteInt(2);
+                FfiConverterUInt32.INSTANCE.Write(variant_value.@minutes, stream);
+                break;
+            case SshApproval.UntilAppQuits variant_value:
+                stream.WriteInt(3);
+                break;
+            case SshApproval.UntilLocked variant_value:
+                stream.WriteInt(4);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeSshApproval.Write()", value));
+        }
+    }
+}
+
+
+
+
+
+
+
 public enum VaultRole: int {
     
     Viewer,
@@ -6584,6 +7689,37 @@ class FfiConverterOptionalTypeTotpCode: FfiConverterRustBuffer<TotpCode?> {
         } else {
             stream.WriteByte(1);
             FfiConverterTypeTotpCode.INSTANCE.Write((TotpCode)value, stream);
+        }
+    }
+}
+
+
+
+
+class FfiConverterOptionalTypeSshApproval: FfiConverterRustBuffer<SshApproval?> {
+    public static FfiConverterOptionalTypeSshApproval INSTANCE = new FfiConverterOptionalTypeSshApproval();
+
+    public override SshApproval? Read(BigEndianStream stream) {
+        if (stream.ReadByte() == 0) {
+            return null;
+        }
+        return FfiConverterTypeSshApproval.INSTANCE.Read(stream);
+    }
+
+    public override int AllocationSize(SshApproval? value) {
+        if (value == null) {
+            return 1;
+        } else {
+            return 1 + FfiConverterTypeSshApproval.INSTANCE.AllocationSize((SshApproval)value);
+        }
+    }
+
+    public override void Write(SshApproval? value, BigEndianStream stream) {
+        if (value == null) {
+            stream.WriteByte(0);
+        } else {
+            stream.WriteByte(1);
+            FfiConverterTypeSshApproval.INSTANCE.Write((SshApproval)value, stream);
         }
     }
 }
@@ -7143,6 +8279,144 @@ class FfiConverterSequenceTypeServiceMatch: FfiConverterRustBuffer<ServiceMatch[
 
 
 
+class FfiConverterSequenceTypeSshEvent: FfiConverterRustBuffer<SshEvent[]> {
+    public static FfiConverterSequenceTypeSshEvent INSTANCE = new FfiConverterSequenceTypeSshEvent();
+
+    public override SshEvent[]  Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        if (length == 0) {
+            return [];
+        }
+
+        var result = new SshEvent[(length)];
+        var readFn = FfiConverterTypeSshEvent.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result[i] = readFn(stream);
+        }
+        return result;
+    }
+
+    public override int AllocationSize(SshEvent[]  value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeSshEvent.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(SshEvent[] value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Length);
+        var writerFn = FfiConverterTypeSshEvent.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeSshKeySetting: FfiConverterRustBuffer<SshKeySetting[]> {
+    public static FfiConverterSequenceTypeSshKeySetting INSTANCE = new FfiConverterSequenceTypeSshKeySetting();
+
+    public override SshKeySetting[]  Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        if (length == 0) {
+            return [];
+        }
+
+        var result = new SshKeySetting[(length)];
+        var readFn = FfiConverterTypeSshKeySetting.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result[i] = readFn(stream);
+        }
+        return result;
+    }
+
+    public override int AllocationSize(SshKeySetting[]  value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeSshKeySetting.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(SshKeySetting[] value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Length);
+        var writerFn = FfiConverterTypeSshKeySetting.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeSshKeyStatus: FfiConverterRustBuffer<SshKeyStatus[]> {
+    public static FfiConverterSequenceTypeSshKeyStatus INSTANCE = new FfiConverterSequenceTypeSshKeyStatus();
+
+    public override SshKeyStatus[]  Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        if (length == 0) {
+            return [];
+        }
+
+        var result = new SshKeyStatus[(length)];
+        var readFn = FfiConverterTypeSshKeyStatus.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result[i] = readFn(stream);
+        }
+        return result;
+    }
+
+    public override int AllocationSize(SshKeyStatus[]  value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeSshKeyStatus.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(SshKeyStatus[] value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Length);
+        var writerFn = FfiConverterTypeSshKeyStatus.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
 class FfiConverterSequenceTypeVault: FfiConverterRustBuffer<Vault[]> {
     public static FfiConverterSequenceTypeVault INSTANCE = new FfiConverterSequenceTypeVault();
 
@@ -7316,6 +8590,17 @@ public static class PassCore {
 
 
     /// <summary>
+    /// A new Ed25519 key, for a new SSH key item.
+    /// </summary>
+    public static SshNewKey GenerateSshKey(string @comment) {
+        return FfiConverterTypeSshNewKey.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_generate_ssh_key(FfiConverterString.INSTANCE.Lower(@comment), ref _status)
+));
+    }
+
+
+    /// <summary>
     /// A memorable username like NeonFalcon42. `words` is 2 or 3; `separator` is "", "_", "." or "-".
     /// </summary>
     public static string GenerateUsername(byte @words, string @separator, bool @capitalize, bool @digits) {
@@ -7399,6 +8684,17 @@ public static class PassCore {
         return FfiConverterOptionalTypeSshKeyInfo.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_ssh_key_info(FfiConverterString.INSTANCE.Lower(@publicKey), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Where the agent listens (`SSH_AUTH_SOCK`).
+    /// </summary>
+    public static string SshSocketPath() {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_ssh_socket_path( ref _status)
 ));
     }
 
