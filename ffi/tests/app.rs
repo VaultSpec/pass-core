@@ -1343,3 +1343,19 @@ fn teams_and_new_keys_after_someone_leaves() {
     let usage = app.storage_usage().unwrap();
     assert_eq!((usage.used, usage.limit, usage.max_file_size), (1_048_576, 1_073_741_824, 104_857_600));
 }
+
+#[test]
+fn unlocking_with_a_key_the_device_keeps() {
+    let (base, _mock) = start(false, false);
+    let dir = tempfile::tempdir().unwrap();
+    let app = app(&base, dir.path(), &Arc::new(MemoryKeyring::default()));
+    app.sign_in("alex".into(), PASSWORD.into()).unwrap();
+    let key = app.device_unlock_key().unwrap();
+    assert_eq!(key.len(), 32);
+    app.lock();
+    assert!(matches!(app.device_unlock_key(), Err(PassError::Locked)));
+    assert!(matches!(app.unlock_with_device_key(vec![1u8; 32]), Err(PassError::WrongPassword)));
+    assert!(matches!(app.unlock_with_device_key(vec![1u8; 5]), Err(PassError::WrongPassword)));
+    app.unlock_with_device_key(key).unwrap();
+    assert!(matches!(app.state(), AppState::Unlocked { .. }));
+}

@@ -1297,6 +1297,10 @@ static class _UniFFILib {
     
     
     
+    
+    
+    
+    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
@@ -1620,6 +1624,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_development_vaults(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_device_unlock_key(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1972,6 +1980,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_unlock_previous(IntPtr @ptr,RustBuffer @previous,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_unlock_with_device_key(IntPtr @ptr,RustBuffer @key,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -2947,6 +2959,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_device_unlock_key(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_devices(
     );
 
@@ -3296,6 +3312,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_unlock_previous(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_unlock_with_device_key(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -4055,6 +4075,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_device_unlock_key();
+            if (checksum != 63621) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_device_unlock_key` checksum `63621`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_devices();
             if (checksum != 34684) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_devices` checksum `34684`, library returned `{checksum}`");
@@ -4580,6 +4606,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_unlock_previous();
             if (checksum != 30480) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_unlock_previous` checksum `30480`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_unlock_with_device_key();
+            if (checksum != 43974) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_unlock_with_device_key` checksum `43974`, library returned `{checksum}`");
             }
         }
         {
@@ -6255,6 +6287,13 @@ public interface IPassApp {
     void DeleteVault(string @vaultId);
     /// <exception cref="PassException"></exception>
     string[] DevelopmentVaults();
+    /// <summary>
+    /// The key that opens this account's vault, while it's open, for an app that keeps it behind the device's own
+    /// biometric hardware (Android Keystore: a key usable only after a fingerprint or face). Never store it anywhere
+    /// else; it changes only when the account is reset.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    byte[] DeviceUnlockKey();
     /// <exception cref="PassException"></exception>
     Device[] Devices();
     /// <summary>
@@ -6628,6 +6667,12 @@ public interface IPassApp {
     /// </summary>
     /// <exception cref="PassException"></exception>
     void UnlockPrevious(string @previous);
+    /// <summary>
+    /// Opens the vault with the key from [`PassApp::device_unlock_key`], once the device's biometrics released it.
+    /// Err(WrongPassword) when it no longer opens (the account was reset): forget it and ask for the password.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    void UnlockWithDeviceKey(byte[] @key);
     /// <summary>
     /// Call only after the fingerprint reader said yes.
     /// </summary>
@@ -7199,6 +7244,20 @@ public class PassApp : IPassApp, IDisposable {
         return CallWithPointer(thisPtr => FfiConverterSequenceString.INSTANCE.Lift(
     _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_development_vaults(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// The key that opens this account's vault, while it's open, for an app that keeps it behind the device's own
+    /// biometric hardware (Android Keystore: a key usable only after a fingerprint or face). Never store it anywhere
+    /// else; it changes only when the account is reset.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public byte[] DeviceUnlockKey() {
+        return CallWithPointer(thisPtr => FfiConverterByteArray.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_device_unlock_key(thisPtr,  ref _status)
 )));
     }
     
@@ -8220,6 +8279,20 @@ public class PassApp : IPassApp, IDisposable {
         CallWithPointer(thisPtr =>
     _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_unlock_previous(thisPtr, FfiConverterString.INSTANCE.Lower(@previous), ref _status)
+));
+    }
+    
+    
+    
+    /// <summary>
+    /// Opens the vault with the key from [`PassApp::device_unlock_key`], once the device's biometrics released it.
+    /// Err(WrongPassword) when it no longer opens (the account was reset): forget it and ask for the password.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public void UnlockWithDeviceKey(byte[] @key) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_unlock_with_device_key(thisPtr, FfiConverterByteArray.INSTANCE.Lower(@key), ref _status)
 ));
     }
     

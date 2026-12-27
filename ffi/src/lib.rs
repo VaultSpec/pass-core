@@ -901,6 +901,27 @@ impl PassApp {
         self.open_with(&mut s, unlocked, false)
     }
 
+    /// The key that opens this account's vault, while it's open, for an app that keeps it behind the device's own
+    /// biometric hardware (Android Keystore: a key usable only after a fingerprint or face). Never store it anywhere
+    /// else; it changes only when the account is reset.
+    pub fn device_unlock_key(&self) -> R<Vec<u8>> {
+        let s = self.guard();
+        let u = s.unlocked.as_ref().ok_or(PassError::Locked)?;
+        Ok(u.account_key.to_vec())
+    }
+
+    /// Opens the vault with the key from [`PassApp::device_unlock_key`], once the device's biometrics released it.
+    /// Err(WrongPassword) when it no longer opens (the account was reset): forget it and ask for the password.
+    pub fn unlock_with_device_key(&self, key: Vec<u8>) -> R<()> {
+        let key: [u8; 32] = key.try_into().map_err(|_| PassError::WrongPassword)?;
+        let mut s = self.guard();
+        let account = s.account.clone().ok_or(PassError::SignedOut)?;
+        let unlocked = unlock::with_account_key(&account, Zeroizing::new(key)).map_err(|_| PassError::WrongPassword)?;
+        self.open_with(&mut s, unlocked, false)?;
+        self.link_pass_key(&mut s);
+        Ok(())
+    }
+
     /// Forgets the open vault. The PIN keeps working until Pass quits (or always, with "also when Pass starts").
     pub fn lock(&self) {
         let mut s = self.guard();
