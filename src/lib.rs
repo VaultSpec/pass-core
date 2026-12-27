@@ -17,6 +17,7 @@ pub mod envmount;
 pub mod control;
 pub mod error;
 mod http;
+pub use http::Requests;
 pub mod items;
 pub mod logo;
 pub mod org;

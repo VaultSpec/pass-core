@@ -88,8 +88,16 @@ impl Http {
 
     /// Downloads from a presigned storage URL, refusing more than `max` bytes.
     pub(crate) fn get_bytes(&self, url: &str, max: usize) -> Result<Vec<u8>, Error> {
+        self.get_bytes_with(url, &[], max)
+    }
+
+    fn get_bytes_with(&self, url: &str, headers: &[(String, String)], max: usize) -> Result<Vec<u8>, Error> {
         use std::io::Read;
-        let res = match self.agent().get(url).timeout(Duration::from_secs(300)).call() {
+        let mut req = self.agent().get(url).timeout(Duration::from_secs(300));
+        for (k, v) in headers {
+            req = req.set(k, v);
+        }
+        let res = match req.call() {
             Ok(r) => r,
             Err(ureq::Error::Status(status, r)) => return Err(Error::Api(storage_error(status, r))),
             Err(ureq::Error::Transport(_)) => return Err(Error::Offline),
@@ -100,6 +108,34 @@ impl Http {
             return Err(Error::Protocol("the file is larger than it should be".into()));
         }
         Ok(out)
+    }
+}
+
+/// Plain requests, for an app that still builds some calls itself while it moves onto the core (Android): the same
+/// connection pool, timeouts and error reading as the core's own clients.
+#[derive(Clone)]
+pub struct Requests(Http);
+
+impl Default for Requests {
+    fn default() -> Self {
+        Requests(Http::new())
+    }
+}
+
+impl Requests {
+    /// JSON in and out; a 204 or an empty body reads as `null`.
+    pub fn json(&self, method: &str, url: &str, body: Option<&Value>, token: Option<&str>) -> Result<Value, Error> {
+        self.0.json(method, url, body, token)
+    }
+
+    /// To a presigned storage URL: exactly `headers`, never an `Authorization` header.
+    pub fn put_bytes(&self, url: &str, headers: &[(String, String)], bytes: &[u8]) -> Result<(), Error> {
+        self.0.put_bytes(url, headers, bytes)
+    }
+
+    /// At most `max` bytes, with `headers`.
+    pub fn get_bytes(&self, url: &str, headers: &[(String, String)], max: usize) -> Result<Vec<u8>, Error> {
+        self.0.get_bytes_with(url, headers, max)
     }
 }
 

@@ -69,6 +69,7 @@ impl From<pass_core::Error> for PassError {
 type R<T> = Result<T, PassError>;
 
 mod control;
+mod pass_api;
 mod protocol;
 mod quick_access;
 #[cfg(target_os = "linux")]
@@ -77,6 +78,7 @@ mod share;
 mod ssh;
 pub use control::*;
 pub use quick_access::*;
+pub use pass_api::*;
 pub use share::*;
 pub use ssh::*;
 

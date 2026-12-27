@@ -384,6 +384,8 @@ pub struct PassClient {
     device_name: String,
     http: Http,
     tokens: Arc<Mutex<Tokens>>,
+    /// Held while refreshing: a refresh token is single use, so two calls must never both spend it.
+    refreshing: Arc<Mutex<()>>,
     on_refresh_token: Option<TokenHook>,
 }
 
@@ -395,6 +397,7 @@ impl PassClient {
             device_name: device_name.into(),
             http: Http::new(),
             tokens: Arc::default(),
+            refreshing: Arc::default(),
             on_refresh_token: None,
         }
     }
@@ -422,6 +425,26 @@ impl PassClient {
         if let Some(hook) = &self.on_refresh_token {
             hook(refresh_token);
         }
+    }
+
+    /// Forgets the session on this device (after sign-out, or when the server ended it).
+    pub fn forget(&self) {
+        *self.tokens.lock().unwrap_or_else(|e| e.into_inner()) = Tokens::default();
+    }
+
+    /// The refresh token to keep, if signed in.
+    pub fn refresh_token(&self) -> Option<String> {
+        self.tokens.lock().unwrap_or_else(|e| e.into_inner()).refresh.clone()
+    }
+
+    /// Refreshes unless another call already did since `stale` was the access token.
+    fn refresh_after(&self, stale: Option<&str>) -> Result<(), Error> {
+        let _one = self.refreshing.lock().unwrap_or_else(|e| e.into_inner());
+        let current = self.tokens.lock().unwrap_or_else(|e| e.into_inner()).access.clone();
+        if current.is_some() && current.as_deref() != stale {
+            return Ok(());
+        }
+        self.refresh()
     }
 
     pub fn is_signed_in(&self) -> bool {
@@ -466,13 +489,13 @@ impl PassClient {
         let access = match access {
             Some(a) => a,
             None => {
-                self.refresh()?;
+                self.refresh_after(None)?;
                 self.tokens.lock().unwrap_or_else(|e| e.into_inner()).access.clone().unwrap_or_default()
             }
         };
         match self.http.json(method, &self.url(path), body.as_ref(), Some(&access)) {
             Err(e) if e.code() == Some("unauthorized") => {
-                self.refresh()?;
+                self.refresh_after(Some(&access))?;
                 let access = self.tokens.lock().unwrap_or_else(|e| e.into_inner()).access.clone().unwrap_or_default();
                 self.http.json(method, &self.url(path), body.as_ref(), Some(&access))
             }

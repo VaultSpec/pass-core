@@ -727,6 +727,10 @@ static class _UniFFILib {
         ulong @uniffiHandle,RustBuffer @name,IntPtr @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
     );
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void UniffiCallbackInterfaceSessionKeeperMethod0(
+        ulong @uniffiHandle,RustBuffer @token,IntPtr @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
+    );
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void UniffiCallbackInterfaceSshAgentDelegateMethod0(
         ulong @uniffiHandle,RustBuffer @request,ref RustBuffer @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
     );
@@ -766,6 +770,12 @@ static class _UniFFILib {
         public IntPtr @get;
         public IntPtr @set;
         public IntPtr @delete;
+        public IntPtr @uniffiFree;
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    public struct UniffiVTableCallbackInterfaceSessionKeeper
+    {
+        public IntPtr @refreshTokenChanged;
         public IntPtr @uniffiFree;
     }
     [StructLayout(LayoutKind.Sequential)]
@@ -1240,6 +1250,31 @@ static class _UniFFILib {
     
     
     
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
@@ -1249,6 +1284,7 @@ static class _UniFFILib {
         UniffiCallbackInterfaceControlDelegate.Register();
         UniffiCallbackInterfaceImportProgress.Register();
         UniffiCallbackInterfaceKeyring.Register();
+        UniffiCallbackInterfaceSessionKeeper.Register();
         UniffiCallbackInterfaceSshAgentDelegate.Register();
         }
 
@@ -1338,6 +1374,50 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern void uniffi_vaultspec_pass_ffi_fn_method_keyring_delete(IntPtr @ptr,RustBuffer @name,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr uniffi_vaultspec_pass_ffi_fn_clone_passapi(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_free_passapi(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr uniffi_vaultspec_pass_ffi_fn_constructor_passapi_new(RustBuffer @passApi,RustBuffer @cloudApi,RustBuffer @deviceName,RustBuffer @refreshToken,IntPtr @keeper,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapi_adopt(IntPtr @ptr,RustBuffer @accessToken,RustBuffer @refreshToken,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapi_call(IntPtr @ptr,RustBuffer @method,RustBuffer @path,RustBuffer @body,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapi_clear(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapi_cloud_call(IntPtr @ptr,RustBuffer @method,RustBuffer @path,RustBuffer @body,RustBuffer @token,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapi_download(IntPtr @ptr,RustBuffer @url,RustBuffer @headers,ulong @max,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapi_open_call(IntPtr @ptr,RustBuffer @method,RustBuffer @path,RustBuffer @body,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapi_refresh_token(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapi_upload(IntPtr @ptr,RustBuffer @url,RustBuffer @headers,RustBuffer @blob,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1850,6 +1930,22 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_vaults(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr uniffi_vaultspec_pass_ffi_fn_clone_sessionkeeper(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_free_sessionkeeper(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_init_callback_vtable_sessionkeeper(ref _UniFFILib.UniffiVTableCallbackInterfaceSessionKeeper @vtable
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_sessionkeeper_refresh_token_changed(IntPtr @ptr,RustBuffer @token,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -2589,6 +2685,38 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapi_adopt(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapi_call(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapi_clear(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapi_cloud_call(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapi_download(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapi_open_call(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapi_refresh_token(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapi_upload(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_accept_org_invite(
     );
 
@@ -3089,6 +3217,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_sessionkeeper_refresh_token_changed(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_sshagentdelegate_approve(
     );
 
@@ -3098,6 +3230,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_sshagentdelegate_activity_changed(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_constructor_passapi_new(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -3512,6 +3648,54 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_keyring_delete();
             if (checksum != 26136) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_keyring_delete` checksum `26136`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapi_adopt();
+            if (checksum != 61147) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapi_adopt` checksum `61147`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapi_call();
+            if (checksum != 23444) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapi_call` checksum `23444`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapi_clear();
+            if (checksum != 60980) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapi_clear` checksum `60980`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapi_cloud_call();
+            if (checksum != 13724) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapi_cloud_call` checksum `13724`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapi_download();
+            if (checksum != 53062) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapi_download` checksum `53062`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapi_open_call();
+            if (checksum != 59266) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapi_open_call` checksum `59266`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapi_refresh_token();
+            if (checksum != 11562) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapi_refresh_token` checksum `11562`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapi_upload();
+            if (checksum != 17174) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapi_upload` checksum `17174`, library returned `{checksum}`");
             }
         }
         {
@@ -4265,6 +4449,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_sessionkeeper_refresh_token_changed();
+            if (checksum != 47726) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_sessionkeeper_refresh_token_changed` checksum `47726`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_sshagentdelegate_approve();
             if (checksum != 47107) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_sshagentdelegate_approve` checksum `47107`, library returned `{checksum}`");
@@ -4280,6 +4470,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_sshagentdelegate_activity_changed();
             if (checksum != 33538) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_sshagentdelegate_activity_changed` checksum `33538`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_constructor_passapi_new();
+            if (checksum != 52258) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_constructor_passapi_new` checksum `52258`, library returned `{checksum}`");
             }
         }
         {
@@ -5472,6 +5668,262 @@ class FfiConverterTypeKeyring: FfiConverter<Keyring, IntPtr> {
     }
 
     public override void Write(Keyring value, BigEndianStream stream) {
+        stream.WriteLong(Lower(value).ToInt64());
+    }
+}
+
+
+
+public interface IPassApi {
+    /// <summary>
+    /// A new session from sign-in or setup.
+    /// </summary>
+    void Adopt(string @accessToken, string @refreshToken);
+    /// <summary>
+    /// A signed-in Pass API call. Refreshes once on 401; if that's refused too, the session is forgotten.
+    /// </summary>
+    /// <exception cref="ApiCallException"></exception>
+    string Call(string @method, string @path, string? @body);
+    /// <summary>
+    /// Forgets the session on this device.
+    /// </summary>
+    void Clear();
+    /// <summary>
+    /// A VaultSpec Cloud call, with a Cloud access token when it needs one.
+    /// </summary>
+    /// <exception cref="ApiCallException"></exception>
+    string CloudCall(string @method, string @path, string? @body, string? @token);
+    /// <summary>
+    /// At most `max` bytes from a URL that needs no session (storage, Have I Been Pwned).
+    /// </summary>
+    /// <exception cref="ApiCallException"></exception>
+    byte[] Download(string @url, Dictionary<string, string> @headers, ulong @max);
+    /// <summary>
+    /// A Pass API call without the session (sign-in, setup).
+    /// </summary>
+    /// <exception cref="ApiCallException"></exception>
+    string OpenCall(string @method, string @path, string? @body);
+    string? RefreshToken();
+    /// <summary>
+    /// Encrypted bytes to a presigned storage URL, with exactly the headers the API gave.
+    /// </summary>
+    /// <exception cref="ApiCallException"></exception>
+    void Upload(string @url, Dictionary<string, string> @headers, byte[] @blob);
+}
+public class PassApi : IPassApi, IDisposable {
+    protected IntPtr pointer;
+    private int _wasDestroyed = 0;
+    private long _callCounter = 1;
+
+    public PassApi(IntPtr pointer) {
+        this.pointer = pointer;
+    }
+
+    ~PassApi() {
+        Destroy();
+    }
+    /// <summary>
+    /// `refresh_token`: the one kept from the last session, if any; the first call refreshes it.
+    /// </summary>
+    public PassApi(string @passApi, string @cloudApi, string @deviceName, string? @refreshToken, SessionKeeper @keeper) :
+        this(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_constructor_passapi_new(FfiConverterString.INSTANCE.Lower(@passApi), FfiConverterString.INSTANCE.Lower(@cloudApi), FfiConverterString.INSTANCE.Lower(@deviceName), FfiConverterOptionalString.INSTANCE.Lower(@refreshToken), FfiConverterTypeSessionKeeper.INSTANCE.Lower(@keeper), ref _status)
+)) {}
+
+    protected void FreeRustArcPtr() {
+        _UniffiHelpers.RustCall((ref UniffiRustCallStatus status) => {
+            _UniFFILib.uniffi_vaultspec_pass_ffi_fn_free_passapi(this.pointer, ref status);
+        });
+    }
+
+    protected IntPtr CloneRustArcPtr() {
+        return _UniffiHelpers.RustCall((ref UniffiRustCallStatus status) => {
+            return _UniFFILib.uniffi_vaultspec_pass_ffi_fn_clone_passapi(this.pointer, ref status);
+        });
+    }
+
+    public void Destroy()
+    {
+        // Only allow a single call to this method.
+        if (Interlocked.CompareExchange(ref _wasDestroyed, 1, 0) == 0)
+        {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (Interlocked.Decrement(ref _callCounter) == 0)
+            {
+                FreeRustArcPtr();
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        Destroy();
+        GC.SuppressFinalize(this); // Suppress finalization to avoid unnecessary GC overhead.
+    }
+
+    private void IncrementCallCounter() 
+    {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        long count;
+        do
+        {
+            count = Interlocked.Read(ref _callCounter);
+            if (count == 0L) throw new System.ObjectDisposedException(String.Format("'{0}' object has already been destroyed", this.GetType().Name));
+            if (count == long.MaxValue) throw new System.OverflowException(String.Format("'{0}' call counter would overflow", this.GetType().Name));
+
+        } while (Interlocked.CompareExchange(ref _callCounter, count + 1, count) != count);
+    }
+
+    private void DecrementCallCounter() 
+    {
+        // This decrement always matches the increment we performed above.
+        if (Interlocked.Decrement(ref _callCounter) == 0) {
+            FreeRustArcPtr();
+        }
+    }
+
+    internal void CallWithPointer(Action<IntPtr> action)
+    {
+        IncrementCallCounter();
+        try {
+            action(CloneRustArcPtr());
+        }
+        finally {
+            DecrementCallCounter();
+        }
+    }
+
+    internal T CallWithPointer<T>(Func<IntPtr, T> func)
+    {   
+        IncrementCallCounter();
+        try {
+            return func(CloneRustArcPtr());
+        }
+        finally {
+            DecrementCallCounter();
+        }
+    }
+
+    
+    /// <summary>
+    /// A new session from sign-in or setup.
+    /// </summary>
+    public void Adopt(string @accessToken, string @refreshToken) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapi_adopt(thisPtr, FfiConverterString.INSTANCE.Lower(@accessToken), FfiConverterString.INSTANCE.Lower(@refreshToken), ref _status)
+));
+    }
+    
+    
+    
+    /// <summary>
+    /// A signed-in Pass API call. Refreshes once on 401; if that's refused too, the session is forgotten.
+    /// </summary>
+    /// <exception cref="ApiCallException"></exception>
+    public string Call(string @method, string @path, string? @body) {
+        return CallWithPointer(thisPtr => FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeApiCallError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapi_call(thisPtr, FfiConverterString.INSTANCE.Lower(@method), FfiConverterString.INSTANCE.Lower(@path), FfiConverterOptionalString.INSTANCE.Lower(@body), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// Forgets the session on this device.
+    /// </summary>
+    public void Clear() {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapi_clear(thisPtr,  ref _status)
+));
+    }
+    
+    
+    
+    /// <summary>
+    /// A VaultSpec Cloud call, with a Cloud access token when it needs one.
+    /// </summary>
+    /// <exception cref="ApiCallException"></exception>
+    public string CloudCall(string @method, string @path, string? @body, string? @token) {
+        return CallWithPointer(thisPtr => FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeApiCallError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapi_cloud_call(thisPtr, FfiConverterString.INSTANCE.Lower(@method), FfiConverterString.INSTANCE.Lower(@path), FfiConverterOptionalString.INSTANCE.Lower(@body), FfiConverterOptionalString.INSTANCE.Lower(@token), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// At most `max` bytes from a URL that needs no session (storage, Have I Been Pwned).
+    /// </summary>
+    /// <exception cref="ApiCallException"></exception>
+    public byte[] Download(string @url, Dictionary<string, string> @headers, ulong @max) {
+        return CallWithPointer(thisPtr => FfiConverterByteArray.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeApiCallError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapi_download(thisPtr, FfiConverterString.INSTANCE.Lower(@url), FfiConverterDictionaryStringString.INSTANCE.Lower(@headers), FfiConverterUInt64.INSTANCE.Lower(@max), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// A Pass API call without the session (sign-in, setup).
+    /// </summary>
+    /// <exception cref="ApiCallException"></exception>
+    public string OpenCall(string @method, string @path, string? @body) {
+        return CallWithPointer(thisPtr => FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeApiCallError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapi_open_call(thisPtr, FfiConverterString.INSTANCE.Lower(@method), FfiConverterString.INSTANCE.Lower(@path), FfiConverterOptionalString.INSTANCE.Lower(@body), ref _status)
+)));
+    }
+    
+    
+    public string? RefreshToken() {
+        return CallWithPointer(thisPtr => FfiConverterOptionalString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapi_refresh_token(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// Encrypted bytes to a presigned storage URL, with exactly the headers the API gave.
+    /// </summary>
+    /// <exception cref="ApiCallException"></exception>
+    public void Upload(string @url, Dictionary<string, string> @headers, byte[] @blob) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeApiCallError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapi_upload(thisPtr, FfiConverterString.INSTANCE.Lower(@url), FfiConverterDictionaryStringString.INSTANCE.Lower(@headers), FfiConverterByteArray.INSTANCE.Lower(@blob), ref _status)
+));
+    }
+    
+    
+    
+
+    
+}
+class FfiConverterTypePassApi: FfiConverter<PassApi, IntPtr> {
+    public static FfiConverterTypePassApi INSTANCE = new FfiConverterTypePassApi();
+
+
+    public override IntPtr Lower(PassApi value) {
+        return value.CallWithPointer(thisPtr => thisPtr);
+    }
+
+    public override PassApi Lift(IntPtr value) {
+        return new PassApi(value);
+    }
+
+    public override PassApi Read(BigEndianStream stream) {
+        return Lift(new IntPtr(stream.ReadLong()));
+    }
+
+    public override int AllocationSize(PassApi value) {
+        return 8;
+    }
+
+    public override void Write(PassApi value, BigEndianStream stream) {
         stream.WriteLong(Lower(value).ToInt64());
     }
 }
@@ -7513,6 +7965,177 @@ class FfiConverterTypePassApp: FfiConverter<PassApp, IntPtr> {
     }
 
     public override void Write(PassApp value, BigEndianStream stream) {
+        stream.WriteLong(Lower(value).ToInt64());
+    }
+}
+
+
+
+/// <summary>
+/// Told about every new Pass refresh token (each is single use, so the kept one must be the newest), and `None`
+/// when the session ended.
+/// </summary>
+public interface SessionKeeper {
+    void RefreshTokenChanged(string? @token);
+}
+/// <summary>
+/// Told about every new Pass refresh token (each is single use, so the kept one must be the newest), and `None`
+/// when the session ended.
+/// </summary>
+public class SessionKeeperImpl : SessionKeeper, IDisposable {
+    protected IntPtr pointer;
+    private int _wasDestroyed = 0;
+    private long _callCounter = 1;
+
+    public SessionKeeperImpl(IntPtr pointer) {
+        this.pointer = pointer;
+    }
+
+    ~SessionKeeperImpl() {
+        Destroy();
+    }
+
+    protected void FreeRustArcPtr() {
+        _UniffiHelpers.RustCall((ref UniffiRustCallStatus status) => {
+            _UniFFILib.uniffi_vaultspec_pass_ffi_fn_free_sessionkeeper(this.pointer, ref status);
+        });
+    }
+
+    protected IntPtr CloneRustArcPtr() {
+        return _UniffiHelpers.RustCall((ref UniffiRustCallStatus status) => {
+            return _UniFFILib.uniffi_vaultspec_pass_ffi_fn_clone_sessionkeeper(this.pointer, ref status);
+        });
+    }
+
+    public void Destroy()
+    {
+        // Only allow a single call to this method.
+        if (Interlocked.CompareExchange(ref _wasDestroyed, 1, 0) == 0)
+        {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (Interlocked.Decrement(ref _callCounter) == 0)
+            {
+                FreeRustArcPtr();
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        Destroy();
+        GC.SuppressFinalize(this); // Suppress finalization to avoid unnecessary GC overhead.
+    }
+
+    private void IncrementCallCounter() 
+    {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        long count;
+        do
+        {
+            count = Interlocked.Read(ref _callCounter);
+            if (count == 0L) throw new System.ObjectDisposedException(String.Format("'{0}' object has already been destroyed", this.GetType().Name));
+            if (count == long.MaxValue) throw new System.OverflowException(String.Format("'{0}' call counter would overflow", this.GetType().Name));
+
+        } while (Interlocked.CompareExchange(ref _callCounter, count + 1, count) != count);
+    }
+
+    private void DecrementCallCounter() 
+    {
+        // This decrement always matches the increment we performed above.
+        if (Interlocked.Decrement(ref _callCounter) == 0) {
+            FreeRustArcPtr();
+        }
+    }
+
+    internal void CallWithPointer(Action<IntPtr> action)
+    {
+        IncrementCallCounter();
+        try {
+            action(CloneRustArcPtr());
+        }
+        finally {
+            DecrementCallCounter();
+        }
+    }
+
+    internal T CallWithPointer<T>(Func<IntPtr, T> func)
+    {   
+        IncrementCallCounter();
+        try {
+            return func(CloneRustArcPtr());
+        }
+        finally {
+            DecrementCallCounter();
+        }
+    }
+
+    
+    public void RefreshTokenChanged(string? @token) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_sessionkeeper_refresh_token_changed(thisPtr, FfiConverterOptionalString.INSTANCE.Lower(@token), ref _status)
+));
+    }
+    
+    
+    
+
+    
+}
+class UniffiCallbackInterfaceSessionKeeper {
+    static void RefreshTokenChanged(ulong @uniffiHandle,RustBuffer @token,IntPtr @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err) {
+        var handle = @uniffiHandle;
+        if (FfiConverterTypeSessionKeeper.INSTANCE.handleMap.TryGet(handle, out var uniffiObject)) {
+            uniffiObject.RefreshTokenChanged(
+                FfiConverterOptionalString.INSTANCE.Lift(@token));
+        } else {
+            throw new InternalException($"No callback in handlemap '{handle}'");
+        }
+    }
+
+    static void UniffiFree(ulong @handle) {
+        FfiConverterTypeSessionKeeper.INSTANCE.handleMap.Remove(@handle);
+    }
+    static _UniFFILib.UniffiCallbackInterfaceSessionKeeperMethod0 _m0 = new _UniFFILib.UniffiCallbackInterfaceSessionKeeperMethod0(RefreshTokenChanged);
+    static _UniFFILib.UniffiCallbackInterfaceFree _callback_interface_free = new _UniFFILib.UniffiCallbackInterfaceFree(UniffiFree);
+
+    public static _UniFFILib.UniffiVTableCallbackInterfaceSessionKeeper _vtable = new _UniFFILib.UniffiVTableCallbackInterfaceSessionKeeper {
+        @refreshTokenChanged = Marshal.GetFunctionPointerForDelegate(_m0),
+        @uniffiFree = Marshal.GetFunctionPointerForDelegate(_callback_interface_free)
+    };
+
+    public static void Register() {
+        _UniFFILib.uniffi_vaultspec_pass_ffi_fn_init_callback_vtable_sessionkeeper(ref UniffiCallbackInterfaceSessionKeeper._vtable);
+    }
+}
+
+
+
+
+class FfiConverterTypeSessionKeeper: FfiConverter<SessionKeeper, IntPtr> {
+    public ConcurrentHandleMap<SessionKeeper> handleMap = new ConcurrentHandleMap<SessionKeeper>();
+    
+    public static FfiConverterTypeSessionKeeper INSTANCE = new FfiConverterTypeSessionKeeper();
+
+
+    public override IntPtr Lower(SessionKeeper value) {
+        return (IntPtr)handleMap.Insert(value);
+    }
+
+    public override SessionKeeper Lift(IntPtr value) {
+        return new SessionKeeperImpl(value);
+    }
+
+    public override SessionKeeper Read(BigEndianStream stream) {
+        return Lift(new IntPtr(stream.ReadLong()));
+    }
+
+    public override int AllocationSize(SessionKeeper value) {
+        return 8;
+    }
+
+    public override void Write(SessionKeeper value, BigEndianStream stream) {
         stream.WriteLong(Lower(value).ToInt64());
     }
 }
@@ -11405,6 +12028,177 @@ class FfiConverterTypeAgentApprovalChoice : FfiConverterRustBuffer<AgentApproval
 }
 
 
+
+
+
+
+
+public class ApiCallException: UniffiException {
+    ApiCallException() : base() {}
+    ApiCallException(String @Message) : base(@Message) {}
+
+    // Each variant is a nested class
+    
+    /// <summary>
+    /// No answer: no network, DNS, TLS or a timeout.
+    /// </summary>
+    
+    public class Offline : ApiCallException {
+        public Offline() : base() {}
+    }
+    
+    
+    /// <summary>
+    /// The session ended and couldn't be refreshed: sign in again.
+    /// </summary>
+    
+    public class SignedOut : ApiCallException {
+        public SignedOut() : base() {}
+    }
+    
+    
+    /// <summary>
+    /// The server answered with an error. `current_version` comes with 409 version_conflict, `key_epoch` with 409
+    /// key_changed, `retry_after` (seconds) with 429.
+    /// </summary>
+    
+    public class Server : ApiCallException {
+        // Members
+        public ushort @status;
+        public string @code;
+        public string @reason;
+        public ulong? @currentVersion;
+        public ulong? @keyEpoch;
+        public ulong? @retryAfter;
+
+        // Constructor
+        public Server(
+                ushort @status, 
+                string @code, 
+                string @reason, 
+                ulong? @currentVersion, 
+                ulong? @keyEpoch, 
+                ulong? @retryAfter) : base(
+                "@status" + "=" + @status+ ", " +
+                "@code" + "=" + @code+ ", " +
+                "@reason" + "=" + @reason+ ", " +
+                "@currentVersion" + "=" + @currentVersion+ ", " +
+                "@keyEpoch" + "=" + @keyEpoch+ ", " +
+                "@retryAfter" + "=" + @retryAfter) {
+
+            this.@status = @status;
+
+            this.@code = @code;
+
+            this.@reason = @reason;
+
+            this.@currentVersion = @currentVersion;
+
+            this.@keyEpoch = @keyEpoch;
+
+            this.@retryAfter = @retryAfter;
+        }
+    }
+    
+    /// <summary>
+    /// An answer this version can't read.
+    /// </summary>
+    
+    public class BadResponse : ApiCallException {
+        // Members
+        public string @reason;
+
+        // Constructor
+        public BadResponse(
+                string @reason) : base(
+                "@reason" + "=" + @reason) {
+
+            this.@reason = @reason;
+        }
+    }
+    
+
+    
+}
+
+class FfiConverterTypeApiCallError : FfiConverterRustBuffer<ApiCallException>, CallStatusErrorHandler<ApiCallException> {
+    public static FfiConverterTypeApiCallError INSTANCE = new FfiConverterTypeApiCallError();
+
+    public override ApiCallException Read(BigEndianStream stream) {
+        var value = stream.ReadInt();
+        switch (value) {
+            case 1:
+                return new ApiCallException.Offline();
+            case 2:
+                return new ApiCallException.SignedOut();
+            case 3:
+                return new ApiCallException.Server(
+                    FfiConverterUInt16.INSTANCE.Read(stream),
+                    FfiConverterString.INSTANCE.Read(stream),
+                    FfiConverterString.INSTANCE.Read(stream),
+                    FfiConverterOptionalUInt64.INSTANCE.Read(stream),
+                    FfiConverterOptionalUInt64.INSTANCE.Read(stream),
+                    FfiConverterOptionalUInt64.INSTANCE.Read(stream));
+            case 4:
+                return new ApiCallException.BadResponse(
+                    FfiConverterString.INSTANCE.Read(stream));
+            default:
+                throw new InternalException(String.Format("invalid error value '{0}' in FfiConverterTypeApiCallError.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(ApiCallException value) {
+        switch (value) {
+
+            case ApiCallException.Offline variant_value:
+                return 4;
+
+            case ApiCallException.SignedOut variant_value:
+                return 4;
+
+            case ApiCallException.Server variant_value:
+                return 4
+                    + FfiConverterUInt16.INSTANCE.AllocationSize(variant_value.@status)
+                    + FfiConverterString.INSTANCE.AllocationSize(variant_value.@code)
+                    + FfiConverterString.INSTANCE.AllocationSize(variant_value.@reason)
+                    + FfiConverterOptionalUInt64.INSTANCE.AllocationSize(variant_value.@currentVersion)
+                    + FfiConverterOptionalUInt64.INSTANCE.AllocationSize(variant_value.@keyEpoch)
+                    + FfiConverterOptionalUInt64.INSTANCE.AllocationSize(variant_value.@retryAfter);
+
+            case ApiCallException.BadResponse variant_value:
+                return 4
+                    + FfiConverterString.INSTANCE.AllocationSize(variant_value.@reason);
+            default:
+                throw new InternalException(String.Format("invalid error value '{0}' in FfiConverterTypeApiCallError.AllocationSize()", value));
+        }
+    }
+
+    public override void Write(ApiCallException value, BigEndianStream stream) {
+        switch (value) {
+            case ApiCallException.Offline variant_value:
+                stream.WriteInt(1);
+                break;
+            case ApiCallException.SignedOut variant_value:
+                stream.WriteInt(2);
+                break;
+            case ApiCallException.Server variant_value:
+                stream.WriteInt(3);
+                FfiConverterUInt16.INSTANCE.Write(variant_value.@status, stream);
+                FfiConverterString.INSTANCE.Write(variant_value.@code, stream);
+                FfiConverterString.INSTANCE.Write(variant_value.@reason, stream);
+                FfiConverterOptionalUInt64.INSTANCE.Write(variant_value.@currentVersion, stream);
+                FfiConverterOptionalUInt64.INSTANCE.Write(variant_value.@keyEpoch, stream);
+                FfiConverterOptionalUInt64.INSTANCE.Write(variant_value.@retryAfter, stream);
+                break;
+            case ApiCallException.BadResponse variant_value:
+                stream.WriteInt(4);
+                FfiConverterString.INSTANCE.Write(variant_value.@reason, stream);
+                break;
+            default:
+                throw new InternalException(String.Format("invalid error value '{0}' in FfiConverterTypeApiCallError.Write()", value));
+        }
+    }
+}
 
 
 
