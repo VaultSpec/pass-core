@@ -24,6 +24,7 @@ pub mod generate;
 pub mod health;
 pub mod export;
 pub mod import;
+pub mod share;
 pub mod ssh;
 pub mod sshkey;
 pub mod store;

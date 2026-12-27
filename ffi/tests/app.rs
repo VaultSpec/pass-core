@@ -588,3 +588,157 @@ fn the_ssh_agent_asks_before_signing() {
     app.ssh_agent_stop();
     assert!(!app.ssh_agent_running() && !sock.exists());
 }
+
+#[test]
+fn sharing_vaults_organisations_links_and_reports() {
+    use support::mock::{sharing_demo, DANA, ENGINEERING, FAMILY, ORG, SAM};
+    use vaultspec_pass_ffi::{GrantCheck, ItemUse, PersonKey};
+    let (base, mock) = start(false, false);
+    sharing_demo(&mock);
+    let dir = tempfile::tempdir().unwrap();
+    let keyring = Arc::new(MemoryKeyring::default());
+    let app = app(&base, dir.path(), &keyring);
+    app.sign_in("alex".into(), PASSWORD.into()).unwrap();
+    app.sync().unwrap();
+    let mine = app.vaults().unwrap().into_iter().find(|v| v.is_owner).unwrap().id;
+
+    // Finding people: by address, never yourself; nobody there means invite
+    assert!(failed(app.find_person(mine.clone(), "alex@vaultspec.me".into())).contains("That's you"));
+    assert_eq!(app.find_person(mine.clone(), "new@example.com".into()).unwrap(), None);
+    let sam = app.find_person(mine.clone(), "Sam@Example.com".into()).unwrap().unwrap();
+    assert_eq!((sam.user_id.as_str(), sam.key), (SAM, PersonKey::New));
+
+    // Sharing: wrapped for Sam, signed by alex, and Sam's key is remembered
+    app.share_vault(mine.clone(), "sam@example.com".into(), VaultRole::Editor, None).unwrap();
+    assert!(failed(app.share_vault(mine.clone(), "sam@example.com".into(), VaultRole::Viewer, None)).contains("already has access"));
+    let sharing = app.vault_sharing(mine.clone()).unwrap();
+    assert!(sharing.can_share && sharing.can_invite && !sharing.can_leave);
+    let sam_row = sharing.members.iter().find(|m| m.user_id == SAM).unwrap();
+    assert_eq!((sam_row.role.clone(), sam_row.grant, sam_row.key), (VaultRole::Editor, GrantCheck::Verified, Some(PersonKey::Same)));
+    assert_eq!(sam_row.added_by.as_deref(), Some("alex@vaultspec.me"));
+    assert_eq!(sharing.members[0].grant, GrantCheck::Owner);
+    app.change_member_role(mine.clone(), SAM.into(), VaultRole::Viewer).unwrap();
+    let sam_row = app.vault_sharing(mine.clone()).unwrap().members.into_iter().find(|m| m.user_id == SAM).unwrap();
+    assert_eq!((sam_row.role, sam_row.grant), (VaultRole::Viewer, GrantCheck::Verified));
+
+    // A vault Sam shared: Sam signed alex's access
+    assert_eq!(app.vault_sharing(FAMILY.into()).unwrap().my_grant, GrantCheck::Verified);
+
+    // Sam starts again with new keys: comparing fingerprints comes first
+    let new_keys = pass_core::vsp::PrivateKeys::generate();
+    {
+        let mut m = mock.lock().unwrap();
+        let public = new_keys.public_keys();
+        let p = m.people.get_mut(SAM).unwrap();
+        p["public_keys"] = serde_json::to_value(public.to_json()).unwrap();
+        p["public_keys_signature"] = serde_json::to_value(new_keys.sign(&public.bundle_message())).unwrap();
+        m.members.get_mut(&mine).unwrap().retain(|x| x["user_id"] != SAM);
+    }
+    let changed = app.find_person(mine.clone(), "sam@example.com".into()).unwrap().unwrap();
+    assert_eq!(changed.key, PersonKey::Changed);
+    assert!(failed(app.share_vault(mine.clone(), "sam@example.com".into(), VaultRole::Viewer, None)).contains("Compare fingerprints"));
+    assert!(failed(app.share_vault(mine.clone(), "sam@example.com".into(), VaultRole::Viewer, Some(sam.fingerprint.clone()))).contains("Compare fingerprints"));
+    app.share_vault(mine.clone(), "sam@example.com".into(), VaultRole::Viewer, Some(changed.fingerprint.clone())).unwrap();
+    app.remove_member(mine.clone(), SAM.into()).unwrap();
+    assert_eq!(app.vault_sharing(mine.clone()).unwrap().members.len(), 1);
+
+    // Inviting someone without Pass; sharing once they've set it up
+    assert!(failed(app.invite_to_vault(mine.clone(), "sam@example.com".into(), VaultRole::Viewer)).contains("Share with them directly"));
+    app.invite_to_vault(mine.clone(), "new@example.com".into(), VaultRole::Editor).unwrap();
+    let invite = app.vault_sharing(mine.clone()).unwrap().invites.remove(0);
+    assert_eq!((invite.email.as_str(), invite.role.clone(), invite.has_pass), ("new@example.com", VaultRole::Editor, false));
+    assert!(failed(app.share_with_invited(mine.clone(), invite.id.clone(), None)).contains("haven't set up"));
+    {
+        let mut m = mock.lock().unwrap();
+        m.invites.get_mut(&mine).unwrap()[0]["user_id"] = json!(DANA);
+    }
+    app.share_with_invited(mine.clone(), invite.id.clone(), None).unwrap();
+    let after = app.vault_sharing(mine.clone()).unwrap();
+    assert!(after.invites.is_empty() && after.members.iter().any(|m| m.user_id == DANA && m.role == VaultRole::Editor));
+    app.invite_to_vault(mine.clone(), "later@example.com".into(), VaultRole::Viewer).unwrap();
+    let id = app.vault_sharing(mine.clone()).unwrap().invites[0].id.clone();
+    app.cancel_vault_invite(mine.clone(), id).unwrap();
+    assert!(app.vault_sharing(mine.clone()).unwrap().invites.is_empty());
+
+    // A vault Sam shared: alex's grant checks out; leaving takes it off this device
+    let family = app.vault_sharing(FAMILY.into()).unwrap();
+    assert!(family.can_leave && !family.can_share);
+    assert_eq!(family.my_grant, GrantCheck::Failed, "Sam signed it with the keys Sam has since replaced");
+    assert!(failed(app.leave_vault(mine.clone())).contains("Delete it instead"));
+    app.leave_vault(FAMILY.into()).unwrap();
+    assert!(app.vaults().unwrap().iter().all(|v| v.id != FAMILY));
+    app.sync().unwrap();
+    assert!(app.vaults().unwrap().iter().all(|v| v.id != FAMILY));
+
+    // Joining Acme: its record is checked from the invitation's first hash, and a private work vault is made
+    let invites = app.org_invites().unwrap();
+    assert_eq!((invites[0].org_name.as_str(), invites[0].role.as_str()), ("Acme", "Member"));
+    app.accept_org_invite(invites[0].id.clone()).unwrap();
+    let orgs = app.organisations().unwrap();
+    assert_eq!((orgs[0].id.as_str(), orgs[0].problem.clone(), orgs[0].can_create_vaults), (ORG, None, false));
+    let vaults = app.vaults().unwrap();
+    let private = vaults.iter().find(|v| v.org_id.as_deref() == Some(ORG) && v.name == "Private").expect("private vault");
+    assert_eq!(private.org_name.as_deref(), Some("Acme"));
+    let p = app.vault_sharing(private.id.clone()).unwrap();
+    assert!(p.is_private && !p.can_share && !p.can_leave);
+    assert_eq!(p.note.as_deref(), Some("Acme's owners can open these vaults"));
+    assert!(failed(app.leave_vault(private.id.clone())).contains("stays with you"));
+    app.sync().unwrap();
+    assert_eq!(app.vaults().unwrap().iter().filter(|v| v.name == "Private").count(), 1, "only one");
+
+    // In Acme's vaults: colleagues the record confirms; no invitations
+    let eng = app.vault_sharing(ENGINEERING.into()).unwrap();
+    assert!(eng.can_share && !eng.can_invite);
+    assert_eq!(eng.my_grant, GrantCheck::Verified);
+    let colleagues = app.colleagues(ENGINEERING.into()).unwrap();
+    assert_eq!(colleagues.iter().map(|c| c.email.as_str()).collect::<Vec<_>>(), ["dana@acme.example"]);
+    assert!(failed(app.find_person(ENGINEERING.into(), "sam@example.com".into())).contains("isn't confirmed"));
+    assert!(failed(app.invite_to_vault(ENGINEERING.into(), "x@example.com".into(), VaultRole::Viewer)).contains("Only people in Acme"));
+    app.share_vault(ENGINEERING.into(), "dana@acme.example".into(), VaultRole::Viewer, None).unwrap();
+    let dana = app.vault_sharing(ENGINEERING.into()).unwrap().members.into_iter().find(|m| m.user_id == DANA).unwrap();
+    assert_eq!((dana.grant, dana.key), (GrantCheck::Verified, Some(PersonKey::Same)));
+
+    // An organisation whose record changes under this device stops being trusted
+    {
+        let mut m = mock.lock().unwrap();
+        m.orgs[0]["log_head"] = json!("ab".repeat(32));
+    }
+    app.sync().unwrap();
+    assert!(app.organisations().unwrap()[0].problem.as_deref().unwrap().contains("doesn't check out"));
+    assert!(failed(app.share_vault(ENGINEERING.into(), "dana@acme.example".into(), VaultRole::Editor, None)).contains("doesn't check out"));
+
+    // Links to one item: the secret stays in the link
+    let item = app.items(Some(mine.clone()), String::new()).unwrap()[0].id.clone();
+    assert!(app.item_link_options(item.clone()).unwrap().can_link);
+    assert!(failed(app.create_item_link(item.clone(), false, false, 7, "nope".into())).contains("email"));
+    let made = app.create_item_link(item.clone(), false, false, 7, "a@b.co".into()).unwrap();
+    let url = made.url.clone().unwrap();
+    assert!(url.starts_with(&format!("https://pass.vaultspec.me/s/{}#", made.id)));
+    assert_eq!(made.summary, "Ends in 7 days · Not opened yet");
+    {
+        let m = mock.lock().unwrap();
+        let stored = m.links[0].to_string();
+        assert!(!stored.contains(url.split('#').nth(1).unwrap()), "the server never gets the secret");
+    }
+    assert!(app.shared_vaults().unwrap().iter().any(|v| v.vault_id == ENGINEERING && v.people == 3));
+    let listed = app.item_links(Some(item.clone())).unwrap();
+    assert_eq!((listed[0].url.clone(), listed[0].emails.clone(), listed[0].active), (Some(url), vec!["a@b.co".to_string()], true));
+    app.update_item_link(made.id.clone(), true, 0).unwrap();
+    assert_eq!(app.item_links(None).unwrap()[0].summary, "View once, ends in 30 days");
+    app.revoke_item_link(made.id.clone()).unwrap();
+    app.revoke_item_link(made.id).unwrap();
+    assert!(app.item_links(None).unwrap().is_empty());
+
+    // Reports: only for an organisation's vaults, the same thing once, sent with the next sync
+    let staging = app.items(Some(ENGINEERING.into()), String::new()).unwrap()[0].id.clone();
+    app.report_item_use(item.clone(), ItemUse::Copied);
+    app.report_item_use(staging.clone(), ItemUse::Copied);
+    app.report_item_use(staging.clone(), ItemUse::Copied);
+    app.report_item_use(staging.clone(), ItemUse::Viewed);
+    app.export_vaults(ExportKind::Json, vec![mine.clone(), ENGINEERING.into()], None).unwrap();
+    app.send_reports();
+    let events = mock.lock().unwrap().events.clone();
+    let kinds: Vec<&str> = events.iter().map(|e| e["type"].as_str().unwrap()).collect();
+    assert_eq!(kinds, ["item.copied", "item.viewed", "vault.exported"]);
+    assert!(events.iter().all(|e| e["vault_id"] == ENGINEERING));
+}

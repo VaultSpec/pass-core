@@ -29,6 +29,9 @@ pub enum Error {
     /// The server's answer didn't have the shape the protocol says.
     #[error("unexpected answer from the server: {0}")]
     Protocol(String),
+    /// Refused on this device, with a message ready to show ("Their key changed. Compare fingerprints…").
+    #[error("{0}")]
+    Refused(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

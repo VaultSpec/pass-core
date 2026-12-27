@@ -11,9 +11,10 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     let addr = args.iter().position(|a| a == "--addr").and_then(|i| args.get(i + 1)).cloned().unwrap_or_else(|| "127.0.0.1:8790".into());
     let password = args.iter().position(|a| a == "--password").and_then(|i| args.get(i + 1)).cloned().unwrap_or_else(|| mock::PASSWORD.into());
-    let (base, _mock) = mock::start_with(&addr, &password, args.iter().any(|a| a == "--second-password"), args.iter().any(|a| a == "--two-factor"));
+    let (base, mock_state) = mock::start_with(&addr, &password, args.iter().any(|a| a == "--second-password"), args.iter().any(|a| a == "--two-factor"));
     if args.iter().any(|a| a == "--demo") {
         demo(&base, &password);
+        mock::sharing_demo(&mock_state);
     }
     println!("Mock VaultSpec servers at {base}");
     loop {

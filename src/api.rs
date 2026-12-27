@@ -206,6 +206,131 @@ pub struct VaultMembers {
     pub members: Vec<VaultMember>,
     #[serde(default)]
     pub teams: Vec<VaultTeamShare>,
+    /// Only admins see these.
+    #[serde(default)]
+    pub invites: Vec<VaultInvite>,
+}
+
+/// An invitation to a vault for someone without Pass.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct VaultInvite {
+    pub id: String,
+    pub email: String,
+    pub role: Role,
+    #[serde(default)]
+    pub invited_by: String,
+    #[serde(default)]
+    pub expires_at: String,
+    /// Set once they've set up Pass: share with them then.
+    #[serde(default)]
+    pub user_id: Option<String>,
+}
+
+/// One of your links to an item (api.md "Links to one item").
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct RemoteLink {
+    pub id: String,
+    pub item_id: String,
+    pub owner: Envelope,
+    #[serde(default)]
+    pub emails: Vec<String>,
+    #[serde(default)]
+    pub once: bool,
+    #[serde(default)]
+    pub views: u64,
+    pub expires_at: String,
+    pub status: String,
+}
+
+/// A vault you can open that others can too.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct SharedVault {
+    pub id: String,
+    #[serde(default)]
+    pub people: u64,
+    #[serde(default)]
+    pub invites: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct SharedList {
+    #[serde(default)]
+    pub links: Vec<RemoteLink>,
+    #[serde(default)]
+    pub vaults: Vec<SharedVault>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct NewLink {
+    pub id: String,
+    pub vault_id: String,
+    pub item_id: String,
+    pub access_hash: String,
+    pub data: Envelope,
+    pub owner: Envelope,
+    pub once: bool,
+    pub expires_at: String,
+    pub emails: Vec<String>,
+}
+
+/// An invitation to join an organisation, sent to your address.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct OrgInvite {
+    pub id: String,
+    pub org_id: String,
+    pub org_name: String,
+    #[serde(default)]
+    pub role: String,
+    #[serde(default)]
+    pub invited_by: String,
+    #[serde(default)]
+    pub expires_at: String,
+    /// The hash of the organisation's first log entry.
+    pub log_hash: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct OrgPerson {
+    pub user_id: String,
+    pub email: String,
+    #[serde(default)]
+    pub role: String,
+    #[serde(default)]
+    pub status: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct OrgLog {
+    pub entries: Vec<crate::org::LogEntry>,
+    #[serde(default)]
+    pub keys: std::collections::BTreeMap<String, KeysJson>,
+}
+
+/// What the apps report to an organisation's activity log (api.md "Activity").
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReportedEvent {
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub vault_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub item_id: Option<String>,
+}
+
+/// What makes a vault an organisation's (api.md "Organisation vaults").
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct OrgVaultFields {
+    pub org_id: String,
+    /// `shared` or `private`.
+    pub kind: String,
+    pub grant_signature: Signature,
+    pub recovery_key: RecoveryGrant,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct RecoveryGrant {
+    pub wrapped: WrappedKey,
+    pub epoch: u64,
+    pub grant_signature: Signature,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -565,6 +690,90 @@ impl PassClient {
 
     pub fn members(&self, vault: &str) -> Result<VaultMembers, Error> {
         self.call("GET", &format!("/vaults/{}/members", encode(vault)), None)
+    }
+
+    /// Someone with a verified account; 404 `not_found` when nobody is (invite them then).
+    pub fn lookup(&self, email: &str) -> Result<UserKeys, Error> {
+        self.call("POST", "/users/lookup", Some(serde_json::json!({ "email": email })))
+    }
+
+    pub fn add_member(&self, vault: &str, user: &str, role: Role, wrapped_key: &WrappedKey, grant_signature: &Signature, key_epoch: u64) -> Result<(), Error> {
+        let mut body = serde_json::json!({ "user_id": user, "role": role, "wrapped_key": wrapped_key, "grant_signature": grant_signature });
+        if key_epoch > 1 {
+            body["key_epoch"] = key_epoch.into();
+        }
+        self.call::<Value>("POST", &format!("/vaults/{}/members", encode(vault)), Some(body)).map(|_| ())
+    }
+
+    pub fn update_member(&self, vault: &str, user: &str, role: Role, grant_signature: &Signature, key_epoch: u64) -> Result<(), Error> {
+        let mut body = serde_json::json!({ "role": role, "grant_signature": grant_signature });
+        if key_epoch > 1 {
+            body["key_epoch"] = key_epoch.into();
+        }
+        self.call::<Value>("PATCH", &format!("/vaults/{}/members/{}", encode(vault), encode(user)), Some(body)).map(|_| ())
+    }
+
+    /// Removes someone, or yourself to leave.
+    pub fn remove_member(&self, vault: &str, user: &str) -> Result<(), Error> {
+        self.call::<Value>("DELETE", &format!("/vaults/{}/members/{}", encode(vault), encode(user)), None).map(|_| ())
+    }
+
+    pub fn invite(&self, vault: &str, email: &str, role: Role) -> Result<VaultInvite, Error> {
+        self.call("POST", &format!("/vaults/{}/invites", encode(vault)), Some(serde_json::json!({ "email": email, "role": role })))
+    }
+
+    pub fn cancel_invite(&self, vault: &str, id: &str) -> Result<(), Error> {
+        self.call::<Value>("DELETE", &format!("/vaults/{}/invites/{}", encode(vault), encode(id)), None).map(|_| ())
+    }
+
+    pub fn create_org_vault(&self, id: &str, metadata: &Envelope, wrapped_key: &WrappedKey, org: &OrgVaultFields) -> Result<RemoteVault, Error> {
+        let mut body = serde_json::json!({ "id": id, "metadata": metadata, "wrapped_key": wrapped_key });
+        if let (Some(b), Ok(Value::Object(fields))) = (body.as_object_mut(), serde_json::to_value(org)) {
+            b.extend(fields);
+        }
+        self.call("POST", "/vaults", Some(body))
+    }
+
+    // ─── Links to one item ───────────────────────────────────────────────────
+
+    pub fn shared(&self) -> Result<SharedList, Error> {
+        self.call("GET", "/shared", None)
+    }
+
+    pub fn create_link(&self, link: &NewLink) -> Result<RemoteLink, Error> {
+        let body = serde_json::to_value(link).map_err(|e| Error::Json(e.to_string()))?;
+        self.call("POST", "/item-links", Some(body))
+    }
+
+    pub fn update_link(&self, id: &str, once: bool, expires_at: &str) -> Result<RemoteLink, Error> {
+        self.call("PATCH", &format!("/item-links/{}", encode(id)), Some(serde_json::json!({ "once": once, "expires_at": expires_at })))
+    }
+
+    pub fn revoke_link(&self, id: &str) -> Result<(), Error> {
+        self.call::<Value>("DELETE", &format!("/item-links/{}", encode(id)), None).map(|_| ())
+    }
+
+    // ─── Organisations ───────────────────────────────────────────────────────
+
+    pub fn org_invites(&self) -> Result<Vec<OrgInvite>, Error> {
+        self.call("GET", "/org-invites", None)
+    }
+
+    pub fn answer_org_invite(&self, id: &str, accept: bool) -> Result<(), Error> {
+        self.call::<Value>("POST", &format!("/org-invites/{}/{}", encode(id), if accept { "accept" } else { "decline" }), None).map(|_| ())
+    }
+
+    pub fn org_log(&self, org: &str, after: u64) -> Result<OrgLog, Error> {
+        self.call("GET", &format!("/orgs/{}/log?after={after}", encode(org)), None)
+    }
+
+    pub fn org_people(&self, org: &str) -> Result<Vec<OrgPerson>, Error> {
+        self.call("GET", &format!("/orgs/{}/people", encode(org)), None)
+    }
+
+    /// Up to 200 at once.
+    pub fn report(&self, org: &str, events: &[ReportedEvent]) -> Result<(), Error> {
+        self.call::<Value>("POST", &format!("/orgs/{}/events", encode(org)), Some(serde_json::json!({ "events": events }))).map(|_| ())
     }
 
     /// All or nothing. 409 `key_changed`, `vault_changed`, `recovery_changed`, `team_key_first`: sync and start again.

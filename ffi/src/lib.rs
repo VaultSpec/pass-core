@@ -68,7 +68,9 @@ impl From<pass_core::Error> for PassError {
 
 type R<T> = Result<T, PassError>;
 
+mod share;
 mod ssh;
+pub use share::*;
 pub use ssh::*;
 
 // ─── What the app provides ───────────────────────────────────────────────────
@@ -513,6 +515,10 @@ struct State {
     breach: Option<(std::collections::HashMap<String, u64>, std::collections::HashMap<String, u64>)>,
     /// A file read for importing, until it's imported or the import screen closes.
     pending_import: Option<pass_core::import::ImportResult>,
+    /// Organisations whose signed record didn't check out on the last sync, and why.
+    org_problems: std::collections::HashMap<String, pass_core::share::OrgProblem>,
+    /// Activity waiting to be reported to organisations; kept across locking.
+    reports: pass_core::share::Reports,
 }
 
 struct KeptCloud {
@@ -904,8 +910,15 @@ impl PassApp {
         locked(&s)?;
         let result = self.pass.sync(s.cache.revision)?;
         s.cache.apply(result);
+        self.check_orgs(&mut s);
         self.after_change(&mut s)?;
-        Ok(SyncSummary { vaults: s.opened.vaults.len() as u32, items: s.opened.items.len() as u32, problems: s.opened.problems.len() as u32 })
+        let summary = SyncSummary { vaults: s.opened.vaults.len() as u32, items: s.opened.items.len() as u32, problems: s.opened.problems.len() as u32 };
+        let waiting = !s.reports.is_empty();
+        drop(s);
+        if waiting {
+            self.send_reports_now();
+        }
+        Ok(summary)
     }
 
     pub fn vaults(&self) -> R<Vec<Vault>> {
@@ -1709,7 +1722,7 @@ impl PassApp {
             return Err(failed(&format!("Use at least {} characters for the export password.", pass_core::export::PASSWORD_MIN)));
         }
         let plain = {
-            let s = self.guard();
+            let mut s = self.guard();
             locked(&s)?;
             let no_export = no_export(&s.cache.orgs);
             let names: Vec<(String, String, String)> = s
@@ -1725,6 +1738,8 @@ impl PassApp {
             if names.is_empty() {
                 return Err(failed("Choose a vault to export."));
             }
+            let ids: Vec<String> = names.iter().map(|n| n.0.clone()).collect();
+            self.note_export(&mut s, &ids);
             let vaults: Vec<pass_core::export::ExportVault> = names
                 .iter()
                 .map(|(id, name, icon)| pass_core::export::ExportVault {

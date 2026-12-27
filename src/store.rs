@@ -47,6 +47,9 @@ pub struct Cache {
     /// Each person's key hash, remembered the first time ([`crate::rotate::check_pin`]).
     #[serde(default)]
     pub key_pins: BTreeMap<String, String>,
+    /// Each organisation's signed log as this device last checked it, and the first entry's hash from the invite.
+    #[serde(default)]
+    pub org_pins: BTreeMap<String, crate::share::OrgPin>,
     /// The SSH agent's settings and activity log, kept on this device only.
     #[serde(default)]
     pub ssh: crate::ssh::policy::Saved,

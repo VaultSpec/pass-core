@@ -46,6 +46,10 @@ using (var app = new PassApp(config, keyring)) {
     Throws<PassException.Locked>("SSH keys while locked", () => app.SshKeys());
     Throws<PassException.Locked>("SSH agent settings while locked", () => app.SshSettings());
     Check("the SSH agent isn't running until started", !app.SshAgentRunning());
+    Throws<PassException.Locked>("vault sharing while locked", () => app.VaultSharing("v"));
+    Throws<PassException.Locked>("organisations while locked", () => app.Organisations());
+    Throws<PassException.Locked>("item links while locked", () => app.ItemLinks(null));
+    app.ReportItemUse("i", ItemUse.Copied);
     keyring.Set("pass-refresh", "old");
     app.SignOut();
     Check("signing out clears the keyring through the callback", keyring.Get("pass-refresh") == null && keyring.Deletes > 0);
@@ -55,6 +59,10 @@ Check("signing out erased the local data folder", !Directory.Exists(dir));
 var newKey = PassCore.GenerateSshKey("alex@windows");
 Check("a new SSH key is an OpenSSH Ed25519 key", newKey.privateKey.StartsWith("-----BEGIN OPENSSH PRIVATE KEY-----") && newKey.publicKey.StartsWith("ssh-ed25519 ") && newKey.publicKey.EndsWith(" alex@windows"));
 Check("its public key reads back", PassCore.SshKeyInfo(newKey.publicKey) is { kind: "Ed25519" });
+
+Check("sharing roles, least first", PassCore.SharingRoles().SequenceEqual(new[] { VaultRole.Viewer, VaultRole.Editor, VaultRole.Admin }));
+Check("role names", PassCore.VaultRoleName(VaultRole.Editor) == "Can edit" && PassCore.VaultRoleHint(VaultRole.Admin) == "Also shares the vault and manages people");
+Check("link addresses", PassCore.ParseLinkEmails("A@x.com, b@y.org") is { Length: 2 } && PassCore.ParseLinkEmails("nope") == null);
 
 Console.WriteLine(failures == 0 ? "All passed." : $"{failures} failed.");
 return failures == 0 ? 0 : 1;
