@@ -484,7 +484,9 @@ fn importing_and_exporting() {
 struct Prompts {
     answers: Mutex<Vec<Option<vaultspec_pass_ffi::SshApproval>>>,
     seen: Mutex<Vec<vaultspec_pass_ffi::SshApprovalRequest>>,
-    unlocks: Mutex<u32>,
+    unlocks: Mutex<Vec<vaultspec_pass_ffi::SshUnlockRequest>>,
+    /// What the unlock prompt does: unlock this app with the password and answer this.
+    unlock_with: Mutex<Option<(std::sync::Weak<PassApp>, vaultspec_pass_ffi::SshUnlock)>>,
 }
 
 impl vaultspec_pass_ffi::SshAgentDelegate for Prompts {
@@ -492,9 +494,15 @@ impl vaultspec_pass_ffi::SshAgentDelegate for Prompts {
         self.seen.lock().unwrap().push(request);
         self.answers.lock().unwrap().pop().flatten()
     }
-    fn unlock(&self) -> bool {
-        *self.unlocks.lock().unwrap() += 1;
-        false
+    fn unlock(&self, request: vaultspec_pass_ffi::SshUnlockRequest) -> vaultspec_pass_ffi::SshUnlock {
+        self.unlocks.lock().unwrap().push(request);
+        match self.unlock_with.lock().unwrap().clone() {
+            Some((app, answer)) => {
+                app.upgrade().unwrap().unlock(PASSWORD.into()).unwrap();
+                answer
+            }
+            None => vaultspec_pass_ffi::SshUnlock::Denied,
+        }
     }
     fn activity_changed(&self) {}
 }
@@ -509,6 +517,24 @@ fn agent_call(path: &str, request: &[u8]) -> Vec<u8> {
     let mut body = vec![0u8; u32::from_be_bytes(len) as usize];
     c.read_exact(&mut body).unwrap();
     body
+}
+
+/// Several requests over one connection, as ssh and ssh-keygen send them.
+fn agent_session(path: &str, requests: &[&[u8]]) -> Vec<Vec<u8>> {
+    use std::io::{Read, Write};
+    let mut c = std::os::unix::net::UnixStream::connect(path).unwrap();
+    requests
+        .iter()
+        .map(|request| {
+            c.write_all(&(request.len() as u32).to_be_bytes()).unwrap();
+            c.write_all(request).unwrap();
+            let mut len = [0u8; 4];
+            c.read_exact(&mut len).unwrap();
+            let mut body = vec![0u8; u32::from_be_bytes(len) as usize];
+            c.read_exact(&mut body).unwrap();
+            body
+        })
+        .collect()
 }
 
 fn ssh_string(b: &[u8]) -> Vec<u8> {
@@ -579,10 +605,32 @@ fn the_ssh_agent_asks_before_signing() {
     assert_eq!(app.ssh_settings().unwrap().approval, SshApproval::UntilLocked);
 
     // Locked: ssh asks Pass to unlock; nothing is offered while it stays locked
+    use vaultspec_pass_ffi::SshUnlock;
+    let count = |r: &[u8]| u32::from_be_bytes(r[1..5].try_into().unwrap());
     app.lock();
-    assert_eq!(u32::from_be_bytes(agent_call(&path, &[11])[1..5].try_into().unwrap()), 0);
-    assert_eq!(*prompts.unlocks.lock().unwrap(), 1);
-    app.unlock(PASSWORD.into()).unwrap();
+    assert_eq!(count(&agent_call(&path, &[11])), 0);
+    let unlocks = prompts.unlocks.lock().unwrap().clone();
+    assert_eq!(unlocks.len(), 1);
+    assert!(!unlocks[0].client.is_empty() && !unlocks[0].app_name.is_empty() && !unlocks[0].forwarded);
+
+    // Allowed and unlocked in the prompt: the keys are offered and that connection signs without asking again,
+    // once; another connection asks as usual
+    let asked = prompts.seen.lock().unwrap().len();
+    *prompts.unlock_with.lock().unwrap() = Some((Arc::downgrade(&app), SshUnlock::Authorized));
+    let replies = agent_session(&path, &[&[11], &sign, &sign]);
+    assert_eq!(count(&replies[0]), 1);
+    assert_eq!(replies[1][0], 14, "signed after unlocking in the prompt");
+    assert_eq!(prompts.seen.lock().unwrap().len(), asked + 1, "the second signature on that connection asked");
+    assert_eq!(replies[2], [5], "and was refused");
+
+    // Unlocked in the main window instead: the keys are offered, but signing still asks
+    app.lock();
+    *prompts.unlock_with.lock().unwrap() = Some((Arc::downgrade(&app), SshUnlock::Unlocked));
+    prompts.answers.lock().unwrap().push(None);
+    let replies = agent_session(&path, &[&[11], &sign]);
+    assert_eq!((count(&replies[0]), replies[1].as_slice()), (1, &[5u8][..]));
+    assert_eq!(prompts.seen.lock().unwrap().len(), asked + 2);
+    assert_eq!(prompts.unlocks.lock().unwrap().len(), 3);
     app.clear_ssh_activity().unwrap();
     assert!(app.ssh_activity().unwrap().is_empty());
     app.ssh_agent_stop();

@@ -46,6 +46,8 @@ fn demo(base: &str, password: &str) {
     let app = vaultspec_pass_ffi::PassApp::new(config, std::sync::Arc::new(Keys(Default::default()))).expect("demo client");
     app.sign_in("alex".into(), password.into()).expect("demo sign-in");
     app.sync().expect("demo sync");
+    // A real key, so the SSH agent can offer and sign with it
+    let ssh = vaultspec_pass_ffi::generate_ssh_key("alex@example".into());
     let vault = app.vaults().expect("vaults")[0].id.clone();
     let items = [
         json!({"type": "login", "title": "Netflix", "username": "alex@example.com", "password": "demo-pass-1", "urls": ["https://www.netflix.com"], "favorite": true}),
@@ -61,7 +63,7 @@ fn demo(base: &str, password: &str) {
         json!({"type": "bank_account", "title": "Salary Account", "bank_name": "ICICI Bank", "account_holder": "Alex Doe", "account_number": "000000000000"}),
         json!({"type": "bank_account", "title": "Savings", "bank_name": "Kotak Mahindra Bank", "account_holder": "Alex Doe", "account_number": "111111111111"}),
         json!({"type": "note", "title": "Wi-Fi at home", "notes": "Router in the hall cupboard."}),
-        json!({"type": "ssh_key", "title": "Build server key", "key_type": "ssh-ed25519", "public_key": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAOhB7/zzhC+HXDdGOdLwJln5NYwm6UNXx3chmQSVTG4 alex@example"}),
+        json!({"type": "ssh_key", "title": "Build server key", "key_type": "ssh-ed25519", "public_key": ssh.public_key, "private_key": ssh.private_key}),
         json!({"type": "environment", "title": "acme-api / development", "variables": [
             {"key": "DATABASE_URL", "value": "postgres://dev:demo@localhost/acme", "secret": true},
             {"key": "LOG_LEVEL", "value": "debug", "secret": false},

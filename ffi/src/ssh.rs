@@ -68,14 +68,38 @@ pub struct SshApprovalRequest {
     pub suggested: SshApproval,
 }
 
+/// Pass is locked and a program wants its SSH keys, for the unlock prompt.
+#[derive(uniffi::Record, Clone, Debug, PartialEq, Eq)]
+pub struct SshUnlockRequest {
+    /// The app it's for: "konsole", "code", "claude".
+    pub app_name: String,
+    /// What connected: "ssh", "git → ssh".
+    pub client: String,
+    /// The connection is forwarded from another computer: what's asking may not be you.
+    pub forwarded: bool,
+}
+
+/// How the unlock prompt ended.
+#[derive(uniffi::Enum, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SshUnlock {
+    /// Refused, closed, timed out, or Pass is still locked.
+    Denied,
+    /// You chose Allow and unlocked Pass in the prompt: the connection's next signature is allowed.
+    Authorized,
+    /// Pass was unlocked some other way (its main window): its keys are offered, and signing asks as usual.
+    Unlocked,
+}
+
 /// The app's side of the agent. Both calls come from the agent's threads, and may wait for you (return within a
 /// minute or so: ssh gives up after a while).
 #[uniffi::export(with_foreign)]
 pub trait SshAgentDelegate: Send + Sync {
     /// Shows the prompt; None to refuse (or when you close it or it times out).
     fn approve(&self, request: SshApprovalRequest) -> Option<SshApproval>;
-    /// Pass is locked and ssh wants its keys: show Pass to unlock, and return whether it was.
-    fn unlock(&self) -> bool;
+    /// Pass is locked and a program wants its keys: ask whether to allow it and, if so, for the PIN, password or
+    /// fingerprint (as the person unlocks Pass). Authorized also allows that connection's next signature, so it
+    /// doesn't ask twice (a forwarded one still asks).
+    fn unlock(&self, request: SshUnlockRequest) -> SshUnlock;
     /// The activity log has a new entry.
     fn activity_changed(&self);
 }
@@ -179,6 +203,8 @@ pub(crate) struct Agent {
     approvals: Mutex<Approvals>,
     /// One prompt at a time.
     prompt: Mutex<()>,
+    /// One unlock prompt at a time: others wait for it, then find Pass unlocked or not.
+    unlock_prompt: Mutex<()>,
     /// Goes up when Pass locks or the settings change: an answer to a prompt shown before then doesn't count.
     generation: AtomicU64,
     keys: Mutex<HashMap<(String, u64), Arc<SigningKey>>>,
@@ -207,11 +233,23 @@ fn vault_name(v: &pass_core::store::OpenVault) -> String {
 
 impl PassApp {
     /// The keys the agent offers now, unlocking first if Pass is locked.
-    fn agent_identities(&self) -> Vec<Identity> {
+    fn agent_identities(&self, client: &Client) -> Vec<Identity> {
         if self.guard().unlocked.is_none() {
             let Some(d) = self.ssh.delegate() else { return vec![] };
-            if !d.unlock() {
-                return vec![];
+            let _one = take(&self.ssh.unlock_prompt);
+            if self.guard().unlocked.is_none() {
+                #[cfg(target_os = "linux")]
+                let app_name = pass_core::ssh::server::app_of(client.pid).name;
+                #[cfg(not(target_os = "linux"))]
+                let app_name = client.name.clone();
+                let request = SshUnlockRequest { app_name: policy::clean(&app_name, 60), client: policy::clean(&client.name, 80), forwarded: client.is_forwarded() };
+                let answer = d.unlock(request);
+                if answer == SshUnlock::Denied || self.guard().unlocked.is_none() {
+                    return vec![];
+                }
+                if answer == SshUnlock::Authorized && !client.is_forwarded() {
+                    client.authorize_once();
+                }
             }
         }
         let s = self.guard();
@@ -281,6 +319,11 @@ impl PassApp {
             SignPurpose::Login { user } => format!("sign in to {} as {}", host.unwrap_or_else(|| "a server that isn't verified".into()), policy::clean(user, 64)),
             other => policy::clean(&other.summary(), 120),
         };
+        // You just unlocked Pass from this connection's prompt: that was the approval
+        if !forwarded && client.take_authorized() {
+            self.agent_log(identity, client, &text, true);
+            return true;
+        }
         let covered = |a: &Approvals| a.covers(&identity.item_id, &app, forwarded, Instant::now(), server::is_running);
         if covered(&take(&self.ssh.approvals)) {
             self.agent_log(identity, client, &text, true);
@@ -332,7 +375,7 @@ impl PassApp {
             let app: Weak<PassApp> = Arc::downgrade(&self);
             let handler: server::Handler = Arc::new(move |request: &[u8], client: &Client| {
                 let Some(app) = app.upgrade() else { return vec![5] };
-                protocol::respond(request, client, &|| app.agent_identities(), &|i, p, c| app.agent_approve(i, p, c))
+                protocol::respond(request, client, &|| app.agent_identities(client), &|i, p, c| app.agent_approve(i, p, c))
             });
             let path = server::socket_path();
             let mut running = take(&self.ssh.server);

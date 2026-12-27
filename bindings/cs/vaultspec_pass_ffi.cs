@@ -728,7 +728,7 @@ static class _UniFFILib {
     );
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void UniffiCallbackInterfaceSshAgentDelegateMethod1(
-        ulong @uniffiHandle,ref sbyte @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
+        ulong @uniffiHandle,RustBuffer @request,ref RustBuffer @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
     );
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void UniffiCallbackInterfaceSshAgentDelegateMethod2(
@@ -1728,7 +1728,7 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
-    public static extern sbyte uniffi_vaultspec_pass_ffi_fn_method_sshagentdelegate_unlock(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_sshagentdelegate_unlock(IntPtr @ptr,RustBuffer @request,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -3563,8 +3563,8 @@ static class _UniFFILib {
         }
         {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_sshagentdelegate_unlock();
-            if (checksum != 4374) {
-                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_sshagentdelegate_unlock` checksum `4374`, library returned `{checksum}`");
+            if (checksum != 13016) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_sshagentdelegate_unlock` checksum `13016`, library returned `{checksum}`");
             }
         }
         {
@@ -6602,9 +6602,11 @@ public interface SshAgentDelegate {
     /// </summary>
     SshApproval? Approve(SshApprovalRequest @request);
     /// <summary>
-    /// Pass is locked and ssh wants its keys: show Pass to unlock, and return whether it was.
+    /// Pass is locked and a program wants its keys: ask whether to allow it and, if so, for the PIN, password or
+    /// fingerprint (as the person unlocks Pass). Authorized also allows that connection's next signature, so it
+    /// doesn't ask twice (a forwarded one still asks).
     /// </summary>
-    bool Unlock();
+    SshUnlock Unlock(SshUnlockRequest @request);
     /// <summary>
     /// The activity log has a new entry.
     /// </summary>
@@ -6715,12 +6717,14 @@ public class SshAgentDelegateImpl : SshAgentDelegate, IDisposable {
     
     
     /// <summary>
-    /// Pass is locked and ssh wants its keys: show Pass to unlock, and return whether it was.
+    /// Pass is locked and a program wants its keys: ask whether to allow it and, if so, for the PIN, password or
+    /// fingerprint (as the person unlocks Pass). Authorized also allows that connection's next signature, so it
+    /// doesn't ask twice (a forwarded one still asks).
     /// </summary>
-    public bool Unlock() {
-        return CallWithPointer(thisPtr => FfiConverterBoolean.INSTANCE.Lift(
+    public SshUnlock Unlock(SshUnlockRequest @request) {
+        return CallWithPointer(thisPtr => FfiConverterTypeSshUnlock.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
-    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_sshagentdelegate_unlock(thisPtr,  ref _status)
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_sshagentdelegate_unlock(thisPtr, FfiConverterTypeSshUnlockRequest.INSTANCE.Lower(@request), ref _status)
 )));
     }
     
@@ -6752,12 +6756,13 @@ class UniffiCallbackInterfaceSshAgentDelegate {
             throw new InternalException($"No callback in handlemap '{handle}'");
         }
     }
-    static void Unlock(ulong @uniffiHandle,ref sbyte @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err) {
+    static void Unlock(ulong @uniffiHandle,RustBuffer @request,ref RustBuffer @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err) {
         var handle = @uniffiHandle;
         if (FfiConverterTypeSshAgentDelegate.INSTANCE.handleMap.TryGet(handle, out var uniffiObject)) {
             var result =
-            uniffiObject.Unlock();
-            @uniffiOutReturn = FfiConverterBoolean.INSTANCE.Lower(result);
+            uniffiObject.Unlock(
+                FfiConverterTypeSshUnlockRequest.INSTANCE.Lift(@request));
+            @uniffiOutReturn = FfiConverterTypeSshUnlock.INSTANCE.Lower(result);
         } else {
             throw new InternalException($"No callback in handlemap '{handle}'");
         }
@@ -9080,6 +9085,61 @@ class FfiConverterTypeSshSettings: FfiConverterRustBuffer<SshSettings> {
 
 
 
+/// <summary>
+/// Pass is locked and a program wants its SSH keys, for the unlock prompt.
+/// </summary>
+/// <param name="app_name">
+/// The app it's for: "konsole", "code", "claude".
+/// </param>
+/// <param name="client">
+/// What connected: "ssh", "git → ssh".
+/// </param>
+/// <param name="forwarded">
+/// The connection is forwarded from another computer: what's asking may not be you.
+/// </param>
+public record SshUnlockRequest (
+    /// <summary>
+    /// The app it's for: "konsole", "code", "claude".
+    /// </summary>
+    string @appName, 
+    /// <summary>
+    /// What connected: "ssh", "git → ssh".
+    /// </summary>
+    string @client, 
+    /// <summary>
+    /// The connection is forwarded from another computer: what's asking may not be you.
+    /// </summary>
+    bool @forwarded
+) {
+}
+
+class FfiConverterTypeSshUnlockRequest: FfiConverterRustBuffer<SshUnlockRequest> {
+    public static FfiConverterTypeSshUnlockRequest INSTANCE = new FfiConverterTypeSshUnlockRequest();
+
+    public override SshUnlockRequest Read(BigEndianStream stream) {
+        return new SshUnlockRequest(
+            @appName: FfiConverterString.INSTANCE.Read(stream),
+            @client: FfiConverterString.INSTANCE.Read(stream),
+            @forwarded: FfiConverterBoolean.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(SshUnlockRequest value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@appName)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@client)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@forwarded);
+    }
+
+    public override void Write(SshUnlockRequest value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@appName, stream);
+            FfiConverterString.INSTANCE.Write(value.@client, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@forwarded, stream);
+    }
+}
+
+
+
 /// <param name="problems">
 /// Vaults and items that didn't open; the rest still show.
 /// </param>
@@ -10867,6 +10927,52 @@ class FfiConverterTypeSshApproval : FfiConverterRustBuffer<SshApproval>{
             default:
                 throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeSshApproval.Write()", value));
         }
+    }
+}
+
+
+
+
+
+
+
+/// <summary>
+/// How the unlock prompt ended.
+/// </summary>
+public enum SshUnlock: int {
+    
+    /// <summary>
+    /// Refused, closed, timed out, or Pass is still locked.
+    /// </summary>
+    Denied,
+    /// <summary>
+    /// You chose Allow and unlocked Pass in the prompt: the connection's next signature is allowed.
+    /// </summary>
+    Authorized,
+    /// <summary>
+    /// Pass was unlocked some other way (its main window): its keys are offered, and signing asks as usual.
+    /// </summary>
+    Unlocked
+}
+
+class FfiConverterTypeSshUnlock: FfiConverterRustBuffer<SshUnlock> {
+    public static FfiConverterTypeSshUnlock INSTANCE = new FfiConverterTypeSshUnlock();
+
+    public override SshUnlock Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(SshUnlock), value)) {
+            return (SshUnlock)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeSshUnlock.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(SshUnlock value) {
+        return 4;
+    }
+
+    public override void Write(SshUnlock value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
     }
 }
 

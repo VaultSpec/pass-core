@@ -62,6 +62,8 @@ struct Bound {
     forwarded: bool,
     sessions: HashMap<Vec<u8>, Vec<u8>>,
     signing_for: Option<Vec<u8>>,
+    /// You unlocked Pass from this connection's prompt: its next signature needs no second prompt.
+    authorized: bool,
 }
 
 /// One client of the agent: a process that opened the socket. `ssh` binds each connection to a host key and says
@@ -88,6 +90,16 @@ impl Client {
 
     pub fn host_key(&self) -> Option<Vec<u8>> {
         self.lock().host_key.clone()
+    }
+
+    /// You authorized this connection by unlocking Pass from its prompt.
+    pub fn authorize_once(&self) {
+        self.lock().authorized = true;
+    }
+
+    /// Whether this connection was authorized by unlocking, using that up: one signature per unlock.
+    pub fn take_authorized(&self) -> bool {
+        std::mem::take(&mut self.lock().authorized)
     }
 
     /// The host that proved it holds its key for the session the current sign request is for.
