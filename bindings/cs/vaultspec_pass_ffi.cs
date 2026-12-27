@@ -691,6 +691,10 @@ static class _UniFFILib {
         ulong @uniffiHandle,double @done,ref sbyte @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
     );
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void UniffiCallbackInterfaceImportProgressMethod0(
+        ulong @uniffiHandle,uint @done,uint @total,RustBuffer @label,IntPtr @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
+    );
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void UniffiCallbackInterfaceKeyringMethod0(
         ulong @uniffiHandle,RustBuffer @name,ref RustBuffer @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
     );
@@ -704,6 +708,12 @@ static class _UniFFILib {
     );
     [StructLayout(LayoutKind.Sequential)]
     public struct UniffiVTableCallbackInterfaceBreachProgress
+    {
+        public IntPtr @progress;
+        public IntPtr @uniffiFree;
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    public struct UniffiVTableCallbackInterfaceImportProgress
     {
         public IntPtr @progress;
         public IntPtr @uniffiFree;
@@ -907,12 +917,38 @@ static class _UniFFILib {
     
     
     
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
         _UniFFILib.uniffiCheckApiChecksums();
         
         UniffiCallbackInterfaceBreachProgress.Register();
+        UniffiCallbackInterfaceImportProgress.Register();
         UniffiCallbackInterfaceKeyring.Register();
         }
 
@@ -930,6 +966,22 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern sbyte uniffi_vaultspec_pass_ffi_fn_method_breachprogress_progress(IntPtr @ptr,double @done,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr uniffi_vaultspec_pass_ffi_fn_clone_importprogress(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_free_importprogress(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_init_callback_vtable_importprogress(ref _UniFFILib.UniffiVTableCallbackInterfaceImportProgress @vtable
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_importprogress_progress(IntPtr @ptr,uint @done,uint @total,RustBuffer @label,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -977,6 +1029,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_cancel_import(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_change_account_password(IntPtr @ptr,RustBuffer @current,RustBuffer @new,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -986,6 +1042,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern uint uniffi_vaultspec_pass_ffi_fn_method_passapp_check_breaches(IntPtr @ptr,IntPtr @progress,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_confirm_password(IntPtr @ptr,RustBuffer @password,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1014,6 +1074,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern uint uniffi_vaultspec_pass_ffi_fn_method_passapp_expiring_count(IntPtr @ptr,uint @withinDays,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_export_vaults(IntPtr @ptr,RustBuffer @kind,RustBuffer @vaultIds,RustBuffer @password,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1049,6 +1113,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_read_import(IntPtr @ptr,RustBuffer @source,RustBuffer @format,RustBuffer @name,RustBuffer @data,RustBuffer @password,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_remove_pin(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1062,6 +1130,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_reset_second_password(IntPtr @ptr,RustBuffer @accountPassword,RustBuffer @new,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_run_import(IntPtr @ptr,RustBuffer @plan,IntPtr @progress,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1157,6 +1229,18 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_detect_import(RustBuffer @name,RustBuffer @data,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_export_file_name(RustBuffer @kind,sbyte @encrypted,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern uint uniffi_vaultspec_pass_ffi_fn_func_export_password_min(ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_generate_password(RustBuffer @settings,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1166,6 +1250,14 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_generate_username(byte @words,RustBuffer @separator,sbyte @capitalize,sbyte @digits,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_import_sources(ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_vaultspec_pass_ffi_fn_func_is_encrypted_export(RustBuffer @data,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1433,6 +1525,18 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_detect_import(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_export_file_name(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_export_password_min(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_generate_password(
     );
 
@@ -1442,6 +1546,14 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_generate_username(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_import_sources(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_is_encrypted_export(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1481,6 +1593,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_importprogress_progress(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_keyring_get(
     );
 
@@ -1501,6 +1617,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_cancel_import(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_change_account_password(
     );
 
@@ -1510,6 +1630,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_check_breaches(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_confirm_password(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1538,6 +1662,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_expiring_count(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_export_vaults(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1573,6 +1701,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_read_import(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_remove_pin(
     );
 
@@ -1586,6 +1718,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_reset_second_password(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_run_import(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1703,6 +1839,24 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_detect_import();
+            if (checksum != 50940) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_detect_import` checksum `50940`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_export_file_name();
+            if (checksum != 7199) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_export_file_name` checksum `7199`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_export_password_min();
+            if (checksum != 57839) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_export_password_min` checksum `57839`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_generate_password();
             if (checksum != 35547) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_generate_password` checksum `35547`, library returned `{checksum}`");
@@ -1718,6 +1872,18 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_generate_username();
             if (checksum != 23297) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_generate_username` checksum `23297`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_import_sources();
+            if (checksum != 34608) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_import_sources` checksum `34608`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_is_encrypted_export();
+            if (checksum != 10578) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_is_encrypted_export` checksum `10578`, library returned `{checksum}`");
             }
         }
         {
@@ -1775,6 +1941,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_importprogress_progress();
+            if (checksum != 60941) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_importprogress_progress` checksum `60941`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_keyring_get();
             if (checksum != 58748) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_keyring_get` checksum `58748`, library returned `{checksum}`");
@@ -1805,6 +1977,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_cancel_import();
+            if (checksum != 28536) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_cancel_import` checksum `28536`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_change_account_password();
             if (checksum != 36972) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_change_account_password` checksum `36972`, library returned `{checksum}`");
@@ -1820,6 +1998,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_check_breaches();
             if (checksum != 64082) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_check_breaches` checksum `64082`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_confirm_password();
+            if (checksum != 47207) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_confirm_password` checksum `47207`, library returned `{checksum}`");
             }
         }
         {
@@ -1862,6 +2046,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_expiring_count();
             if (checksum != 10427) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_expiring_count` checksum `10427`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_export_vaults();
+            if (checksum != 28443) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_export_vaults` checksum `28443`, library returned `{checksum}`");
             }
         }
         {
@@ -1913,6 +2103,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_read_import();
+            if (checksum != 42934) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_read_import` checksum `42934`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_remove_pin();
             if (checksum != 13245) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_remove_pin` checksum `13245`, library returned `{checksum}`");
@@ -1934,6 +2130,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_reset_second_password();
             if (checksum != 65289) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_reset_second_password` checksum `65289`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_run_import();
+            if (checksum != 42897) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_run_import` checksum `42897`, library returned `{checksum}`");
             }
         }
         {
@@ -2556,6 +2758,177 @@ class FfiConverterTypeBreachProgress: FfiConverter<BreachProgress, IntPtr> {
 
 
 /// <summary>
+/// Told how far an import has got.
+/// </summary>
+public interface ImportProgress {
+    void Progress(uint @done, uint @total, string @label);
+}
+/// <summary>
+/// Told how far an import has got.
+/// </summary>
+public class ImportProgressImpl : ImportProgress, IDisposable {
+    protected IntPtr pointer;
+    private int _wasDestroyed = 0;
+    private long _callCounter = 1;
+
+    public ImportProgressImpl(IntPtr pointer) {
+        this.pointer = pointer;
+    }
+
+    ~ImportProgressImpl() {
+        Destroy();
+    }
+
+    protected void FreeRustArcPtr() {
+        _UniffiHelpers.RustCall((ref UniffiRustCallStatus status) => {
+            _UniFFILib.uniffi_vaultspec_pass_ffi_fn_free_importprogress(this.pointer, ref status);
+        });
+    }
+
+    protected IntPtr CloneRustArcPtr() {
+        return _UniffiHelpers.RustCall((ref UniffiRustCallStatus status) => {
+            return _UniFFILib.uniffi_vaultspec_pass_ffi_fn_clone_importprogress(this.pointer, ref status);
+        });
+    }
+
+    public void Destroy()
+    {
+        // Only allow a single call to this method.
+        if (Interlocked.CompareExchange(ref _wasDestroyed, 1, 0) == 0)
+        {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (Interlocked.Decrement(ref _callCounter) == 0)
+            {
+                FreeRustArcPtr();
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        Destroy();
+        GC.SuppressFinalize(this); // Suppress finalization to avoid unnecessary GC overhead.
+    }
+
+    private void IncrementCallCounter() 
+    {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        long count;
+        do
+        {
+            count = Interlocked.Read(ref _callCounter);
+            if (count == 0L) throw new System.ObjectDisposedException(String.Format("'{0}' object has already been destroyed", this.GetType().Name));
+            if (count == long.MaxValue) throw new System.OverflowException(String.Format("'{0}' call counter would overflow", this.GetType().Name));
+
+        } while (Interlocked.CompareExchange(ref _callCounter, count + 1, count) != count);
+    }
+
+    private void DecrementCallCounter() 
+    {
+        // This decrement always matches the increment we performed above.
+        if (Interlocked.Decrement(ref _callCounter) == 0) {
+            FreeRustArcPtr();
+        }
+    }
+
+    internal void CallWithPointer(Action<IntPtr> action)
+    {
+        IncrementCallCounter();
+        try {
+            action(CloneRustArcPtr());
+        }
+        finally {
+            DecrementCallCounter();
+        }
+    }
+
+    internal T CallWithPointer<T>(Func<IntPtr, T> func)
+    {   
+        IncrementCallCounter();
+        try {
+            return func(CloneRustArcPtr());
+        }
+        finally {
+            DecrementCallCounter();
+        }
+    }
+
+    
+    public void Progress(uint @done, uint @total, string @label) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_importprogress_progress(thisPtr, FfiConverterUInt32.INSTANCE.Lower(@done), FfiConverterUInt32.INSTANCE.Lower(@total), FfiConverterString.INSTANCE.Lower(@label), ref _status)
+));
+    }
+    
+    
+    
+
+    
+}
+class UniffiCallbackInterfaceImportProgress {
+    static void Progress(ulong @uniffiHandle,uint @done,uint @total,RustBuffer @label,IntPtr @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err) {
+        var handle = @uniffiHandle;
+        if (FfiConverterTypeImportProgress.INSTANCE.handleMap.TryGet(handle, out var uniffiObject)) {
+            uniffiObject.Progress(
+                FfiConverterUInt32.INSTANCE.Lift(@done), 
+                FfiConverterUInt32.INSTANCE.Lift(@total), 
+                FfiConverterString.INSTANCE.Lift(@label));
+        } else {
+            throw new InternalException($"No callback in handlemap '{handle}'");
+        }
+    }
+
+    static void UniffiFree(ulong @handle) {
+        FfiConverterTypeImportProgress.INSTANCE.handleMap.Remove(@handle);
+    }
+    static _UniFFILib.UniffiCallbackInterfaceImportProgressMethod0 _m0 = new _UniFFILib.UniffiCallbackInterfaceImportProgressMethod0(Progress);
+    static _UniFFILib.UniffiCallbackInterfaceFree _callback_interface_free = new _UniFFILib.UniffiCallbackInterfaceFree(UniffiFree);
+
+    public static _UniFFILib.UniffiVTableCallbackInterfaceImportProgress _vtable = new _UniFFILib.UniffiVTableCallbackInterfaceImportProgress {
+        @progress = Marshal.GetFunctionPointerForDelegate(_m0),
+        @uniffiFree = Marshal.GetFunctionPointerForDelegate(_callback_interface_free)
+    };
+
+    public static void Register() {
+        _UniFFILib.uniffi_vaultspec_pass_ffi_fn_init_callback_vtable_importprogress(ref UniffiCallbackInterfaceImportProgress._vtable);
+    }
+}
+
+
+
+
+class FfiConverterTypeImportProgress: FfiConverter<ImportProgress, IntPtr> {
+    public ConcurrentHandleMap<ImportProgress> handleMap = new ConcurrentHandleMap<ImportProgress>();
+    
+    public static FfiConverterTypeImportProgress INSTANCE = new FfiConverterTypeImportProgress();
+
+
+    public override IntPtr Lower(ImportProgress value) {
+        return (IntPtr)handleMap.Insert(value);
+    }
+
+    public override ImportProgress Lift(IntPtr value) {
+        return new ImportProgressImpl(value);
+    }
+
+    public override ImportProgress Read(BigEndianStream stream) {
+        return Lift(new IntPtr(stream.ReadLong()));
+    }
+
+    public override int AllocationSize(ImportProgress value) {
+        return 8;
+    }
+
+    public override void Write(ImportProgress value, BigEndianStream stream) {
+        stream.WriteLong(Lower(value).ToInt64());
+    }
+}
+
+
+
+/// <summary>
 /// The system keyring. Values are small text; a missing entry is `None`, never an error.
 /// </summary>
 public interface Keyring {
@@ -2811,6 +3184,10 @@ public interface IPassApp {
     /// <exception cref="PassException"></exception>
     void AddSecondPassword(string @accountPassword, string @new);
     /// <summary>
+    /// Forgets the file read for importing.
+    /// </summary>
+    void CancelImport();
+    /// <summary>
     /// The VaultSpec account password (also what signs in to the other VaultSpec apps). When it unlocks the vault,
     /// the vault is sealed with the new one too; other devices are signed out of Pass.
     /// </summary>
@@ -2825,6 +3202,12 @@ public interface IPassApp {
     /// </summary>
     /// <exception cref="PassException"></exception>
     uint CheckBreaches(BreachProgress @progress);
+    /// <summary>
+    /// Checks the password that unlocks the vault, to confirm it's the person before something like an export.
+    /// Slow on purpose (Argon2id): call it off the UI thread. Err(WrongPassword) if it isn't right.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    void ConfirmPassword(string @password);
     /// <exception cref="PassException"></exception>
     string CreateVault(string @name);
     /// <exception cref="PassException"></exception>
@@ -2846,6 +3229,12 @@ public interface IPassApp {
     /// </summary>
     /// <exception cref="PassException"></exception>
     uint ExpiringCount(uint @withinDays);
+    /// <summary>
+    /// Exports vaults as VaultSpec JSON or CSV; with a password, a protected export (a second or so: call it off the
+    /// UI thread). Vaults whose organisation doesn't allow exports are left out.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    byte[] ExportVaults(ExportKind @kind, string[] @vaultIds, string? @password);
     /// <exception cref="PassException"></exception>
     FileInfo[] Files(string @itemId);
     /// <summary>
@@ -2879,6 +3268,12 @@ public interface IPassApp {
     HealthReport PasswordHealth(uint @withinDays);
     /// <exception cref="PassException"></exception>
     PinSettings? PinSettings();
+    /// <summary>
+    /// Reads an export file for importing and keeps what it read for [`PassApp::run_import`]. A password-protected
+    /// VaultSpec export needs `password` (it takes a second or so to open: call this off the UI thread).
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    ImportPreview ReadImport(string @source, string @format, string @name, byte[] @data, string? @password);
     /// <exception cref="PassException"></exception>
     void RemovePin();
     /// <summary>
@@ -2894,6 +3289,12 @@ public interface IPassApp {
     /// </summary>
     /// <exception cref="PassException"></exception>
     void ResetSecondPassword(string @accountPassword, string @new);
+    /// <summary>
+    /// Encrypts what [`PassApp::read_import`] read into vaults as `plan` says, six items at a time. Blocks: call it off
+    /// the UI thread.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    ImportOutcome RunImport(ImportPlan @plan, ImportProgress @progress);
     /// <summary>
     /// Downloads, checks and decrypts one of the item's files to `path`.
     /// </summary>
@@ -3106,6 +3507,18 @@ public class PassApp : IPassApp, IDisposable {
     
     
     /// <summary>
+    /// Forgets the file read for importing.
+    /// </summary>
+    public void CancelImport() {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_cancel_import(thisPtr,  ref _status)
+));
+    }
+    
+    
+    
+    /// <summary>
     /// The VaultSpec account password (also what signs in to the other VaultSpec apps). When it unlocks the vault,
     /// the vault is sealed with the new one too; other devices are signed out of Pass.
     /// </summary>
@@ -3141,6 +3554,20 @@ public class PassApp : IPassApp, IDisposable {
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_check_breaches(thisPtr, FfiConverterTypeBreachProgress.INSTANCE.Lower(@progress), ref _status)
 )));
     }
+    
+    
+    /// <summary>
+    /// Checks the password that unlocks the vault, to confirm it's the person before something like an export.
+    /// Slow on purpose (Argon2id): call it off the UI thread. Err(WrongPassword) if it isn't right.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public void ConfirmPassword(string @password) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_confirm_password(thisPtr, FfiConverterString.INSTANCE.Lower(@password), ref _status)
+));
+    }
+    
     
     
     /// <exception cref="PassException"></exception>
@@ -3213,6 +3640,19 @@ public class PassApp : IPassApp, IDisposable {
         return CallWithPointer(thisPtr => FfiConverterUInt32.INSTANCE.Lift(
     _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_expiring_count(thisPtr, FfiConverterUInt32.INSTANCE.Lower(@withinDays), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// Exports vaults as VaultSpec JSON or CSV; with a password, a protected export (a second or so: call it off the
+    /// UI thread). Vaults whose organisation doesn't allow exports are left out.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public byte[] ExportVaults(ExportKind @kind, string[] @vaultIds, string? @password) {
+        return CallWithPointer(thisPtr => FfiConverterByteArray.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_export_vaults(thisPtr, FfiConverterTypeExportKind.INSTANCE.Lower(@kind), FfiConverterSequenceString.INSTANCE.Lower(@vaultIds), FfiConverterOptionalString.INSTANCE.Lower(@password), ref _status)
 )));
     }
     
@@ -3307,6 +3747,19 @@ public class PassApp : IPassApp, IDisposable {
     }
     
     
+    /// <summary>
+    /// Reads an export file for importing and keeps what it read for [`PassApp::run_import`]. A password-protected
+    /// VaultSpec export needs `password` (it takes a second or so to open: call this off the UI thread).
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public ImportPreview ReadImport(string @source, string @format, string @name, byte[] @data, string? @password) {
+        return CallWithPointer(thisPtr => FfiConverterTypeImportPreview.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_read_import(thisPtr, FfiConverterString.INSTANCE.Lower(@source), FfiConverterString.INSTANCE.Lower(@format), FfiConverterString.INSTANCE.Lower(@name), FfiConverterByteArray.INSTANCE.Lower(@data), FfiConverterOptionalString.INSTANCE.Lower(@password), ref _status)
+)));
+    }
+    
+    
     /// <exception cref="PassException"></exception>
     public void RemovePin() {
         CallWithPointer(thisPtr =>
@@ -3352,6 +3805,19 @@ public class PassApp : IPassApp, IDisposable {
 ));
     }
     
+    
+    
+    /// <summary>
+    /// Encrypts what [`PassApp::read_import`] read into vaults as `plan` says, six items at a time. Blocks: call it off
+    /// the UI thread.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public ImportOutcome RunImport(ImportPlan @plan, ImportProgress @progress) {
+        return CallWithPointer(thisPtr => FfiConverterTypeImportOutcome.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_run_import(thisPtr, FfiConverterTypeImportPlan.INSTANCE.Lower(@plan), FfiConverterTypeImportProgress.INSTANCE.Lower(@progress), ref _status)
+)));
+    }
     
     
     /// <summary>
@@ -4154,6 +4620,329 @@ class FfiConverterTypeHealthReport: FfiConverterRustBuffer<HealthReport> {
 
 
 
+/// <param name="extensions">
+/// Without the dot.
+/// </param>
+/// <param name="steps">
+/// How to get the file out of that app.
+/// </param>
+public record ImportFormatInfo (
+    string @id, 
+    string @label, 
+    /// <summary>
+    /// Without the dot.
+    /// </summary>
+    string[] @extensions, 
+    /// <summary>
+    /// How to get the file out of that app.
+    /// </summary>
+    string[] @steps
+) {
+}
+
+class FfiConverterTypeImportFormatInfo: FfiConverterRustBuffer<ImportFormatInfo> {
+    public static FfiConverterTypeImportFormatInfo INSTANCE = new FfiConverterTypeImportFormatInfo();
+
+    public override ImportFormatInfo Read(BigEndianStream stream) {
+        return new ImportFormatInfo(
+            @id: FfiConverterString.INSTANCE.Read(stream),
+            @label: FfiConverterString.INSTANCE.Read(stream),
+            @extensions: FfiConverterSequenceString.INSTANCE.Read(stream),
+            @steps: FfiConverterSequenceString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(ImportFormatInfo value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@id)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@label)
+            + FfiConverterSequenceString.INSTANCE.AllocationSize(value.@extensions)
+            + FfiConverterSequenceString.INSTANCE.AllocationSize(value.@steps);
+    }
+
+    public override void Write(ImportFormatInfo value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@id, stream);
+            FfiConverterString.INSTANCE.Write(value.@label, stream);
+            FfiConverterSequenceString.INSTANCE.Write(value.@extensions, stream);
+            FfiConverterSequenceString.INSTANCE.Write(value.@steps, stream);
+    }
+}
+
+
+
+/// <param name="name">
+/// The source app's vault or folder; empty for items outside any.
+/// </param>
+public record ImportGroupInfo (
+    /// <summary>
+    /// The source app's vault or folder; empty for items outside any.
+    /// </summary>
+    string @name, 
+    uint @count
+) {
+}
+
+class FfiConverterTypeImportGroupInfo: FfiConverterRustBuffer<ImportGroupInfo> {
+    public static FfiConverterTypeImportGroupInfo INSTANCE = new FfiConverterTypeImportGroupInfo();
+
+    public override ImportGroupInfo Read(BigEndianStream stream) {
+        return new ImportGroupInfo(
+            @name: FfiConverterString.INSTANCE.Read(stream),
+            @count: FfiConverterUInt32.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(ImportGroupInfo value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@name)
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@count);
+    }
+
+    public override void Write(ImportGroupInfo value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@name, stream);
+            FfiConverterUInt32.INSTANCE.Write(value.@count, stream);
+    }
+}
+
+
+
+public record ImportMatch (
+    string @source, 
+    string @format
+) {
+}
+
+class FfiConverterTypeImportMatch: FfiConverterRustBuffer<ImportMatch> {
+    public static FfiConverterTypeImportMatch INSTANCE = new FfiConverterTypeImportMatch();
+
+    public override ImportMatch Read(BigEndianStream stream) {
+        return new ImportMatch(
+            @source: FfiConverterString.INSTANCE.Read(stream),
+            @format: FfiConverterString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(ImportMatch value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@source)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@format);
+    }
+
+    public override void Write(ImportMatch value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@source, stream);
+            FfiConverterString.INSTANCE.Write(value.@format, stream);
+    }
+}
+
+
+
+/// <param name="first_vault">
+/// The first vault items went into, to show afterwards.
+/// </param>
+public record ImportOutcome (
+    uint @imported, 
+    uint @failed, 
+    uint @vaultsCreated, 
+    /// <summary>
+    /// The first vault items went into, to show afterwards.
+    /// </summary>
+    string? @firstVault
+) {
+}
+
+class FfiConverterTypeImportOutcome: FfiConverterRustBuffer<ImportOutcome> {
+    public static FfiConverterTypeImportOutcome INSTANCE = new FfiConverterTypeImportOutcome();
+
+    public override ImportOutcome Read(BigEndianStream stream) {
+        return new ImportOutcome(
+            @imported: FfiConverterUInt32.INSTANCE.Read(stream),
+            @failed: FfiConverterUInt32.INSTANCE.Read(stream),
+            @vaultsCreated: FfiConverterUInt32.INSTANCE.Read(stream),
+            @firstVault: FfiConverterOptionalString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(ImportOutcome value) {
+        return 0
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@imported)
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@failed)
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@vaultsCreated)
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@firstVault);
+    }
+
+    public override void Write(ImportOutcome value, BigEndianStream stream) {
+            FfiConverterUInt32.INSTANCE.Write(value.@imported, stream);
+            FfiConverterUInt32.INSTANCE.Write(value.@failed, stream);
+            FfiConverterUInt32.INSTANCE.Write(value.@vaultsCreated, stream);
+            FfiConverterOptionalString.INSTANCE.Write(value.@firstVault, stream);
+    }
+}
+
+
+
+/// <summary>
+/// Where the read items go.
+/// </summary>
+/// <param name="destination">
+/// An existing vault, or None for a new one named `new_vault_name`.
+/// </param>
+/// <param name="separate">
+/// Each named group becomes a vault of its own; items outside any go to the destination.
+/// </param>
+/// <param name="renames">
+/// Group name → the vault name to use instead.
+/// </param>
+public record ImportPlan (
+    /// <summary>
+    /// An existing vault, or None for a new one named `new_vault_name`.
+    /// </summary>
+    string? @destination, 
+    string @newVaultName, 
+    /// <summary>
+    /// Each named group becomes a vault of its own; items outside any go to the destination.
+    /// </summary>
+    bool @separate, 
+    /// <summary>
+    /// Group name → the vault name to use instead.
+    /// </summary>
+    Dictionary<string, string> @renames
+) {
+}
+
+class FfiConverterTypeImportPlan: FfiConverterRustBuffer<ImportPlan> {
+    public static FfiConverterTypeImportPlan INSTANCE = new FfiConverterTypeImportPlan();
+
+    public override ImportPlan Read(BigEndianStream stream) {
+        return new ImportPlan(
+            @destination: FfiConverterOptionalString.INSTANCE.Read(stream),
+            @newVaultName: FfiConverterString.INSTANCE.Read(stream),
+            @separate: FfiConverterBoolean.INSTANCE.Read(stream),
+            @renames: FfiConverterDictionaryStringString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(ImportPlan value) {
+        return 0
+            + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@destination)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@newVaultName)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@separate)
+            + FfiConverterDictionaryStringString.INSTANCE.AllocationSize(value.@renames);
+    }
+
+    public override void Write(ImportPlan value, BigEndianStream stream) {
+            FfiConverterOptionalString.INSTANCE.Write(value.@destination, stream);
+            FfiConverterString.INSTANCE.Write(value.@newVaultName, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@separate, stream);
+            FfiConverterDictionaryStringString.INSTANCE.Write(value.@renames, stream);
+    }
+}
+
+
+
+/// <summary>
+/// What was read from an export file, before anything is saved.
+/// </summary>
+/// <param name="skipped">
+/// Entries of a kind VaultSpec can't hold.
+/// </param>
+/// <param name="groups">
+/// Groups that have items, named ones first in file order.
+/// </param>
+public record ImportPreview (
+    uint @total, 
+    /// <summary>
+    /// Entries of a kind VaultSpec can't hold.
+    /// </summary>
+    uint @skipped, 
+    string[] @notes, 
+    /// <summary>
+    /// Groups that have items, named ones first in file order.
+    /// </summary>
+    ImportGroupInfo[] @groups
+) {
+}
+
+class FfiConverterTypeImportPreview: FfiConverterRustBuffer<ImportPreview> {
+    public static FfiConverterTypeImportPreview INSTANCE = new FfiConverterTypeImportPreview();
+
+    public override ImportPreview Read(BigEndianStream stream) {
+        return new ImportPreview(
+            @total: FfiConverterUInt32.INSTANCE.Read(stream),
+            @skipped: FfiConverterUInt32.INSTANCE.Read(stream),
+            @notes: FfiConverterSequenceString.INSTANCE.Read(stream),
+            @groups: FfiConverterSequenceTypeImportGroupInfo.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(ImportPreview value) {
+        return 0
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@total)
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@skipped)
+            + FfiConverterSequenceString.INSTANCE.AllocationSize(value.@notes)
+            + FfiConverterSequenceTypeImportGroupInfo.INSTANCE.AllocationSize(value.@groups);
+    }
+
+    public override void Write(ImportPreview value, BigEndianStream stream) {
+            FfiConverterUInt32.INSTANCE.Write(value.@total, stream);
+            FfiConverterUInt32.INSTANCE.Write(value.@skipped, stream);
+            FfiConverterSequenceString.INSTANCE.Write(value.@notes, stream);
+            FfiConverterSequenceTypeImportGroupInfo.INSTANCE.Write(value.@groups, stream);
+    }
+}
+
+
+
+/// <summary>
+/// An app that passwords can be imported from.
+/// </summary>
+/// <param name="tint">
+/// "#rrggbb"
+/// </param>
+public record ImportSourceInfo (
+    string @id, 
+    string @name, 
+    string @monogram, 
+    /// <summary>
+    /// "#rrggbb"
+    /// </summary>
+    string @tint, 
+    ImportFormatInfo[] @formats
+) {
+}
+
+class FfiConverterTypeImportSourceInfo: FfiConverterRustBuffer<ImportSourceInfo> {
+    public static FfiConverterTypeImportSourceInfo INSTANCE = new FfiConverterTypeImportSourceInfo();
+
+    public override ImportSourceInfo Read(BigEndianStream stream) {
+        return new ImportSourceInfo(
+            @id: FfiConverterString.INSTANCE.Read(stream),
+            @name: FfiConverterString.INSTANCE.Read(stream),
+            @monogram: FfiConverterString.INSTANCE.Read(stream),
+            @tint: FfiConverterString.INSTANCE.Read(stream),
+            @formats: FfiConverterSequenceTypeImportFormatInfo.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(ImportSourceInfo value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@id)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@name)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@monogram)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@tint)
+            + FfiConverterSequenceTypeImportFormatInfo.INSTANCE.AllocationSize(value.@formats);
+    }
+
+    public override void Write(ImportSourceInfo value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@id, stream);
+            FfiConverterString.INSTANCE.Write(value.@name, stream);
+            FfiConverterString.INSTANCE.Write(value.@monogram, stream);
+            FfiConverterString.INSTANCE.Write(value.@tint, stream);
+            FfiConverterSequenceTypeImportFormatInfo.INSTANCE.Write(value.@formats, stream);
+    }
+}
+
+
+
 /// <param name="item_type">
 /// The wire name (`login`, `card`, …), or whatever a newer app wrote.
 /// </param>
@@ -4652,6 +5441,9 @@ class FfiConverterTypeTwoStepSetup: FfiConverterRustBuffer<TwoStepSetup> {
 /// <param name="org_name">
 /// The organisation's name, for grouping vaults under it; None for personal vaults.
 /// </param>
+/// <param name="can_export">
+/// False when its organisation doesn't allow exports.
+/// </param>
 public record Vault (
     string @id, 
     string @name, 
@@ -4665,7 +5457,11 @@ public record Vault (
     /// The organisation's name, for grouping vaults under it; None for personal vaults.
     /// </summary>
     string? @orgName, 
-    uint @items
+    uint @items, 
+    /// <summary>
+    /// False when its organisation doesn't allow exports.
+    /// </summary>
+    bool @canExport
 ) {
 }
 
@@ -4683,7 +5479,8 @@ class FfiConverterTypeVault: FfiConverterRustBuffer<Vault> {
             @isOwner: FfiConverterBoolean.INSTANCE.Read(stream),
             @orgId: FfiConverterOptionalString.INSTANCE.Read(stream),
             @orgName: FfiConverterOptionalString.INSTANCE.Read(stream),
-            @items: FfiConverterUInt32.INSTANCE.Read(stream)
+            @items: FfiConverterUInt32.INSTANCE.Read(stream),
+            @canExport: FfiConverterBoolean.INSTANCE.Read(stream)
         );
     }
 
@@ -4698,7 +5495,8 @@ class FfiConverterTypeVault: FfiConverterRustBuffer<Vault> {
             + FfiConverterBoolean.INSTANCE.AllocationSize(value.@isOwner)
             + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@orgId)
             + FfiConverterOptionalString.INSTANCE.AllocationSize(value.@orgName)
-            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@items);
+            + FfiConverterUInt32.INSTANCE.AllocationSize(value.@items)
+            + FfiConverterBoolean.INSTANCE.AllocationSize(value.@canExport);
     }
 
     public override void Write(Vault value, BigEndianStream stream) {
@@ -4712,6 +5510,7 @@ class FfiConverterTypeVault: FfiConverterRustBuffer<Vault> {
             FfiConverterOptionalString.INSTANCE.Write(value.@orgId, stream);
             FfiConverterOptionalString.INSTANCE.Write(value.@orgName, stream);
             FfiConverterUInt32.INSTANCE.Write(value.@items, stream);
+            FfiConverterBoolean.INSTANCE.Write(value.@canExport, stream);
     }
 }
 
@@ -4804,6 +5603,45 @@ class FfiConverterTypeAppState : FfiConverterRustBuffer<AppState>{
             default:
                 throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeAppState.Write()", value));
         }
+    }
+}
+
+
+
+
+
+
+
+public enum ExportKind: int {
+    
+    /// <summary>
+    /// Every item type and field; imports back into VaultSpec.
+    /// </summary>
+    Json,
+    /// <summary>
+    /// Logins and the rest flattened; most password managers read it.
+    /// </summary>
+    Csv
+}
+
+class FfiConverterTypeExportKind: FfiConverterRustBuffer<ExportKind> {
+    public static FfiConverterTypeExportKind INSTANCE = new FfiConverterTypeExportKind();
+
+    public override ExportKind Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(ExportKind), value)) {
+            return (ExportKind)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeExportKind.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(ExportKind value) {
+        return 4;
+    }
+
+    public override void Write(ExportKind value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
     }
 }
 
@@ -5598,6 +6436,37 @@ class FfiConverterOptionalTypeBankMark: FfiConverterRustBuffer<BankMark?> {
 
 
 
+class FfiConverterOptionalTypeImportMatch: FfiConverterRustBuffer<ImportMatch?> {
+    public static FfiConverterOptionalTypeImportMatch INSTANCE = new FfiConverterOptionalTypeImportMatch();
+
+    public override ImportMatch? Read(BigEndianStream stream) {
+        if (stream.ReadByte() == 0) {
+            return null;
+        }
+        return FfiConverterTypeImportMatch.INSTANCE.Read(stream);
+    }
+
+    public override int AllocationSize(ImportMatch? value) {
+        if (value == null) {
+            return 1;
+        } else {
+            return 1 + FfiConverterTypeImportMatch.INSTANCE.AllocationSize((ImportMatch)value);
+        }
+    }
+
+    public override void Write(ImportMatch? value, BigEndianStream stream) {
+        if (value == null) {
+            stream.WriteByte(0);
+        } else {
+            stream.WriteByte(1);
+            FfiConverterTypeImportMatch.INSTANCE.Write((ImportMatch)value, stream);
+        }
+    }
+}
+
+
+
+
 class FfiConverterOptionalTypeNetworkMark: FfiConverterRustBuffer<NetworkMark?> {
     public static FfiConverterOptionalTypeNetworkMark INSTANCE = new FfiConverterOptionalTypeNetworkMark();
 
@@ -5998,6 +6867,144 @@ class FfiConverterSequenceTypeHealthProblem: FfiConverterRustBuffer<HealthProble
 
 
 
+class FfiConverterSequenceTypeImportFormatInfo: FfiConverterRustBuffer<ImportFormatInfo[]> {
+    public static FfiConverterSequenceTypeImportFormatInfo INSTANCE = new FfiConverterSequenceTypeImportFormatInfo();
+
+    public override ImportFormatInfo[]  Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        if (length == 0) {
+            return [];
+        }
+
+        var result = new ImportFormatInfo[(length)];
+        var readFn = FfiConverterTypeImportFormatInfo.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result[i] = readFn(stream);
+        }
+        return result;
+    }
+
+    public override int AllocationSize(ImportFormatInfo[]  value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeImportFormatInfo.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(ImportFormatInfo[] value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Length);
+        var writerFn = FfiConverterTypeImportFormatInfo.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeImportGroupInfo: FfiConverterRustBuffer<ImportGroupInfo[]> {
+    public static FfiConverterSequenceTypeImportGroupInfo INSTANCE = new FfiConverterSequenceTypeImportGroupInfo();
+
+    public override ImportGroupInfo[]  Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        if (length == 0) {
+            return [];
+        }
+
+        var result = new ImportGroupInfo[(length)];
+        var readFn = FfiConverterTypeImportGroupInfo.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result[i] = readFn(stream);
+        }
+        return result;
+    }
+
+    public override int AllocationSize(ImportGroupInfo[]  value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeImportGroupInfo.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(ImportGroupInfo[] value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Length);
+        var writerFn = FfiConverterTypeImportGroupInfo.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
+class FfiConverterSequenceTypeImportSourceInfo: FfiConverterRustBuffer<ImportSourceInfo[]> {
+    public static FfiConverterSequenceTypeImportSourceInfo INSTANCE = new FfiConverterSequenceTypeImportSourceInfo();
+
+    public override ImportSourceInfo[]  Read(BigEndianStream stream) {
+        var length = stream.ReadInt();
+        if (length == 0) {
+            return [];
+        }
+
+        var result = new ImportSourceInfo[(length)];
+        var readFn = FfiConverterTypeImportSourceInfo.INSTANCE.Read;
+        for (int i = 0; i < length; i++) {
+            result[i] = readFn(stream);
+        }
+        return result;
+    }
+
+    public override int AllocationSize(ImportSourceInfo[]  value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationSizeFn = FfiConverterTypeImportSourceInfo.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationSizeFn(item));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(ImportSourceInfo[] value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Length);
+        var writerFn = FfiConverterTypeImportSourceInfo.INSTANCE.Write;
+        value.ForEach(item => writerFn(item, stream));
+    }
+}
+
+
+
+
 class FfiConverterSequenceTypeItemSummary: FfiConverterRustBuffer<ItemSummary[]> {
     public static FfiConverterSequenceTypeItemSummary INSTANCE = new FfiConverterSequenceTypeItemSummary();
 
@@ -6178,6 +7185,57 @@ class FfiConverterSequenceTypeVault: FfiConverterRustBuffer<Vault[]> {
         value.ForEach(item => writerFn(item, stream));
     }
 }
+
+
+
+
+class FfiConverterDictionaryStringString: FfiConverterRustBuffer<Dictionary<string, string>> {
+    public static FfiConverterDictionaryStringString INSTANCE = new FfiConverterDictionaryStringString();
+
+    public override Dictionary<string, string> Read(BigEndianStream stream) {
+        var len = stream.ReadInt();
+        var result = new Dictionary<string, string>(len);
+        var readerKey = FfiConverterString.INSTANCE.Read;
+        var readerValue = FfiConverterString.INSTANCE.Read;
+        for (int i = 0; i < len; i++) {
+            var key = readerKey(stream);
+            var value = readerValue(stream);
+            result[key] = value;
+        }
+
+        return result;
+    }
+
+    public override int AllocationSize(Dictionary<string, string> value) {
+        var sizeForLength = 4;
+
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            return sizeForLength;
+        }
+
+        var allocationKeySizeFn = FfiConverterString.INSTANCE.AllocationSize;
+        var allocationKValueSizeFn = FfiConverterString.INSTANCE.AllocationSize;
+        var sizeForItems = value.Sum(item => allocationKeySizeFn(item.Key) + allocationKValueSizeFn(item.Value));
+        return sizeForLength + sizeForItems;
+    }
+
+    public override void Write(Dictionary<string, string> value, BigEndianStream stream) {
+        // details/1-empty-list-as-default-method-parameter.md
+        if (value == null) {
+            stream.WriteInt(0);
+            return;
+        }
+
+        stream.WriteInt(value.Count);
+        var writerKey = FfiConverterString.INSTANCE.Write;
+        var writerValue = FfiConverterString.INSTANCE.Write;
+        foreach (var item in value) {
+            writerKey(item.Key, stream);
+            writerValue(item.Value, stream);
+        }
+    }
+}
 #pragma warning restore 8625
 public static class PassCore {
     /// <summary>
@@ -6198,6 +7256,39 @@ public static class PassCore {
         return FfiConverterSequenceString.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_card_choices(FfiConverterString.INSTANCE.Lower(@key), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Which app and format a file most likely came from, by its name and contents.
+    /// </summary>
+    public static ImportMatch? DetectImport(string @name, byte[] @data) {
+        return FfiConverterOptionalTypeImportMatch.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_detect_import(FfiConverterString.INSTANCE.Lower(@name), FfiConverterByteArray.INSTANCE.Lower(@data), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// "vaultspec-pass-2026-12-27.json", "….csv" or "…-encrypted.json".
+    /// </summary>
+    public static string ExportFileName(ExportKind @kind, bool @encrypted) {
+        return FfiConverterString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_export_file_name(FfiConverterTypeExportKind.INSTANCE.Lower(@kind), FfiConverterBoolean.INSTANCE.Lower(@encrypted), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The shortest password a protected export takes.
+    /// </summary>
+    public static uint ExportPasswordMin() {
+        return FfiConverterUInt32.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_export_password_min( ref _status)
 ));
     }
 
@@ -6231,6 +7322,28 @@ public static class PassCore {
         return FfiConverterString.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_generate_username(FfiConverterUInt8.INSTANCE.Lower(@words), FfiConverterString.INSTANCE.Lower(@separator), FfiConverterBoolean.INSTANCE.Lower(@capitalize), FfiConverterBoolean.INSTANCE.Lower(@digits), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Every app passwords can be imported from, in the order the import screen shows them.
+    /// </summary>
+    public static ImportSourceInfo[] ImportSources() {
+        return FfiConverterSequenceTypeImportSourceInfo.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_import_sources( ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// True for a password-protected VaultSpec export, which needs its password to read.
+    /// </summary>
+    public static bool IsEncryptedExport(byte[] @data) {
+        return FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_is_encrypted_export(FfiConverterByteArray.INSTANCE.Lower(@data), ref _status)
 ));
     }
 

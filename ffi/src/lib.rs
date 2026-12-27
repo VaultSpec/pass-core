@@ -112,6 +112,12 @@ pub struct AppConfig {
     pub breach_api: String,
 }
 
+/// Told how far an import has got.
+#[uniffi::export(with_foreign)]
+pub trait ImportProgress: Send + Sync {
+    fn progress(&self, done: u32, total: u32, label: String);
+}
+
 /// Told how far the breach check has got.
 #[uniffi::export(with_foreign)]
 pub trait BreachProgress: Send + Sync {
@@ -200,6 +206,8 @@ pub struct Vault {
     /// The organisation's name, for grouping vaults under it; None for personal vaults.
     pub org_name: Option<String>,
     pub items: u32,
+    /// False when its organisation doesn't allow exports.
+    pub can_export: bool,
 }
 
 #[derive(uniffi::Record, Clone, Debug)]
@@ -500,6 +508,8 @@ struct State {
     cloud_access: Option<(String, std::time::Instant)>,
     /// The last breach check since unlocking: item ID → times seen, and each item's version then.
     breach: Option<(std::collections::HashMap<String, u64>, std::collections::HashMap<String, u64>)>,
+    /// A file read for importing, until it's imported or the import screen closes.
+    pending_import: Option<pass_core::import::ImportResult>,
 }
 
 struct KeptCloud {
@@ -776,6 +786,18 @@ impl PassApp {
         self.open_with(&mut s, unlocked, true)
     }
 
+    /// Checks the password that unlocks the vault, to confirm it's the person before something like an export.
+    /// Slow on purpose (Argon2id): call it off the UI thread. Err(WrongPassword) if it isn't right.
+    pub fn confirm_password(&self, password: String) -> R<()> {
+        let password = Zeroizing::new(password);
+        let account = {
+            let s = self.guard();
+            locked(&s)?;
+            s.account.clone().ok_or(PassError::SignedOut)?
+        };
+        unlock::with_password(&account, &password).map(|_| ()).map_err(Into::into)
+    }
+
     pub fn unlock_with_pin(&self, pin: String) -> R<PinResult> {
         let mut s = self.guard();
         let account = s.account.clone().ok_or(PassError::SignedOut)?;
@@ -826,6 +848,7 @@ impl PassApp {
         s.cache = Cache::default();
         s.cloud_access = None;
         s.breach = None;
+        s.pending_import = None;
     }
 
     // ── PIN
@@ -879,6 +902,7 @@ impl PassApp {
     pub fn vaults(&self) -> R<Vec<Vault>> {
         let s = self.guard();
         locked(&s)?;
+        let no_export = no_export(&s.cache.orgs);
         Ok(s.opened
             .vaults
             .iter()
@@ -897,6 +921,7 @@ impl PassApp {
                         s.cache.orgs.iter().find(|o| o["id"].as_str() == Some(id)).and_then(|o| o["name"].as_str()).map(|n| n.trim().to_string()).filter(|n| !n.is_empty())
                     }),
                     items: s.opened.items.iter().filter(|i| i.vault_id == v.id).count() as u32,
+                    can_export: v.org_id.as_ref().is_none_or(|id| !no_export.contains(id)),
                 }
             })
             .collect())
@@ -1434,5 +1459,348 @@ impl PassApp {
         let n = found.values().filter(|n| **n > 0).count() as u32;
         s.breach = Some((found, versions));
         Ok(n)
+    }
+}
+
+// ── Import and export
+
+#[derive(uniffi::Record, Clone, Debug)]
+pub struct ImportFormatInfo {
+    pub id: String,
+    pub label: String,
+    /// Without the dot.
+    pub extensions: Vec<String>,
+    /// How to get the file out of that app.
+    pub steps: Vec<String>,
+}
+
+/// An app that passwords can be imported from.
+#[derive(uniffi::Record, Clone, Debug)]
+pub struct ImportSourceInfo {
+    pub id: String,
+    pub name: String,
+    pub monogram: String,
+    /// "#rrggbb"
+    pub tint: String,
+    pub formats: Vec<ImportFormatInfo>,
+}
+
+#[derive(uniffi::Record, Clone, Debug, PartialEq, Eq)]
+pub struct ImportMatch {
+    pub source: String,
+    pub format: String,
+}
+
+#[derive(uniffi::Record, Clone, Debug, PartialEq, Eq)]
+pub struct ImportGroupInfo {
+    /// The source app's vault or folder; empty for items outside any.
+    pub name: String,
+    pub count: u32,
+}
+
+/// What was read from an export file, before anything is saved.
+#[derive(uniffi::Record, Clone, Debug)]
+pub struct ImportPreview {
+    pub total: u32,
+    /// Entries of a kind VaultSpec can't hold.
+    pub skipped: u32,
+    pub notes: Vec<String>,
+    /// Groups that have items, named ones first in file order.
+    pub groups: Vec<ImportGroupInfo>,
+}
+
+/// Where the read items go.
+#[derive(uniffi::Record, Clone, Debug)]
+pub struct ImportPlan {
+    /// An existing vault, or None for a new one named `new_vault_name`.
+    pub destination: Option<String>,
+    pub new_vault_name: String,
+    /// Each named group becomes a vault of its own; items outside any go to the destination.
+    pub separate: bool,
+    /// Group name → the vault name to use instead.
+    pub renames: std::collections::HashMap<String, String>,
+}
+
+#[derive(uniffi::Record, Clone, Debug)]
+pub struct ImportOutcome {
+    pub imported: u32,
+    pub failed: u32,
+    pub vaults_created: u32,
+    /// The first vault items went into, to show afterwards.
+    pub first_vault: Option<String>,
+}
+
+#[derive(uniffi::Enum, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ExportKind {
+    /// Every item type and field; imports back into VaultSpec.
+    Json,
+    /// Logins and the rest flattened; most password managers read it.
+    Csv,
+}
+
+/// Biggest export file read, as on the Mac.
+const IMPORT_MAX_BYTES: usize = 200 * 1024 * 1024;
+
+fn no_export(orgs: &[Value]) -> std::collections::HashSet<String> {
+    orgs.iter()
+        .filter(|o| o["status"].as_str() == Some("active") && o["policies"]["export"].as_bool() == Some(false))
+        .filter_map(|o| o["id"].as_str().map(String::from))
+        .collect()
+}
+
+/// Every app passwords can be imported from, in the order the import screen shows them.
+#[uniffi::export]
+pub fn import_sources() -> Vec<ImportSourceInfo> {
+    pass_core::import::all()
+        .into_iter()
+        .map(|s| ImportSourceInfo {
+            id: s.id.into(),
+            name: s.name.into(),
+            monogram: s.monogram.into(),
+            tint: s.tint.into(),
+            formats: s
+                .formats
+                .iter()
+                .map(|f| ImportFormatInfo { id: f.id.into(), label: f.label.into(), extensions: f.extensions.iter().map(|e| e.to_string()).collect(), steps: f.steps.clone() })
+                .collect(),
+        })
+        .collect()
+}
+
+/// Which app and format a file most likely came from, by its name and contents.
+#[uniffi::export]
+pub fn detect_import(name: String, data: Vec<u8>) -> Option<ImportMatch> {
+    pass_core::import::detect(&pass_core::import::ImportFile { name: &name, data: &data }).map(|(s, f)| ImportMatch { source: s.into(), format: f.into() })
+}
+
+/// True for a password-protected VaultSpec export, which needs its password to read.
+#[uniffi::export]
+pub fn is_encrypted_export(data: Vec<u8>) -> bool {
+    pass_core::export::is_encrypted(&data)
+}
+
+/// The shortest password a protected export takes.
+#[uniffi::export]
+pub fn export_password_min() -> u32 {
+    pass_core::export::PASSWORD_MIN as u32
+}
+
+/// "vaultspec-pass-2026-12-27.json", "….csv" or "…-encrypted.json".
+#[uniffi::export]
+pub fn export_file_name(kind: ExportKind, encrypted: bool) -> String {
+    pass_core::export::file_name(if kind == ExportKind::Csv { "csv" } else { "json" }, encrypted, Day::today())
+}
+
+struct Sealed {
+    vault: String,
+    id: String,
+    data: pass_core::items::ItemData,
+    epoch: u64,
+}
+
+#[uniffi::export]
+impl PassApp {
+    /// Reads an export file for importing and keeps what it read for [`PassApp::run_import`]. A password-protected
+    /// VaultSpec export needs `password` (it takes a second or so to open: call this off the UI thread).
+    pub fn read_import(&self, source: String, format: String, name: String, data: Vec<u8>, password: Option<String>) -> R<ImportPreview> {
+        locked(&self.guard())?;
+        if data.len() > IMPORT_MAX_BYTES {
+            return Err(failed("That file is too large to be a password export."));
+        }
+        let result = if pass_core::export::is_encrypted(&data) {
+            let password = password.filter(|p| !p.is_empty()).ok_or_else(|| failed("Enter the password this export was protected with."))?;
+            let (contents, plain) = pass_core::export::open(&data, &password).map_err(|e| failed(e.message()))?;
+            let file = pass_core::import::ImportFile { name: &format!("vaultspec-export.{contents}"), data: &plain };
+            pass_core::import::sources::read_vaultspec(&file)
+        } else {
+            pass_core::import::parse(&source, &format, &pass_core::import::ImportFile { name: &name, data: &data })
+        }
+        .map_err(|f| failed(&f.0))?;
+        if result.total() == 0 {
+            return Err(failed("There’s nothing to import in this file."));
+        }
+        let mut groups: Vec<ImportGroupInfo> = result.named().iter().map(|g| ImportGroupInfo { name: g.name.clone(), count: g.items.len() as u32 }).collect();
+        let loose: usize = result.groups.iter().filter(|g| g.name.is_empty()).map(|g| g.items.len()).sum();
+        if loose > 0 {
+            groups.push(ImportGroupInfo { name: String::new(), count: loose as u32 });
+        }
+        let preview = ImportPreview { total: result.total() as u32, skipped: result.skipped, notes: result.notes.clone(), groups };
+        let mut s = self.guard();
+        locked(&s)?;
+        s.pending_import = Some(result);
+        Ok(preview)
+    }
+
+    /// Forgets the file read for importing.
+    pub fn cancel_import(&self) {
+        self.guard().pending_import = None;
+    }
+
+    /// Encrypts what [`PassApp::read_import`] read into vaults as `plan` says, six items at a time. Blocks: call it off
+    /// the UI thread.
+    pub fn run_import(&self, plan: ImportPlan, progress: Arc<dyn ImportProgress>) -> R<ImportOutcome> {
+        let (batches, created, total) = {
+            let mut s = self.guard();
+            locked(&s)?;
+            let result = s.pending_import.clone().ok_or_else(|| failed("Choose the file to import again."))?;
+            let u = s.unlocked.take().ok_or(PassError::Locked)?;
+            let prepared = self.prepare_import(&mut s, &u, &result, &plan, progress.as_ref());
+            s.unlocked = Some(u);
+            if prepared.as_ref().is_ok_and(|p| p.1 > 0) {
+                self.after_change(&mut s)?;
+            }
+            prepared?
+        };
+        let first_vault = batches.iter().find_map(|b| b.1.first().map(|x| x.vault.clone()));
+        let done = std::sync::atomic::AtomicU32::new(0);
+        let mut saved = vec![];
+        let mut failed_count = total - batches.iter().map(|b| b.1.len() as u32).sum::<u32>();
+        // Not holding the lock: this is network-bound
+        for (label, items) in &batches {
+            let next = std::sync::atomic::AtomicUsize::new(0);
+            let out = Mutex::new(vec![]);
+            std::thread::scope(|scope| {
+                for _ in 0..6 {
+                    scope.spawn(|| {
+                        loop {
+                            let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                            let Some(x) = items.get(i) else { break };
+                            let sent = self.pass.put_item(&x.vault, &x.id, &x.data, 0, x.epoch);
+                            out.lock().unwrap_or_else(|e| e.into_inner()).push(sent.ok());
+                            let n = done.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+                            progress.progress(n, total, format!("Encrypting into {label}…"));
+                        }
+                    });
+                }
+            });
+            for r in out.into_inner().unwrap_or_else(|e| e.into_inner()) {
+                match r {
+                    Some(item) => saved.push(item),
+                    None => failed_count += 1,
+                }
+            }
+        }
+        let mut s = self.guard();
+        locked(&s)?;
+        let imported = saved.len() as u32;
+        for item in saved {
+            s.cache.items.insert(item.id.clone(), item);
+        }
+        s.pending_import = None;
+        self.after_change(&mut s)?;
+        Ok(ImportOutcome { imported, failed: failed_count, vaults_created: created, first_vault })
+    }
+
+    /// Exports vaults as VaultSpec JSON or CSV; with a password, a protected export (a second or so: call it off the
+    /// UI thread). Vaults whose organisation doesn't allow exports are left out.
+    pub fn export_vaults(&self, kind: ExportKind, vault_ids: Vec<String>, password: Option<String>) -> R<Vec<u8>> {
+        if let Some(p) = &password
+            && p.chars().count() < pass_core::export::PASSWORD_MIN
+        {
+            return Err(failed(&format!("Use at least {} characters for the export password.", pass_core::export::PASSWORD_MIN)));
+        }
+        let plain = {
+            let s = self.guard();
+            locked(&s)?;
+            let no_export = no_export(&s.cache.orgs);
+            let names: Vec<(String, String, String)> = s
+                .opened
+                .vaults
+                .iter()
+                .filter(|v| vault_ids.contains(&v.id) && v.org_id.as_ref().is_none_or(|o| !no_export.contains(o)))
+                .map(|v| {
+                    let name = v.metadata["name"].as_str().map(str::trim).filter(|n| !n.is_empty()).unwrap_or("Vault").to_string();
+                    (v.id.clone(), name, v.metadata["icon"].as_str().unwrap_or("").to_string())
+                })
+                .collect();
+            if names.is_empty() {
+                return Err(failed("Choose a vault to export."));
+            }
+            let vaults: Vec<pass_core::export::ExportVault> = names
+                .iter()
+                .map(|(id, name, icon)| pass_core::export::ExportVault {
+                    name,
+                    icon,
+                    items: s.opened.items.iter().filter(|i| &i.vault_id == id).map(|i| &i.payload).collect(),
+                })
+                .collect();
+            Zeroizing::new(match kind {
+                ExportKind::Json => pass_core::export::json(&vaults, &pass_core::export::now_stamp()),
+                ExportKind::Csv => pass_core::export::csv(&vaults),
+            })
+        };
+        Ok(match password {
+            Some(p) if kind == ExportKind::Json => pass_core::export::seal(&plain, "json", &p, pass_core::vsp::DEFAULT_KDF),
+            Some(_) => return Err(failed("Only VaultSpec JSON exports can be protected with a password.")),
+            None => plain.to_vec(),
+        })
+    }
+}
+
+impl PassApp {
+    /// Makes the vaults the plan needs and seals every item for its vault: (label, items) per vault, how many vaults
+    /// were made, and how many items there are in all (ones that couldn't be sealed are counted as failed).
+    #[allow(clippy::type_complexity)]
+    fn prepare_import(
+        &self,
+        s: &mut State,
+        u: &Unlocked,
+        result: &pass_core::import::ImportResult,
+        plan: &ImportPlan,
+        progress: &dyn ImportProgress,
+    ) -> R<(Vec<(String, Vec<Sealed>)>, u32, u32)> {
+        let total = result.total() as u32;
+        progress.progress(0, total, "Preparing…".into());
+        let mut created = 0u32;
+        let needs_target = !plan.separate || result.groups.iter().any(|g| g.name.is_empty() && !g.items.is_empty());
+        let mut target = plan.destination.clone().unwrap_or_default();
+        if needs_target && plan.destination.is_none() {
+            let name = plan.new_vault_name.trim();
+            if name.is_empty() {
+                return Err(failed("Name the new vault."));
+            }
+            target = edit::create_vault(&self.pass, &mut s.cache, u, name)?.id;
+            created += 1;
+        }
+        let mut steps: Vec<(String, String, &Vec<Value>)> = vec![];
+        for g in result.groups.iter().filter(|g| !g.items.is_empty()) {
+            if plan.separate && !g.name.is_empty() {
+                let renamed = plan.renames.get(&g.name).map(|n| n.trim()).filter(|n| !n.is_empty()).unwrap_or(&g.name).to_string();
+                progress.progress(0, total, format!("Creating “{renamed}”…"));
+                let id = edit::create_vault(&self.pass, &mut s.cache, u, &renamed)?.id;
+                created += 1;
+                steps.push((id, renamed, &g.items));
+            } else {
+                steps.push((target.clone(), String::new(), &g.items));
+            }
+        }
+        let teams = pass_core::org::my_teams(&s.cache.orgs);
+        let mut batches = vec![];
+        for (vault_id, label, items) in steps {
+            let v = s.cache.vaults.get(&vault_id).cloned().ok_or_else(|| failed("Choose a vault you can edit."))?;
+            if v.effective_role().rank() < Role::Editor.rank() {
+                return Err(failed("Choose a vault you can edit."));
+            }
+            let key = pass_core::items::open_vault_key(u, &v, &teams)?;
+            pass_core::rotate::check_before_writing(&mut s.cache, u, &v, &key)?;
+            let label = if label.is_empty() {
+                s.opened.vaults.iter().find(|o| o.id == vault_id).and_then(|o| o.metadata["name"].as_str()).map(|n| n.trim().to_string()).filter(|n| !n.is_empty()).unwrap_or_else(|| {
+                    if plan.destination.is_none() { plan.new_vault_name.trim().to_string() } else { "vault".into() }
+                })
+            } else {
+                label
+            };
+            let sealed: Vec<Sealed> = items
+                .iter()
+                .filter(|p| p.get("type").and_then(Value::as_str).is_some())
+                .filter_map(|p| {
+                    let id = edit::new_id();
+                    let data = edit::seal_for(&s.cache, &v, &key, &id, p).ok()?;
+                    Some(Sealed { vault: vault_id.clone(), id, data, epoch: v.key_epoch })
+                })
+                .collect();
+            batches.push((label, sealed));
+        }
+        Ok((batches, created, total))
     }
 }

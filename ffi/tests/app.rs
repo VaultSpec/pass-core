@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 
 use serde_json::{json, Value};
 use support::mock::{start, vectors, PASSWORD, SECOND};
-use vaultspec_pass_ffi::{AppConfig, AppState, BreachProgress, HealthReport, Keyring, PassApp, PassError, PinMode, PinResult, PinSettings, SignInStep, VaultRole};
+use vaultspec_pass_ffi::{AppConfig, AppState, BreachProgress, ExportKind, HealthReport, ImportPlan, ImportProgress, Keyring, PassApp, PassError, PinMode, PinResult, PinSettings, SignInStep, VaultRole};
 
 #[derive(Default)]
 struct MemoryKeyring(Mutex<BTreeMap<String, String>>);
@@ -395,4 +395,87 @@ fn password_health_and_the_breach_check() {
     app.unlock(PASSWORD.into()).unwrap();
     assert_eq!(app.password_health(30).unwrap().breached, None);
     let _ = b;
+}
+
+#[derive(Default)]
+struct Counted(Mutex<Vec<(u32, u32, String)>>);
+
+impl ImportProgress for Counted {
+    fn progress(&self, done: u32, total: u32, label: String) {
+        self.0.lock().unwrap().push((done, total, label));
+    }
+}
+
+#[test]
+fn importing_and_exporting() {
+    let (base, _mock) = start(false, false);
+    let dir = tempfile::tempdir().unwrap();
+    let keyring = Arc::new(MemoryKeyring::default());
+    let app = app(&base, dir.path(), &keyring);
+    assert_eq!(vaultspec_pass_ffi::import_sources().len(), 18);
+    let csv = b"folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp\nSocial,1,login,X,,,0,https://x.com,me,pw,\nWork,,login,Jira,,,0,https://jira.com,a,b,\n,,note,Loose,body,,,,,,\n".to_vec();
+    let found = vaultspec_pass_ffi::detect_import("bitwarden_export.csv".into(), csv.clone()).unwrap();
+    assert_eq!((found.source.as_str(), found.format.as_str()), ("bitwarden", "csv"));
+    assert!(app.read_import("bitwarden".into(), "csv".into(), "b.csv".into(), csv.clone(), None).is_err(), "signed out");
+
+    app.sign_in("alex".into(), PASSWORD.into()).unwrap();
+    app.sync().unwrap();
+    let before = app.vaults().unwrap();
+    assert!(before.iter().all(|v| v.can_export));
+    assert!(failed(app.read_import("chrome".into(), "".into(), "b.csv".into(), b"foo\n1\n".to_vec(), None)).contains("doesn’t look like"));
+
+    // Separate vaults, one renamed; the loose note goes into a new vault
+    let preview = app.read_import(found.source, found.format, "b.csv".into(), csv, None).unwrap();
+    assert_eq!(preview.total, 3);
+    assert_eq!(preview.groups.iter().map(|g| (g.name.as_str(), g.count)).collect::<Vec<_>>(), [("Social", 1), ("Work", 1), ("", 1)]);
+    let progress = Arc::new(Counted::default());
+    let plan = ImportPlan {
+        destination: None,
+        new_vault_name: "Bitwarden Import".into(),
+        separate: true,
+        renames: [("Work".to_string(), "Office".to_string())].into(),
+    };
+    let done = app.run_import(plan.clone(), progress.clone()).unwrap();
+    assert_eq!((done.imported, done.failed, done.vaults_created), (3, 0, 3));
+    let after = app.vaults().unwrap();
+    let names: Vec<&str> = after.iter().map(|v| v.name.as_str()).collect();
+    assert!(names.contains(&"Social") && names.contains(&"Office") && names.contains(&"Bitwarden Import"), "{names:?}");
+    let office = after.iter().find(|v| v.name == "Office").unwrap();
+    assert_eq!(office.items, 1);
+    assert_eq!(app.items(Some(office.id.clone()), "".into()).unwrap()[0].title, "Jira");
+    let steps = progress.0.lock().unwrap().clone();
+    assert_eq!(steps.last().unwrap().0, 3);
+    assert!(steps.iter().any(|s| s.2 == "Encrypting into Office…"), "{steps:?}");
+    assert!(failed(app.run_import(plan, progress.clone())).contains("again"), "used up");
+
+    // Everything into one existing vault
+    let personal = before[0].id.clone();
+    let count = |id: &str| app.vaults().unwrap().iter().find(|v| v.id == id).unwrap().items;
+    let had = count(&personal);
+    app.read_import("other".into(), "csv".into(), "g.csv".into(), b"Title,Username,Password,Folder\nA,u,p,F1\nB,u,p,F2\n".to_vec(), None).unwrap();
+    let one = ImportPlan { destination: Some(personal.clone()), new_vault_name: String::new(), separate: false, renames: Default::default() };
+    let done = app.run_import(one, progress.clone()).unwrap();
+    assert_eq!((done.imported, done.vaults_created, done.first_vault.as_deref()), (2, 0, Some(personal.as_str())));
+    assert_eq!(count(&personal), had + 2);
+
+    app.confirm_password(PASSWORD.into()).unwrap();
+    assert!(matches!(app.confirm_password("not it".into()), Err(PassError::WrongPassword)));
+
+    // Export, then import the export back; a protected one needs its password
+    let json = app.export_vaults(ExportKind::Json, vec![office.id.clone()], None).unwrap();
+    let text = String::from_utf8(json.clone()).unwrap();
+    assert!(text.contains("vaultspec-pass-export") && text.contains("Jira") && !text.contains("Netflix"));
+    let csv = String::from_utf8(app.export_vaults(ExportKind::Csv, vec![office.id.clone()], None).unwrap()).unwrap();
+    assert!(csv.starts_with("folder,type,name,url,username,password") && csv.contains("Office,login,Jira,https://jira.com,a,b"));
+    assert!(failed(app.export_vaults(ExportKind::Json, vec![office.id.clone()], Some("short".into()))).contains("at least 10"));
+    assert!(failed(app.export_vaults(ExportKind::Json, vec![], None)).contains("Choose a vault"));
+    let sealed = app.export_vaults(ExportKind::Json, vec![office.id.clone()], Some("correct horse battery".into())).unwrap();
+    assert!(vaultspec_pass_ffi::is_encrypted_export(sealed.clone()) && !String::from_utf8_lossy(&sealed).contains("Jira"));
+    assert!(failed(app.read_import("vaultspec".into(), "json".into(), "x.json".into(), sealed.clone(), None)).contains("Enter the password"));
+    assert_eq!(failed(app.read_import("vaultspec".into(), "json".into(), "x.json".into(), sealed.clone(), Some("wrong password!".into()))), "That password doesn’t open this export.");
+    let back = app.read_import("vaultspec".into(), "json".into(), "x.json".into(), sealed, Some("correct horse battery".into())).unwrap();
+    assert_eq!((back.total, back.groups[0].name.as_str()), (1, "Office"));
+    app.cancel_import();
+    assert!(vaultspec_pass_ffi::export_file_name(ExportKind::Json, true).ends_with("-encrypted.json"));
+    assert!(vaultspec_pass_ffi::export_file_name(ExportKind::Csv, false).ends_with(".csv"));
 }

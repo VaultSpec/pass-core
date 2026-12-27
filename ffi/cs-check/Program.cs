@@ -20,6 +20,13 @@ Check("one-time code from a setup key", code is { code.Length: 6, period: 30 } &
 Check("not a setup key gives null", PassCore.TotpCode("not base32 !") == null);
 Check("explains Google Authenticator exports", PassCore.TotpProblem("otpauth-migration://offline?data=x")?.Contains("Google Authenticator") == true);
 
+var sources = PassCore.ImportSources();
+Check("18 apps to import from, 1Password first with 1PUX", sources.Length == 18 && sources[0].id == "1password" && sources[0].formats[0].extensions.Contains("1pux"));
+var csv = System.Text.Encoding.UTF8.GetBytes("Title,URL,Username,Password,Notes,OTPAuth\n");
+Check("an Apple Passwords file is recognised", PassCore.DetectImport("Passwords.csv", csv) is { source: "apple", format: "csv" });
+Check("a CSV isn't a protected export", !PassCore.IsEncryptedExport(csv));
+Check("export file names", PassCore.ExportFileName(ExportKind.Json, true).EndsWith("-encrypted.json") && PassCore.ExportPasswordMin() == 10);
+
 var dir = Path.Combine(Path.GetTempPath(), "pass-ffi-" + Guid.NewGuid().ToString("N"));
 var keyring = new MemoryKeyring();
 var config = new AppConfig("http://127.0.0.1:9", "http://127.0.0.1:9", "Windows", dir, "");
@@ -34,6 +41,8 @@ using (var app = new PassApp(config, keyring)) {
     Throws<PassException.Locked>("changing the account password while locked", () => app.ChangeAccountPassword("a", "b"));
     Throws<PassException.Locked>("password health while locked", () => app.PasswordHealth(30));
     Throws<PassException.Locked>("the breach check while locked", () => app.CheckBreaches(new NoProgress()));
+    Throws<PassException.Locked>("reading an import while locked", () => app.ReadImport("apple", "csv", "Passwords.csv", csv, null));
+    Throws<PassException.Locked>("exporting while locked", () => app.ExportVaults(ExportKind.Csv, new[] { "v" }, null));
     keyring.Set("pass-refresh", "old");
     app.SignOut();
     Check("signing out clears the keyring through the callback", keyring.Get("pass-refresh") == null && keyring.Deletes > 0);

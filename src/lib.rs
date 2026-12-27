@@ -22,6 +22,8 @@ pub mod quick;
 pub mod rotate;
 pub mod generate;
 pub mod health;
+pub mod export;
+pub mod import;
 pub mod sshkey;
 pub mod store;
 pub mod unlock;
