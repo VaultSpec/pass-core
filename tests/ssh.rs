@@ -45,6 +45,34 @@ fn ed25519_keys_written_and_read_back() {
     let k8 = SigningKey::from_text(&pem, "work").unwrap();
     assert_eq!(k8.public_blob, SigningKey::from_text(&key::openssh_ed25519(&seed, ""), "").unwrap().public_blob);
     assert_eq!(k8.comment, "work");
+
+    // Version 2 (OneAsymmetricKey) carrying the public key, and keys with attributes: read by structure, as the
+    // Mac reads them, not by an exact layout.
+    let public = ed25519_dalek::SigningKey::from_bytes(&seed).verifying_key().to_bytes();
+    let alg = [0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70];
+    let private = [vec![0x04, 0x22, 0x04, 0x20], seed.to_vec()].concat();
+    let public_field = [vec![0x81, 0x21, 0x00], public.to_vec()].concat();
+    let attributes = vec![0xa0, 0x02, 0x30, 0x00];
+    for (version, extra) in [(1u8, public_field.clone()), (0, attributes.clone()), (1, [attributes, public_field].concat())] {
+        let body = [vec![0x02, 0x01, version], alg.to_vec(), private.clone(), extra].concat();
+        let der = [vec![0x30, body.len() as u8], body].concat();
+        let pem = format!("-----BEGIN PRIVATE KEY-----\n{}\n-----END PRIVATE KEY-----\n", STANDARD.encode(der));
+        assert_eq!(SigningKey::from_text(&pem, "").unwrap().public_blob, k8.public_blob, "version {version}");
+    }
+    // Kinds the agent can't use say which kind.
+    let pss = [0x30, 0x12, 0x02, 0x01, 0x00, 0x30, 0x0b, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x0a, 0x04, 0x00];
+    let pem = format!("-----BEGIN PRIVATE KEY-----\n{}\n-----END PRIVATE KEY-----\n", STANDARD.encode(&pss[..]));
+    assert_eq!(SigningKey::from_text(&pem, "").err().map(|e| e.message()).as_deref(), Some("RSA-PSS keys can't be used by the agent."));
+}
+
+#[test]
+fn p521_keys_sign_as_openssh_expects() {
+    let secret = p521::SecretKey::random(&mut rand_core06::OsRng);
+    let der = p521::pkcs8::EncodePrivateKey::to_pkcs8_der(&secret).unwrap();
+    let pem = format!("-----BEGIN PRIVATE KEY-----\n{}\n-----END PRIVATE KEY-----\n", STANDARD.encode(der.as_bytes()));
+    let k = SigningKey::from_text(&pem, "big").unwrap();
+    assert_eq!(k.key_type(), "ecdsa-sha2-nistp521");
+    signs_and_verifies(&k, 0, "ecdsa-sha2-nistp521");
 }
 
 /// An OpenSSH RSA private key file, as ssh-keygen writes one.

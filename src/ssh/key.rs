@@ -1,10 +1,10 @@
 //! A private key from an `ssh_key` item, ready to sign for the SSH agent (a port of the Mac's SSHSigningKey).
-//! Reads unencrypted OpenSSH (Ed25519, RSA, ECDSA P-256/384), PKCS#1 RSA, SEC1 ECDSA and PKCS#8 RSA/ECDSA/Ed25519.
+//! Reads unencrypted OpenSSH (Ed25519, RSA, ECDSA P-256/384/521), PKCS#1 RSA, SEC1 ECDSA and PKCS#8 RSA/ECDSA/Ed25519
+//! (read by its structure, as the Mac does, so version 2 keys carrying their public key and keys with attributes load).
 
 use base64::Engine;
 use base64::engine::general_purpose::{STANDARD, STANDARD_NO_PAD};
 use ed25519_dalek::Signer as _;
-use p256::pkcs8::DecodePrivateKey as _;
 use rsa::pkcs1::DecodeRsaPrivateKey as _;
 use rsa::signature::{RandomizedSigner as _, SignatureEncoding as _};
 use rsa::traits::PublicKeyParts as _;
@@ -25,6 +25,7 @@ impl LoadError {
         match self {
             LoadError::Missing => "This item has no private key.".into(),
             LoadError::Encrypted => "Keys protected by a passphrase can't be used by the agent yet.".into(),
+            LoadError::Unsupported(t) if t.is_empty() => "This kind of key can't be used by the agent.".into(),
             LoadError::Unsupported(t) => format!("{t} keys can't be used by the agent."),
             LoadError::Damaged => "This private key couldn't be read.".into(),
         }
@@ -36,6 +37,7 @@ enum Material {
     Rsa(Box<rsa::RsaPrivateKey>),
     P256(p256::ecdsa::SigningKey),
     P384(p384::ecdsa::SigningKey),
+    P521(Box<p521::ecdsa::SigningKey>),
 }
 
 /// SSH_AGENT_RSA_SHA2_256 and _512 (draft-miller-ssh-agent §4.5.1).
@@ -50,7 +52,43 @@ pub struct SigningKey {
 }
 
 const MAGIC: &[u8] = b"openssh-key-v1\0";
-const ED25519_PKCS8_PREFIX: [u8; 16] = [0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20];
+const OID_RSA: &[u8] = &[0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01];
+const OID_RSA_PSS: &[u8] = &[0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x0a];
+const OID_DSA: &[u8] = &[0x2a, 0x86, 0x48, 0xce, 0x38, 0x04, 0x01];
+const OID_ED25519: &[u8] = &[0x2b, 0x65, 0x70];
+const OID_ED448: &[u8] = &[0x2b, 0x65, 0x71];
+const OID_EC: &[u8] = &[0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01];
+const OID_P256: &[u8] = &[0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07];
+const OID_P384: &[u8] = &[0x2b, 0x81, 0x04, 0x00, 0x22];
+const OID_P521: &[u8] = &[0x2b, 0x81, 0x04, 0x00, 0x23];
+const OID_SECP256K1: &[u8] = &[0x2b, 0x81, 0x04, 0x00, 0x0a];
+
+/// One DER element: its tag, its content and what follows it.
+fn tlv(d: &[u8]) -> Option<(u8, &[u8], &[u8])> {
+    let (&tag, rest) = d.split_first()?;
+    let (&first, rest) = rest.split_first()?;
+    let (len, rest) = if first < 0x80 {
+        (first as usize, rest)
+    } else {
+        let n = (first & 0x7f) as usize;
+        if n == 0 || n > 4 || rest.len() < n {
+            return None;
+        }
+        (rest[..n].iter().fold(0usize, |a, &b| (a << 8) | b as usize), &rest[n..])
+    };
+    (rest.len() >= len).then(|| (tag, &rest[..len], &rest[len..]))
+}
+
+/// The elements inside a constructed DER value.
+fn children(mut d: &[u8]) -> Option<Vec<(u8, &[u8])>> {
+    let mut out = vec![];
+    while !d.is_empty() {
+        let (tag, content, rest) = tlv(d)?;
+        out.push((tag, content));
+        d = rest;
+    }
+    Some(out)
+}
 
 /// The base64 body between `-----BEGIN {label}-----` and its end line, ignoring headers and whitespace (keys
 /// pasted onto one line included).
@@ -127,7 +165,7 @@ impl SigningKey {
             let key = rsa::RsaPrivateKey::from_pkcs1_der(&der).map_err(|_| LoadError::Damaged)?;
             (rsa_blob(&key), Material::Rsa(Box::new(key)))
         } else if let Some(der) = pem_body(t, "EC PRIVATE KEY") {
-            Self::sec1(&der)?
+            Self::sec1(&der, None)?
         } else if let Some(der) = pem_body(t, "PRIVATE KEY") {
             Self::pkcs8(&der)?
         } else {
@@ -136,36 +174,78 @@ impl SigningKey {
         Ok(SigningKey { public_blob: blob, comment: comment.to_string(), material })
     }
 
-    fn sec1(der: &[u8]) -> Result<(Vec<u8>, Material), LoadError> {
-        if let Ok(k) = p256::SecretKey::from_sec1_der(der) {
-            let point = k.public_key().to_sec1_bytes();
-            return Ok((ec_blob("nistp256", &point), Material::P256(k.into())));
+    /// A SEC1 ECPrivateKey, on the curve named around it (PKCS#8) or the one it names itself.
+    fn sec1(der: &[u8], curve: Option<&str>) -> Result<(Vec<u8>, Material), LoadError> {
+        let tries: Vec<&str> = match curve {
+            Some(c) => vec![c],
+            None => vec!["nistp256", "nistp384", "nistp521"],
+        };
+        for c in tries {
+            match c {
+                "nistp256" => {
+                    if let Ok(k) = p256::SecretKey::from_sec1_der(der) {
+                        let point = k.public_key().to_sec1_bytes();
+                        return Ok((ec_blob("nistp256", &point), Material::P256(k.into())));
+                    }
+                }
+                "nistp384" => {
+                    if let Ok(k) = p384::SecretKey::from_sec1_der(der) {
+                        let point = k.public_key().to_sec1_bytes();
+                        return Ok((ec_blob("nistp384", &point), Material::P384(k.into())));
+                    }
+                }
+                "nistp521" => {
+                    if let Ok(k) = p521::SecretKey::from_sec1_der(der) {
+                        let point = k.public_key().to_sec1_bytes();
+                        let signing = p521::ecdsa::SigningKey::from_slice(&k.to_bytes()).map_err(|_| LoadError::Damaged)?;
+                        return Ok((ec_blob("nistp521", &point), Material::P521(Box::new(signing))));
+                    }
+                }
+                other => return Err(LoadError::Unsupported(other.to_string())),
+            }
         }
-        if let Ok(k) = p384::SecretKey::from_sec1_der(der) {
-            let point = k.public_key().to_sec1_bytes();
-            return Ok((ec_blob("nistp384", &point), Material::P384(k.into())));
-        }
-        Err(LoadError::Unsupported("This curve's".into()))
+        if curve.is_some() { Err(LoadError::Damaged) } else { Err(LoadError::Unsupported("This curve's".into())) }
     }
 
+    /// PKCS#8 PrivateKeyInfo / OneAsymmetricKey, by its algorithm's OID.
     fn pkcs8(der: &[u8]) -> Result<(Vec<u8>, Material), LoadError> {
-        if der.len() == 48 && der[..16] == ED25519_PKCS8_PREFIX {
-            let seed: [u8; 32] = der[16..48].try_into().map_err(|_| LoadError::Damaged)?;
-            let public = ed25519_dalek::SigningKey::from_bytes(&seed).verifying_key().to_bytes();
-            return Ok((ed_blob(&public), Material::Ed25519(Zeroizing::new(seed))));
+        let damaged = LoadError::Damaged;
+        let (tag, body, _) = tlv(der).ok_or(damaged.clone())?;
+        let top = children(body).ok_or(damaged.clone())?;
+        if tag != 0x30 || top.len() < 3 || top[0].0 != 0x02 || top[1].0 != 0x30 || top[2].0 != 0x04 {
+            return Err(damaged);
         }
-        if let Ok(k) = rsa::RsaPrivateKey::from_pkcs8_der(der) {
-            return Ok((rsa_blob(&k), Material::Rsa(Box::new(k))));
+        let algorithm = children(top[1].1).ok_or(damaged.clone())?;
+        let oid = algorithm.first().filter(|a| a.0 == 0x06).map(|a| a.1).ok_or(damaged.clone())?;
+        let private = top[2].1;
+        match oid {
+            OID_RSA => {
+                let key = rsa::RsaPrivateKey::from_pkcs1_der(private).map_err(|_| LoadError::Damaged)?;
+                Ok((rsa_blob(&key), Material::Rsa(Box::new(key))))
+            }
+            OID_ED25519 => {
+                let (t, seed, _) = tlv(private).ok_or(damaged.clone())?;
+                let seed: [u8; 32] = if t == 0x04 { seed.try_into().map_err(|_| LoadError::Damaged)? } else { return Err(damaged) };
+                let public = ed25519_dalek::SigningKey::from_bytes(&seed).verifying_key().to_bytes();
+                Ok((ed_blob(&public), Material::Ed25519(Zeroizing::new(seed))))
+            }
+            OID_EC => {
+                let curve = algorithm.get(1).filter(|a| a.0 == 0x06).map(|a| a.1);
+                let name = match curve {
+                    Some(OID_P256) => "nistp256",
+                    Some(OID_P384) => "nistp384",
+                    Some(OID_P521) => "nistp521",
+                    Some(OID_SECP256K1) => return Err(LoadError::Unsupported("secp256k1".into())),
+                    Some(_) => return Err(LoadError::Unsupported("This curve's".into())),
+                    None => return Self::sec1(private, None),
+                };
+                Self::sec1(private, Some(name))
+            }
+            OID_RSA_PSS => Err(LoadError::Unsupported("RSA-PSS".into())),
+            OID_ED448 => Err(LoadError::Unsupported("Ed448".into())),
+            OID_DSA => Err(LoadError::Unsupported("DSA".into())),
+            _ => Err(LoadError::Unsupported(String::new())),
         }
-        if let Ok(k) = p256::SecretKey::from_pkcs8_der(der) {
-            let point = k.public_key().to_sec1_bytes();
-            return Ok((ec_blob("nistp256", &point), Material::P256(k.into())));
-        }
-        if let Ok(k) = p384::SecretKey::from_pkcs8_der(der) {
-            let point = k.public_key().to_sec1_bytes();
-            return Ok((ec_blob("nistp384", &point), Material::P384(k.into())));
-        }
-        Err(LoadError::Unsupported("This kind of".into()))
     }
 
     fn openssh(data: &[u8], fallback: &str) -> Result<SigningKey, LoadError> {
@@ -213,6 +293,7 @@ impl SigningKey {
                 match curve.as_str() {
                     "nistp256" => Material::P256(p256::ecdsa::SigningKey::from_slice(&fixed(d, 32).ok_or(LoadError::Damaged)?).map_err(|_| LoadError::Damaged)?),
                     "nistp384" => Material::P384(p384::ecdsa::SigningKey::from_slice(&fixed(d, 48).ok_or(LoadError::Damaged)?).map_err(|_| LoadError::Damaged)?),
+                    "nistp521" => Material::P521(Box::new(p521::ecdsa::SigningKey::from_slice(&fixed(d, 66).ok_or(LoadError::Damaged)?).map_err(|_| LoadError::Damaged)?)),
                     other => return Err(LoadError::Unsupported(other.to_string())),
                 }
             }
@@ -261,6 +342,11 @@ impl SigningKey {
                 let (r, s) = sig.split_bytes();
                 ("ecdsa-sha2-nistp384", [string(&mpint(&r)), string(&mpint(&s))].concat())
             }
+            Material::P521(k) => {
+                let sig: p521::ecdsa::Signature = p521::ecdsa::signature::Signer::sign(k.as_ref(), data);
+                let (r, s) = sig.split_bytes();
+                ("ecdsa-sha2-nistp521", [string(&mpint(&r)), string(&mpint(&s))].concat())
+            }
         };
         [string(name.as_bytes()), string(&raw)].concat()
     }
@@ -282,6 +368,18 @@ pub fn verify(host_key: &[u8], data: &[u8], signature: &[u8]) -> bool {
                 let vk = ed25519_dalek::VerifyingKey::from_bytes(&public).ok()?;
                 let s = ed25519_dalek::Signature::from_slice(raw).ok()?;
                 Some(vk.verify_strict(data, &s).is_ok())
+            }
+            b"ecdsa-sha2-nistp521" => {
+                if algorithm != kind {
+                    return Some(false);
+                }
+                key.string().ok()?;
+                let point = key.string().ok()?;
+                let mut rs = Reader::new(raw);
+                let (r, s) = (rs.string().ok()?, rs.string().ok()?);
+                let vk = p521::ecdsa::VerifyingKey::from_sec1_bytes(point).ok()?;
+                let sig = p521::ecdsa::Signature::from_slice(&[fixed(r, 66)?, fixed(s, 66)?].concat()).ok()?;
+                Some(p521::ecdsa::signature::Verifier::verify(&vk, data, &sig).is_ok())
             }
             b"ecdsa-sha2-nistp256" | b"ecdsa-sha2-nistp384" => {
                 if algorithm != kind {
