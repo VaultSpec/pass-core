@@ -227,6 +227,28 @@ pub struct Vault {
     /// Someone lost access: [`PassApp::change_keys`] gives it a new key; `key_problem` says why it couldn't yet.
     pub needs_new_key: bool,
     pub key_problem: Option<String>,
+    /// The vault key's version (1 until it's first changed).
+    pub key_epoch: u64,
+    /// Your own role, without teams; None when it opens only through a team.
+    pub own_role: Option<VaultRole>,
+    /// Who gave you access (a user ID): yours, or the first team's.
+    pub added_by: Option<String>,
+    /// Admins only: invited people who now have Pass and wait for the key.
+    pub invites_ready: u32,
+    /// Work vaults: "shared" or "private" (your private work vault).
+    pub kind: Option<String>,
+    /// The teams you can open it through.
+    pub team_ids: Vec<String>,
+}
+
+/// An item, opened: its payload as JSON (`{"type": "login", "title": …}`).
+#[derive(uniffi::Record, Clone, Debug)]
+pub struct OpenedItem {
+    pub id: String,
+    pub vault_id: String,
+    pub version: u64,
+    pub updated_at: String,
+    pub payload_json: String,
 }
 
 #[derive(uniffi::Record, Clone, Debug, PartialEq, Eq)]
@@ -1021,9 +1043,39 @@ impl PassApp {
                     can_export: v.org_id.as_ref().is_none_or(|id| !no_export.contains(id)),
                     needs_new_key: s.cache.vaults.get(&v.id).is_some_and(|r| r.needs_new_key),
                     key_problem: s.cache.vaults.get(&v.id).filter(|r| r.needs_new_key).and_then(|_| s.key_problems.get(&v.id).cloned()),
+                    key_epoch: v.key_epoch,
+                    own_role: s.cache.vaults.get(&v.id).filter(|r| r.wrapped_key.is_some()).map(|r| r.role.into()),
+                    added_by: s.cache.vaults.get(&v.id).and_then(|r| if r.wrapped_key.is_none() { r.teams.first().and_then(|t| t.added_by.clone()) } else { r.added_by.clone() }),
+                    invites_ready: s.cache.vaults.get(&v.id).and_then(|r| r.invites_ready).unwrap_or(0) as u32,
+                    kind: s.cache.vaults.get(&v.id).and_then(|r| r.kind.clone()),
+                    team_ids: s.cache.vaults.get(&v.id).map(|r| r.teams.iter().map(|t| t.team_id.clone()).collect()).unwrap_or_default(),
                 }
             })
             .collect())
+    }
+
+    /// Asks VaultSpec whether two-step sign-in is on now, when an organisation holds its vaults back for it; true
+    /// means sync again to get them. False when there's no VaultSpec session to ask with.
+    pub fn check_two_step(&self) -> R<bool> {
+        let mut s = self.guard();
+        locked(&s)?;
+        let Ok((token, _)) = self.cloud_access(&mut s) else { return Ok(false) };
+        drop(s);
+        Ok(self.pass.check_two_step(&token)?)
+    }
+
+    /// Every item that opened, with its whole payload, for an app that keeps its own list (Android).
+    pub fn opened_items(&self) -> R<Vec<OpenedItem>> {
+        let s = self.guard();
+        locked(&s)?;
+        Ok(s.opened.items.iter().map(|i| OpenedItem { id: i.id.clone(), vault_id: i.vault_id.clone(), version: i.version, updated_at: i.updated_at.clone(), payload_json: i.payload.to_string() }).collect())
+    }
+
+    /// The organisations as the last sync described them (names, policies, domains, your teams), as JSON.
+    pub fn org_records_json(&self) -> R<String> {
+        let s = self.guard();
+        locked(&s)?;
+        Ok(Value::Array(s.cache.orgs.clone()).to_string())
     }
 
     /// Items in one vault (or all), matching `query` (empty: everything), by title A–Z as every app lists them.
@@ -1086,6 +1138,20 @@ impl PassApp {
         let saved = saved?;
         self.after_change(&mut s)?;
         Ok(saved.id)
+    }
+
+    /// A new item with an ID chosen beforehand (a UUID), for an app that uploads its files first.
+    pub fn save_new_item(&self, vault_id: String, item_id: String, payload_json: String) -> R<()> {
+        let payload: Value = serde_json::from_str(&payload_json).map_err(|e| PassError::Failed { reason: format!("not an item: {e}") })?;
+        if !payload.is_object() {
+            return Err(PassError::Failed { reason: "not an item".into() });
+        }
+        let mut s = self.guard();
+        let u = s.unlocked.take().ok_or(PassError::Locked)?;
+        let saved = edit::create_item_with_id(&self.pass, &mut s.cache, &u, &vault_id, &item_id, &payload);
+        s.unlocked = Some(u);
+        saved?;
+        self.after_change(&mut s)
     }
 
     pub fn delete_item(&self, item_id: String) -> R<()> {

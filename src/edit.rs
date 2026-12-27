@@ -93,6 +93,28 @@ pub fn save_item(
         }
         None => (new_id(), 0),
     };
+    put(pass, cache, unlocked, &v, &id, expected, payload)
+}
+
+/// A new item with an ID chosen beforehand (files were uploaded for it first).
+pub fn create_item_with_id(pass: &PassClient, cache: &mut Cache, unlocked: &Unlocked, vault_id: &str, item_id: &str, payload: &Value) -> Result<RemoteItem, Error> {
+    let v = vault(cache, vault_id)?.clone();
+    if !can_edit(v.effective_role()) {
+        return Err(Error::Forbidden);
+    }
+    if cache.items.contains_key(item_id) || uuid_shape(item_id).is_none() {
+        return Err(Error::Protocol("not a new item ID".into()));
+    }
+    put(pass, cache, unlocked, &v, item_id, 0, payload)
+}
+
+fn uuid_shape(id: &str) -> Option<()> {
+    let b = id.as_bytes();
+    (b.len() == 36 && [8, 13, 18, 23].iter().all(|&i| b[i] == b'-') && b.iter().enumerate().all(|(i, c)| [8, 13, 18, 23].contains(&i) || c.is_ascii_hexdigit())).then_some(())
+}
+
+fn put(pass: &PassClient, cache: &mut Cache, unlocked: &Unlocked, v: &RemoteVault, id: &str, expected: u64, payload: &Value) -> Result<RemoteItem, Error> {
+    let (vault_id, id, v) = (v.id.as_str(), id.to_string(), v.clone());
     let key = items::open_vault_key(unlocked, &v, &crate::org::my_teams(&cache.orgs))?;
     crate::rotate::check_before_writing(cache, unlocked, &v, &key)?;
     let data = seal_for(cache, &v, &key, &id, payload)?;

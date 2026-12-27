@@ -126,6 +126,9 @@ pub struct RemoteVault {
     /// Someone lost the vault: whoever can should give it a new key ([`crate::rotate`]).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub needs_new_key: bool,
+    /// Admins only: invited people who now have Pass and are waiting for the vault key.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub invites_ready: Option<u64>,
 }
 
 /// What starting again would erase: show it before going on.
@@ -717,6 +720,13 @@ impl PassClient {
     }
 
     // ─── People and vault keys ───────────────────────────────────────────────
+
+    /// Whether the VaultSpec account has two-step sign-in on now: it may have been turned on after this device signed
+    /// in, and an organisation holds its vaults back until it is.
+    pub fn check_two_step(&self, cloud_token: &str) -> Result<bool, Error> {
+        let v: Value = self.call("POST", "/auth/two-step", Some(serde_json::json!({ "cloud_token": cloud_token })))?;
+        Ok(v["two_step"].as_bool() == Some(true))
+    }
 
     /// Someone's public keys, unverified: check them with [`crate::org::verify_user_keys`].
     pub fn user_keys(&self, user_id: &str) -> Result<UserKeys, Error> {

@@ -1359,3 +1359,41 @@ fn unlocking_with_a_key_the_device_keeps() {
     app.unlock_with_device_key(key).unwrap();
     assert!(matches!(app.state(), AppState::Unlocked { .. }));
 }
+
+#[test]
+fn what_an_app_with_its_own_list_reads() {
+    let (base, mock) = start(false, false);
+    let dir = tempfile::tempdir().unwrap();
+    let keyring = Arc::new(MemoryKeyring::default());
+    let app = app(&base, dir.path(), &keyring);
+    app.sign_in("alex".into(), PASSWORD.into()).unwrap();
+    app.sync().unwrap();
+    let vault = app.vaults().unwrap().remove(0);
+    assert_eq!((vault.own_role, vault.added_by.as_deref(), vault.invites_ready, vault.team_ids.len()), (Some(VaultRole::Owner), None, 0, 0));
+    assert!(vault.key_epoch >= 1);
+
+    // An item with an ID chosen first, as when its files are uploaded before it's saved
+    let id = "0b9f5d6e-7a8b-4c3d-9e1f-2a3b4c5d6e7f".to_string();
+    let note = json!({ "type": "note", "title": "Wi-Fi", "notes": "hunter2" });
+    assert!(app.save_new_item(vault.id.clone(), "not-a-uuid".into(), note.to_string()).is_err());
+    app.save_new_item(vault.id.clone(), id.clone(), note.to_string()).unwrap();
+    assert!(app.save_new_item(vault.id.clone(), id.clone(), note.to_string()).is_err(), "the ID is taken");
+    let opened = app.opened_items().unwrap();
+    assert_eq!(opened.len(), 2);
+    let mine = opened.iter().find(|i| i.id == id).unwrap();
+    assert_eq!((mine.vault_id.as_str(), mine.version), (vault.id.as_str(), 1));
+    assert_eq!(serde_json::from_str::<Value>(&mine.payload_json).unwrap()["notes"], "hunter2");
+    assert!(serde_json::from_str::<Value>(&app.org_records_json().unwrap()).unwrap().is_array());
+
+    // Two-step sign-in turned on elsewhere
+    assert!(!app.check_two_step().unwrap());
+    mock.lock().unwrap().totp = true;
+    assert!(app.check_two_step().unwrap());
+    // Without the kept VaultSpec session there's nothing to ask with
+    keyring.delete("pass-cloud".into()).unwrap();
+    app.lock();
+    app.unlock(PASSWORD.into()).unwrap();
+    assert!(!app.check_two_step().unwrap());
+    app.lock();
+    assert!(matches!(app.opened_items(), Err(PassError::Locked)));
+}

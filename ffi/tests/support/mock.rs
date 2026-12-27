@@ -297,6 +297,10 @@ fn handle(mock: &Mutex<Mock>, mut req: tiny_http::Request) {
         return reply(req, 401, json!({ "error": "unauthorized", "message": "Expired." }));
     }
     match (req.method().as_str(), parts.as_slice()) {
+        ("POST", ["auth", "two-step"]) => {
+            assert!(body["cloud_token"].as_str().unwrap().starts_with("cloud-access"));
+            reply(req, 200, json!({ "two_step": m.totp }))
+        }
         ("POST", ["auth", "logout"]) => {
             m.logouts += 1;
             m.access = "signed-out".into();
