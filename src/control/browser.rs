@@ -83,6 +83,7 @@ pub fn method(name: &str) -> Option<Method> {
         "status" => Method::BrowserStatus,
         "watch" => Method::BrowserWatch,
         "unpair" => Method::BrowserUnpair,
+        "active_tab" => Method::BrowserActiveTab,
         _ => return None,
     })
 }

@@ -237,6 +237,13 @@ fn browser_link() {
         }
         _ => panic!("request"),
     }
+    match browser::incoming(br#"{"id":6,"method":"active_tab","params":{"publicKey":"k","url":"https://github.com"}}"#) {
+        browser::Incoming::Request(r) => {
+            assert_eq!(r.method, Method::BrowserActiveTab);
+            assert_eq!(r.params.browser.unwrap().url.as_deref(), Some("https://github.com"));
+        }
+        _ => panic!("active_tab request"),
+    }
     match browser::incoming(br#"{"id":5,"method":"item"}"#) {
         browser::Incoming::Invalid(r) => assert_eq!((r.id, r.error.unwrap().code), (5, Code::Invalid)),
         _ => panic!("invalid"),
