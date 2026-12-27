@@ -31,7 +31,7 @@ let package = Package(
             name: "swift-check",
             dependencies: ["VaultSpecPassCore"],
             path: "ffi/swift-check",
-            exclude: ["run.sh"],
+            exclude: ["run.sh", "obj"],
             sources: ["SwiftCheck.swift"]
         ),
     ]
