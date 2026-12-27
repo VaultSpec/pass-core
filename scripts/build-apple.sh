@@ -68,8 +68,11 @@ if ! $linux; then
     --library target/release/libvaultspec_pass_ffi.dylib --language swift --config ffi/uniffi.toml --out-dir "$gen" --no-format
   mkdir -p ffi/swift/Generated && cp "$gen"/* ffi/swift/Generated/
 fi
-cp ffi/swift/Generated/VaultSpecPassCoreFFI.h "$out/headers/"
-cp ffi/swift/Generated/VaultSpecPassCoreFFI.modulemap "$out/headers/module.modulemap"
+# In a folder of its own: Xcode copies every XCFramework's Headers into one include/ folder, so a module.modulemap at
+# the top would collide with vaultspec-account's.
+mkdir -p "$out/headers/VaultSpecPassCoreFFI"
+cp ffi/swift/Generated/VaultSpecPassCoreFFI.h "$out/headers/VaultSpecPassCoreFFI/"
+cp ffi/swift/Generated/VaultSpecPassCoreFFI.modulemap "$out/headers/VaultSpecPassCoreFFI/module.modulemap"
 
 if $linux; then
   python3 scripts/xcframework.py "$out/VaultSpecPassCoreFFI.xcframework" "$out/headers" \

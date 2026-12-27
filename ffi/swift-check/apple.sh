@@ -24,7 +24,7 @@ for spec in arm64-apple-ios17.0:iPhoneOS:ios-arm64 \
   swiftc -O -parse-as-library -target "$triple" -sdk "$pd/SDKs/$platform.sdk" \
     -resource-dir "$D/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift" -L "$pd/usr/lib" \
     -Xfrontend -enable-cross-import-overlays -use-ld=lld -Xclang-linker --ld-path="$B/toolset/bin/ld64.lld" \
-    -module-name VaultSpecPassCore -D SAME_MODULE -I "$X/$slice/Headers" -Xcc -fmodule-map-file="$X/$slice/Headers/module.modulemap" \
+    -module-name VaultSpecPassCore -D SAME_MODULE -I "$X/$slice/Headers" -Xcc -fmodule-map-file="$X/$slice/Headers/VaultSpecPassCoreFFI/module.modulemap" \
     -L "$X/$slice" -lvaultspec_pass_ffi "${also[@]}" ffi/swift/Generated/VaultSpecPassCore.swift ffi/swift-check/SwiftCheck.swift -o "$out/$triple"
   echo "  ✓ $triple links"
 done
