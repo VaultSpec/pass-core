@@ -15,6 +15,27 @@ pub trait SessionKeeper: Send + Sync {
     fn refresh_token_changed(&self, token: Option<String>);
 }
 
+/// For a session shared with another process (the iPhone app and its AutoFill extension). Held around every refresh:
+/// `acquire` takes the lock the processes share (waiting for it) and returns the refresh token saved there, which
+/// another process may have replaced; `release` lets it go, once for every `acquire`. Called on the core's thread,
+/// never the app's main one.
+#[uniffi::export(with_foreign)]
+pub trait SharedSession: Send + Sync {
+    fn acquire(&self) -> Option<String>;
+    fn release(&self);
+}
+
+struct ForeignLock(Arc<dyn SharedSession>);
+
+impl pass_core::api::RefreshLock for ForeignLock {
+    fn acquire(&self) -> Option<String> {
+        self.0.acquire()
+    }
+    fn release(&self) {
+        self.0.release()
+    }
+}
+
 #[derive(Debug, thiserror::Error, uniffi::Error)]
 pub enum ApiCallError {
     /// No answer: no network, DNS, TLS or a timeout.
@@ -73,8 +94,38 @@ impl PassApi {
     /// `refresh_token`: the one kept from the last session, if any; the first call refreshes it.
     #[uniffi::constructor]
     pub fn new(pass_api: String, cloud_api: String, device_name: String, refresh_token: Option<String>, keeper: Arc<dyn SessionKeeper>) -> Arc<Self> {
+        Self::make(pass_api, cloud_api, device_name, refresh_token, keeper, None)
+    }
+
+    /// The same, for a session another process shares: every refresh happens under `shared`'s lock, with the
+    /// newest refresh token saved there.
+    #[uniffi::constructor]
+    pub fn shared(
+        pass_api: String,
+        cloud_api: String,
+        device_name: String,
+        refresh_token: Option<String>,
+        keeper: Arc<dyn SessionKeeper>,
+        shared: Arc<dyn SharedSession>,
+    ) -> Arc<Self> {
+        Self::make(pass_api, cloud_api, device_name, refresh_token, keeper, Some(shared))
+    }
+}
+
+impl PassApi {
+    fn make(
+        pass_api: String,
+        cloud_api: String,
+        device_name: String,
+        refresh_token: Option<String>,
+        keeper: Arc<dyn SessionKeeper>,
+        shared: Option<Arc<dyn SharedSession>>,
+    ) -> Arc<Self> {
         let hook = keeper.clone();
-        let pass = PassClient::new(&pass_api, &device_name).on_refresh_token(move |t| hook.refresh_token_changed(Some(t.into())));
+        let mut pass = PassClient::new(&pass_api, &device_name).on_refresh_token(move |t| hook.refresh_token_changed(Some(t.into())));
+        if let Some(shared) = shared {
+            pass = pass.with_refresh_lock(Arc::new(ForeignLock(shared)));
+        }
         if let Some(t) = refresh_token.filter(|t| !t.is_empty()) {
             pass.resume(&t);
         }
@@ -86,7 +137,10 @@ impl PassApi {
             keeper,
         })
     }
+}
 
+#[uniffi::export]
+impl PassApi {
     /// A new session from sign-in or setup.
     pub fn adopt(&self, access_token: String, refresh_token: String) {
         self.pass.adopt(&access_token, &refresh_token);

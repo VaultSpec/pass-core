@@ -386,6 +386,16 @@ struct Tokens {
 
 type TokenHook = Arc<dyn Fn(&str) + Send + Sync>;
 
+/// For an app whose session is shared with another process (the iPhone app and its AutoFill extension): held around
+/// every refresh, so only one process at a time spends the single-use refresh token, and the newest one is spent.
+pub trait RefreshLock: Send + Sync {
+    /// Takes the lock shared with the other processes (waiting for it), and returns the refresh token saved there,
+    /// which another process may have replaced since this one last saw it.
+    fn acquire(&self) -> Option<String>;
+    /// Releases it. Called once for every `acquire`, whether the refresh worked or not.
+    fn release(&self);
+}
+
 /// One signed-in Pass session. Clone it freely: clones share the tokens.
 #[derive(Clone)]
 pub struct PassClient {
@@ -396,6 +406,7 @@ pub struct PassClient {
     /// Held while refreshing: a refresh token is single use, so two calls must never both spend it.
     refreshing: Arc<Mutex<()>>,
     on_refresh_token: Option<TokenHook>,
+    refresh_lock: Option<Arc<dyn RefreshLock>>,
 }
 
 impl PassClient {
@@ -408,7 +419,14 @@ impl PassClient {
             tokens: Arc::default(),
             refreshing: Arc::default(),
             on_refresh_token: None,
+            refresh_lock: None,
         }
+    }
+
+    /// Shares the session with other processes: see [`RefreshLock`].
+    pub fn with_refresh_lock(mut self, lock: Arc<dyn RefreshLock>) -> Self {
+        self.refresh_lock = Some(lock);
+        self
     }
 
     /// Called with every new refresh token, to keep in the keyring: each is single use, so the stored one must
@@ -452,6 +470,23 @@ impl PassClient {
         let current = self.tokens.lock().unwrap_or_else(|e| e.into_inner()).access.clone();
         if current.is_some() && current.as_deref() != stale {
             return Ok(());
+        }
+        let Some(lock) = &self.refresh_lock else { return self.refresh() };
+        struct Held<'a>(&'a dyn RefreshLock);
+        impl Drop for Held<'_> {
+            fn drop(&mut self) {
+                self.0.release();
+            }
+        }
+        let saved = lock.acquire();
+        let _held = Held(lock.as_ref());
+        if let Some(saved) = saved.filter(|t| !t.is_empty()) {
+            let mut t = self.tokens.lock().unwrap_or_else(|e| e.into_inner());
+            if t.refresh.as_deref() != Some(saved.as_str()) {
+                // Another process refreshed: its token is the one that still works
+                t.refresh = Some(saved);
+                t.access = None;
+            }
         }
         self.refresh()
     }

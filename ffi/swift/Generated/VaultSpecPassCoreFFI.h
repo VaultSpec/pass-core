@@ -328,6 +328,20 @@ typedef void (*UniffiCallbackInterfaceSessionKeeperMethod0)(uint64_t, RustBuffer
     );
 
 #endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_SHARED_SESSION_METHOD0
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_SHARED_SESSION_METHOD0
+typedef void (*UniffiCallbackInterfaceSharedSessionMethod0)(uint64_t, RustBuffer* _Nonnull, 
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_SHARED_SESSION_METHOD1
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_SHARED_SESSION_METHOD1
+typedef void (*UniffiCallbackInterfaceSharedSessionMethod1)(uint64_t, void* _Nonnull, 
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
 #ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_SSH_AGENT_DELEGATE_METHOD0
 #define UNIFFI_FFIDEF_CALLBACK_INTERFACE_SSH_AGENT_DELEGATE_METHOD0
 typedef void (*UniffiCallbackInterfaceSshAgentDelegateMethod0)(uint64_t, RustBuffer, RustBuffer* _Nonnull, 
@@ -393,6 +407,15 @@ typedef struct UniffiVTableCallbackInterfaceSessionKeeper {
     UniffiCallbackInterfaceSessionKeeperMethod0 _Nonnull refreshTokenChanged;
     UniffiCallbackInterfaceFree _Nonnull uniffiFree;
 } UniffiVTableCallbackInterfaceSessionKeeper;
+
+#endif
+#ifndef UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_SHARED_SESSION
+#define UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_SHARED_SESSION
+typedef struct UniffiVTableCallbackInterfaceSharedSession {
+    UniffiCallbackInterfaceSharedSessionMethod0 _Nonnull acquire;
+    UniffiCallbackInterfaceSharedSessionMethod1 _Nonnull release;
+    UniffiCallbackInterfaceFree _Nonnull uniffiFree;
+} UniffiVTableCallbackInterfaceSharedSession;
 
 #endif
 #ifndef UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_SSH_AGENT_DELEGATE
@@ -528,6 +551,11 @@ void uniffi_vaultspec_pass_ffi_fn_free_passapi(void*_Nonnull ptr, RustCallStatus
 #ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_CONSTRUCTOR_PASSAPI_NEW
 #define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_CONSTRUCTOR_PASSAPI_NEW
 void*_Nonnull uniffi_vaultspec_pass_ffi_fn_constructor_passapi_new(RustBuffer pass_api, RustBuffer cloud_api, RustBuffer device_name, RustBuffer refresh_token, void*_Nonnull keeper, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_CONSTRUCTOR_PASSAPI_SHARED
+#define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_CONSTRUCTOR_PASSAPI_SHARED
+void*_Nonnull uniffi_vaultspec_pass_ffi_fn_constructor_passapi_shared(RustBuffer pass_api, RustBuffer cloud_api, RustBuffer device_name, RustBuffer refresh_token, void*_Nonnull keeper, void*_Nonnull shared, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_METHOD_PASSAPI_ADOPT
@@ -1323,6 +1351,31 @@ void uniffi_vaultspec_pass_ffi_fn_init_callback_vtable_sessionkeeper(const Uniff
 #ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_METHOD_SESSIONKEEPER_REFRESH_TOKEN_CHANGED
 #define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_METHOD_SESSIONKEEPER_REFRESH_TOKEN_CHANGED
 void uniffi_vaultspec_pass_ffi_fn_method_sessionkeeper_refresh_token_changed(void*_Nonnull ptr, RustBuffer token, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_CLONE_SHAREDSESSION
+#define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_CLONE_SHAREDSESSION
+void*_Nonnull uniffi_vaultspec_pass_ffi_fn_clone_sharedsession(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_FREE_SHAREDSESSION
+#define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_FREE_SHAREDSESSION
+void uniffi_vaultspec_pass_ffi_fn_free_sharedsession(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_INIT_CALLBACK_VTABLE_SHAREDSESSION
+#define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_INIT_CALLBACK_VTABLE_SHAREDSESSION
+void uniffi_vaultspec_pass_ffi_fn_init_callback_vtable_sharedsession(const UniffiVTableCallbackInterfaceSharedSession* _Nonnull vtable
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_METHOD_SHAREDSESSION_ACQUIRE
+#define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_METHOD_SHAREDSESSION_ACQUIRE
+RustBuffer uniffi_vaultspec_pass_ffi_fn_method_sharedsession_acquire(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_METHOD_SHAREDSESSION_RELEASE
+#define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_METHOD_SHAREDSESSION_RELEASE
+void uniffi_vaultspec_pass_ffi_fn_method_sharedsession_release(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_CLONE_SSHAGENTDELEGATE
@@ -3228,6 +3281,18 @@ uint16_t uniffi_vaultspec_pass_ffi_checksum_method_sessionkeeper_refresh_token_c
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_METHOD_SHAREDSESSION_ACQUIRE
+#define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_METHOD_SHAREDSESSION_ACQUIRE
+uint16_t uniffi_vaultspec_pass_ffi_checksum_method_sharedsession_acquire(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_METHOD_SHAREDSESSION_RELEASE
+#define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_METHOD_SHAREDSESSION_RELEASE
+uint16_t uniffi_vaultspec_pass_ffi_checksum_method_sharedsession_release(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_METHOD_SSHAGENTDELEGATE_APPROVE
 #define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_METHOD_SSHAGENTDELEGATE_APPROVE
 uint16_t uniffi_vaultspec_pass_ffi_checksum_method_sshagentdelegate_approve(void
@@ -3249,6 +3314,12 @@ uint16_t uniffi_vaultspec_pass_ffi_checksum_method_sshagentdelegate_activity_cha
 #ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_CONSTRUCTOR_PASSAPI_NEW
 #define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_CONSTRUCTOR_PASSAPI_NEW
 uint16_t uniffi_vaultspec_pass_ffi_checksum_constructor_passapi_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_CONSTRUCTOR_PASSAPI_SHARED
+#define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_CONSTRUCTOR_PASSAPI_SHARED
+uint16_t uniffi_vaultspec_pass_ffi_checksum_constructor_passapi_shared(void
     
 );
 #endif

@@ -731,6 +731,14 @@ static class _UniFFILib {
         ulong @uniffiHandle,RustBuffer @token,IntPtr @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
     );
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void UniffiCallbackInterfaceSharedSessionMethod0(
+        ulong @uniffiHandle,ref RustBuffer @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
+    );
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void UniffiCallbackInterfaceSharedSessionMethod1(
+        ulong @uniffiHandle,IntPtr @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
+    );
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void UniffiCallbackInterfaceSshAgentDelegateMethod0(
         ulong @uniffiHandle,RustBuffer @request,ref RustBuffer @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
     );
@@ -776,6 +784,13 @@ static class _UniFFILib {
     public struct UniffiVTableCallbackInterfaceSessionKeeper
     {
         public IntPtr @refreshTokenChanged;
+        public IntPtr @uniffiFree;
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    public struct UniffiVTableCallbackInterfaceSharedSession
+    {
+        public IntPtr @acquire;
+        public IntPtr @release;
         public IntPtr @uniffiFree;
     }
     [StructLayout(LayoutKind.Sequential)]
@@ -1313,6 +1328,15 @@ static class _UniFFILib {
     
     
     
+    
+    
+    
+    
+    
+    
+    
+    
+    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
@@ -1323,6 +1347,7 @@ static class _UniFFILib {
         UniffiCallbackInterfaceImportProgress.Register();
         UniffiCallbackInterfaceKeyring.Register();
         UniffiCallbackInterfaceSessionKeeper.Register();
+        UniffiCallbackInterfaceSharedSession.Register();
         UniffiCallbackInterfaceSshAgentDelegate.Register();
         }
 
@@ -1424,6 +1449,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern IntPtr uniffi_vaultspec_pass_ffi_fn_constructor_passapi_new(RustBuffer @passApi,RustBuffer @cloudApi,RustBuffer @deviceName,RustBuffer @refreshToken,IntPtr @keeper,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr uniffi_vaultspec_pass_ffi_fn_constructor_passapi_shared(RustBuffer @passApi,RustBuffer @cloudApi,RustBuffer @deviceName,RustBuffer @refreshToken,IntPtr @keeper,IntPtr @shared,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -2060,6 +2089,26 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern void uniffi_vaultspec_pass_ffi_fn_method_sessionkeeper_refresh_token_changed(IntPtr @ptr,RustBuffer @token,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr uniffi_vaultspec_pass_ffi_fn_clone_sharedsession(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_free_sharedsession(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_init_callback_vtable_sharedsession(ref _UniFFILib.UniffiVTableCallbackInterfaceSharedSession @vtable
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_sharedsession_acquire(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_sharedsession_release(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -3407,6 +3456,14 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_sharedsession_acquire(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_sharedsession_release(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_sshagentdelegate_approve(
     );
 
@@ -3420,6 +3477,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_constructor_passapi_new(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_constructor_passapi_shared(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -4753,6 +4814,18 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_sharedsession_acquire();
+            if (checksum != 62839) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_sharedsession_acquire` checksum `62839`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_sharedsession_release();
+            if (checksum != 63246) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_sharedsession_release` checksum `63246`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_sshagentdelegate_approve();
             if (checksum != 47107) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_sshagentdelegate_approve` checksum `47107`, library returned `{checksum}`");
@@ -4774,6 +4847,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_constructor_passapi_new();
             if (checksum != 52258) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_constructor_passapi_new` checksum `52258`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_constructor_passapi_shared();
+            if (checksum != 56928) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_constructor_passapi_shared` checksum `56928`, library returned `{checksum}`");
             }
         }
         {
@@ -6205,6 +6284,18 @@ public class PassApi : IPassApi, IDisposable {
     
     
 
+    
+    /// <summary>
+    /// The same, for a session another process shares: every refresh happens under `shared`'s lock, with the
+    /// newest refresh token saved there.
+    /// </summary>
+    public static PassApi Shared(string @passApi, string @cloudApi, string @deviceName, string? @refreshToken, SessionKeeper @keeper, SharedSession @shared) {
+        return new PassApi(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_constructor_passapi_shared(FfiConverterString.INSTANCE.Lower(@passApi), FfiConverterString.INSTANCE.Lower(@cloudApi), FfiConverterString.INSTANCE.Lower(@deviceName), FfiConverterOptionalString.INSTANCE.Lower(@refreshToken), FfiConverterTypeSessionKeeper.INSTANCE.Lower(@keeper), FfiConverterTypeSharedSession.INSTANCE.Lower(@shared), ref _status)
+));
+    }
+    
     
 }
 class FfiConverterTypePassApi: FfiConverter<PassApi, IntPtr> {
@@ -8778,6 +8869,201 @@ class FfiConverterTypeSessionKeeper: FfiConverter<SessionKeeper, IntPtr> {
     }
 
     public override void Write(SessionKeeper value, BigEndianStream stream) {
+        stream.WriteLong(Lower(value).ToInt64());
+    }
+}
+
+
+
+/// <summary>
+/// For a session shared with another process (the iPhone app and its AutoFill extension). Held around every refresh:
+/// `acquire` takes the lock the processes share (waiting for it) and returns the refresh token saved there, which
+/// another process may have replaced; `release` lets it go, once for every `acquire`. Called on the core's thread,
+/// never the app's main one.
+/// </summary>
+public interface SharedSession {
+    string? Acquire();
+    void Release();
+}
+/// <summary>
+/// For a session shared with another process (the iPhone app and its AutoFill extension). Held around every refresh:
+/// `acquire` takes the lock the processes share (waiting for it) and returns the refresh token saved there, which
+/// another process may have replaced; `release` lets it go, once for every `acquire`. Called on the core's thread,
+/// never the app's main one.
+/// </summary>
+public class SharedSessionImpl : SharedSession, IDisposable {
+    protected IntPtr pointer;
+    private int _wasDestroyed = 0;
+    private long _callCounter = 1;
+
+    public SharedSessionImpl(IntPtr pointer) {
+        this.pointer = pointer;
+    }
+
+    ~SharedSessionImpl() {
+        Destroy();
+    }
+
+    protected void FreeRustArcPtr() {
+        _UniffiHelpers.RustCall((ref UniffiRustCallStatus status) => {
+            _UniFFILib.uniffi_vaultspec_pass_ffi_fn_free_sharedsession(this.pointer, ref status);
+        });
+    }
+
+    protected IntPtr CloneRustArcPtr() {
+        return _UniffiHelpers.RustCall((ref UniffiRustCallStatus status) => {
+            return _UniFFILib.uniffi_vaultspec_pass_ffi_fn_clone_sharedsession(this.pointer, ref status);
+        });
+    }
+
+    public void Destroy()
+    {
+        // Only allow a single call to this method.
+        if (Interlocked.CompareExchange(ref _wasDestroyed, 1, 0) == 0)
+        {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (Interlocked.Decrement(ref _callCounter) == 0)
+            {
+                FreeRustArcPtr();
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        Destroy();
+        GC.SuppressFinalize(this); // Suppress finalization to avoid unnecessary GC overhead.
+    }
+
+    private void IncrementCallCounter() 
+    {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        long count;
+        do
+        {
+            count = Interlocked.Read(ref _callCounter);
+            if (count == 0L) throw new System.ObjectDisposedException(String.Format("'{0}' object has already been destroyed", this.GetType().Name));
+            if (count == long.MaxValue) throw new System.OverflowException(String.Format("'{0}' call counter would overflow", this.GetType().Name));
+
+        } while (Interlocked.CompareExchange(ref _callCounter, count + 1, count) != count);
+    }
+
+    private void DecrementCallCounter() 
+    {
+        // This decrement always matches the increment we performed above.
+        if (Interlocked.Decrement(ref _callCounter) == 0) {
+            FreeRustArcPtr();
+        }
+    }
+
+    internal void CallWithPointer(Action<IntPtr> action)
+    {
+        IncrementCallCounter();
+        try {
+            action(CloneRustArcPtr());
+        }
+        finally {
+            DecrementCallCounter();
+        }
+    }
+
+    internal T CallWithPointer<T>(Func<IntPtr, T> func)
+    {   
+        IncrementCallCounter();
+        try {
+            return func(CloneRustArcPtr());
+        }
+        finally {
+            DecrementCallCounter();
+        }
+    }
+
+    
+    public string? Acquire() {
+        return CallWithPointer(thisPtr => FfiConverterOptionalString.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_sharedsession_acquire(thisPtr,  ref _status)
+)));
+    }
+    
+    
+    public void Release() {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_sharedsession_release(thisPtr,  ref _status)
+));
+    }
+    
+    
+    
+
+    
+}
+class UniffiCallbackInterfaceSharedSession {
+    static void Acquire(ulong @uniffiHandle,ref RustBuffer @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err) {
+        var handle = @uniffiHandle;
+        if (FfiConverterTypeSharedSession.INSTANCE.handleMap.TryGet(handle, out var uniffiObject)) {
+            var result =
+            uniffiObject.Acquire();
+            @uniffiOutReturn = FfiConverterOptionalString.INSTANCE.Lower(result);
+        } else {
+            throw new InternalException($"No callback in handlemap '{handle}'");
+        }
+    }
+    static void Release(ulong @uniffiHandle,IntPtr @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err) {
+        var handle = @uniffiHandle;
+        if (FfiConverterTypeSharedSession.INSTANCE.handleMap.TryGet(handle, out var uniffiObject)) {
+            uniffiObject.Release();
+        } else {
+            throw new InternalException($"No callback in handlemap '{handle}'");
+        }
+    }
+
+    static void UniffiFree(ulong @handle) {
+        FfiConverterTypeSharedSession.INSTANCE.handleMap.Remove(@handle);
+    }
+    static _UniFFILib.UniffiCallbackInterfaceSharedSessionMethod0 _m0 = new _UniFFILib.UniffiCallbackInterfaceSharedSessionMethod0(Acquire);
+    static _UniFFILib.UniffiCallbackInterfaceSharedSessionMethod1 _m1 = new _UniFFILib.UniffiCallbackInterfaceSharedSessionMethod1(Release);
+    static _UniFFILib.UniffiCallbackInterfaceFree _callback_interface_free = new _UniFFILib.UniffiCallbackInterfaceFree(UniffiFree);
+
+    public static _UniFFILib.UniffiVTableCallbackInterfaceSharedSession _vtable = new _UniFFILib.UniffiVTableCallbackInterfaceSharedSession {
+        @acquire = Marshal.GetFunctionPointerForDelegate(_m0),
+        @release = Marshal.GetFunctionPointerForDelegate(_m1),
+        @uniffiFree = Marshal.GetFunctionPointerForDelegate(_callback_interface_free)
+    };
+
+    public static void Register() {
+        _UniFFILib.uniffi_vaultspec_pass_ffi_fn_init_callback_vtable_sharedsession(ref UniffiCallbackInterfaceSharedSession._vtable);
+    }
+}
+
+
+
+
+class FfiConverterTypeSharedSession: FfiConverter<SharedSession, IntPtr> {
+    public ConcurrentHandleMap<SharedSession> handleMap = new ConcurrentHandleMap<SharedSession>();
+    
+    public static FfiConverterTypeSharedSession INSTANCE = new FfiConverterTypeSharedSession();
+
+
+    public override IntPtr Lower(SharedSession value) {
+        return (IntPtr)handleMap.Insert(value);
+    }
+
+    public override SharedSession Lift(IntPtr value) {
+        return new SharedSessionImpl(value);
+    }
+
+    public override SharedSession Read(BigEndianStream stream) {
+        return Lift(new IntPtr(stream.ReadLong()));
+    }
+
+    public override int AllocationSize(SharedSession value) {
+        return 8;
+    }
+
+    public override void Write(SharedSession value, BigEndianStream stream) {
         stream.WriteLong(Lower(value).ToInt64());
     }
 }
