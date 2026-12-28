@@ -695,6 +695,10 @@ static class _UniFFILib {
         ulong @uniffiHandle,RustBuffer @caller,ref sbyte @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
     );
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void UniffiCallbackInterfaceControlCallerCheckMethod1(
+        ulong @uniffiHandle,int @pid,RustBuffer @executable,ref RustBuffer @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
+    );
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void UniffiCallbackInterfaceControlDelegateMethod0(
         ulong @uniffiHandle,RustBuffer @prompt,ref sbyte @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
     );
@@ -764,6 +768,7 @@ static class _UniFFILib {
     public struct UniffiVTableCallbackInterfaceControlCallerCheck
     {
         public IntPtr @allows;
+        public IntPtr @signedClient;
         public IntPtr @uniffiFree;
     }
     [StructLayout(LayoutKind.Sequential)]
@@ -811,6 +816,20 @@ static class _UniFFILib {
         public IntPtr @activityChanged;
         public IntPtr @uniffiFree;
     }
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
     
     
     
@@ -1418,6 +1437,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_controlcallercheck_signed_client(IntPtr @ptr,int @pid,RustBuffer @executable,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern IntPtr uniffi_vaultspec_pass_ffi_fn_clone_controldelegate(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1690,6 +1713,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_control_set_extra_agents(IntPtr @ptr,RustBuffer @names,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_control_set_safari_socket(IntPtr @ptr,RustBuffer @path,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1798,6 +1825,14 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_vaultspec_pass_ffi_fn_method_passapp_import_agent_access(IntPtr @ptr,RustBuffer @grants,RustBuffer @developmentVaults,RustBuffer @clients,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_import_browser_pairings(IntPtr @ptr,RustBuffer @pairings,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_import_env_file(IntPtr @ptr,RustBuffer @path,RustBuffer @vaultId,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1902,6 +1937,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_remove_agent_grant_confirmed(IntPtr @ptr,RustBuffer @id,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_remove_browser_pairing(IntPtr @ptr,RustBuffer @publicKey,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1954,6 +1993,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_save_agent_grant_confirmed(IntPtr @ptr,RustBuffer @grant,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_save_file(IntPtr @ptr,RustBuffer @itemId,RustBuffer @fileId,RustBuffer @path,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1975,6 +2018,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_set_development_vault(IntPtr @ptr,RustBuffer @vaultId,sbyte @on,RustBuffer @password,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_set_development_vault_confirmed(IntPtr @ptr,RustBuffer @vaultId,sbyte @on,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -2914,6 +2961,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_controlcallercheck_signed_client(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_approve(
     );
 
@@ -3114,6 +3165,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_set_extra_agents(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_set_safari_socket(
     );
 
@@ -3222,6 +3277,14 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_import_agent_access(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_import_browser_pairings(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_import_env_file(
     );
 
@@ -3326,6 +3389,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_remove_agent_grant_confirmed(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_remove_browser_pairing(
     );
 
@@ -3378,6 +3445,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_save_agent_grant_confirmed(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_save_file(
     );
 
@@ -3399,6 +3470,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_development_vault(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_development_vault_confirmed(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -3998,6 +4073,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_controlcallercheck_signed_client();
+            if (checksum != 32749) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_controlcallercheck_signed_client` checksum `32749`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_approve();
             if (checksum != 20395) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_approve` checksum `20395`, library returned `{checksum}`");
@@ -4298,6 +4379,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_set_extra_agents();
+            if (checksum != 31928) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_set_extra_agents` checksum `31928`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_set_safari_socket();
             if (checksum != 50400) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_set_safari_socket` checksum `50400`, library returned `{checksum}`");
@@ -4460,6 +4547,18 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_import_agent_access();
+            if (checksum != 6556) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_import_agent_access` checksum `6556`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_import_browser_pairings();
+            if (checksum != 54665) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_import_browser_pairings` checksum `54665`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_import_env_file();
             if (checksum != 27452) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_import_env_file` checksum `27452`, library returned `{checksum}`");
@@ -4616,6 +4715,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_remove_agent_grant_confirmed();
+            if (checksum != 32921) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_remove_agent_grant_confirmed` checksum `32921`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_remove_browser_pairing();
             if (checksum != 31026) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_remove_browser_pairing` checksum `31026`, library returned `{checksum}`");
@@ -4694,6 +4799,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_save_agent_grant_confirmed();
+            if (checksum != 39380) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_save_agent_grant_confirmed` checksum `39380`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_save_file();
             if (checksum != 51460) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_save_file` checksum `51460`, library returned `{checksum}`");
@@ -4727,6 +4838,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_development_vault();
             if (checksum != 37825) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_development_vault` checksum `37825`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_development_vault_confirmed();
+            if (checksum != 33113) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_development_vault_confirmed` checksum `33113`, library returned `{checksum}`");
             }
         }
         {
@@ -5571,6 +5688,11 @@ public interface ControlCallerCheck {
     /// True if this program may connect. Called on the socket's thread, before anything is read from it.
     /// </summary>
     bool Allows(ControlCaller @caller);
+    /// <summary>
+    /// The program that started `vsp mcp`, named by its code signature (the Mac: "TEAM/identifier"), or None when it
+    /// isn't signed or its signature says nothing (an interpreter running a script). Pass then names it itself.
+    /// </summary>
+    SignedClient? SignedClient(int @pid, string @executable);
 }
 public class ControlCallerCheckImpl : ControlCallerCheck, IDisposable {
     protected IntPtr pointer;
@@ -5672,6 +5794,18 @@ public class ControlCallerCheckImpl : ControlCallerCheck, IDisposable {
     }
     
     
+    /// <summary>
+    /// The program that started `vsp mcp`, named by its code signature (the Mac: "TEAM/identifier"), or None when it
+    /// isn't signed or its signature says nothing (an interpreter running a script). Pass then names it itself.
+    /// </summary>
+    public SignedClient? SignedClient(int @pid, string @executable) {
+        return CallWithPointer(thisPtr => FfiConverterOptionalTypeSignedClient.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_controlcallercheck_signed_client(thisPtr, FfiConverterInt32.INSTANCE.Lower(@pid), FfiConverterString.INSTANCE.Lower(@executable), ref _status)
+)));
+    }
+    
+    
 
     
 }
@@ -5687,15 +5821,29 @@ class UniffiCallbackInterfaceControlCallerCheck {
             throw new InternalException($"No callback in handlemap '{handle}'");
         }
     }
+    static void SignedClient(ulong @uniffiHandle,int @pid,RustBuffer @executable,ref RustBuffer @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err) {
+        var handle = @uniffiHandle;
+        if (FfiConverterTypeControlCallerCheck.INSTANCE.handleMap.TryGet(handle, out var uniffiObject)) {
+            var result =
+            uniffiObject.SignedClient(
+                FfiConverterInt32.INSTANCE.Lift(@pid), 
+                FfiConverterString.INSTANCE.Lift(@executable));
+            @uniffiOutReturn = FfiConverterOptionalTypeSignedClient.INSTANCE.Lower(result);
+        } else {
+            throw new InternalException($"No callback in handlemap '{handle}'");
+        }
+    }
 
     static void UniffiFree(ulong @handle) {
         FfiConverterTypeControlCallerCheck.INSTANCE.handleMap.Remove(@handle);
     }
     static _UniFFILib.UniffiCallbackInterfaceControlCallerCheckMethod0 _m0 = new _UniFFILib.UniffiCallbackInterfaceControlCallerCheckMethod0(Allows);
+    static _UniFFILib.UniffiCallbackInterfaceControlCallerCheckMethod1 _m1 = new _UniFFILib.UniffiCallbackInterfaceControlCallerCheckMethod1(SignedClient);
     static _UniFFILib.UniffiCallbackInterfaceFree _callback_interface_free = new _UniFFILib.UniffiCallbackInterfaceFree(UniffiFree);
 
     public static _UniFFILib.UniffiVTableCallbackInterfaceControlCallerCheck _vtable = new _UniFFILib.UniffiVTableCallbackInterfaceControlCallerCheck {
         @allows = Marshal.GetFunctionPointerForDelegate(_m0),
+        @signedClient = Marshal.GetFunctionPointerForDelegate(_m1),
         @uniffiFree = Marshal.GetFunctionPointerForDelegate(_callback_interface_free)
     };
 
@@ -6851,6 +6999,11 @@ public interface IPassApp {
     /// </summary>
     void ControlSetCallerCheck(ControlCallerCheck @check);
     /// <summary>
+    /// More program names to treat as coding agents (each of their commands asks, even in an approved terminal),
+    /// besides the ones Pass knows.
+    /// </summary>
+    void ControlSetExtraAgents(string[] @names);
+    /// <summary>
     /// macOS: where the Safari extension connects (`browser.sock` in the App Group container); empty for none. It
     /// runs while Settings ▸ Browser Extensions is on.
     /// </summary>
@@ -6946,6 +7099,17 @@ public interface IPassApp {
     /// <exception cref="PassException"></exception>
     void FinishSetup();
     GitSigningInfo GitSigningStatus();
+    /// <summary>
+    /// What earlier versions of an app kept themselves (the Mac's Keychain), brought over once: only while Pass has no
+    /// grants, development vaults or known agents of its own, so it never replaces what's here.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    bool ImportAgentAccess(AgentGrantRow[] @grants, string[] @developmentVaults, AgentClientRow[] @clients);
+    /// <summary>
+    /// Browsers an earlier version of the app had paired, brought over; ones already here stay as they are.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    void ImportBrowserPairings(BrowserPairing[] @pairings);
     /// <summary>
     /// Saves the .env at `path` as a new Environment item (titled from its folder) and returns its ID. The app moves the
     /// file to the Trash and mounts the item in its place.
@@ -7058,6 +7222,11 @@ public interface IPassApp {
     ImportPreview ReadImport(string @source, string @format, string @name, byte[] @data, string? @password);
     /// <exception cref="PassException"></exception>
     void RemoveAgentGrant(string @id, string? @password);
+    /// <summary>
+    /// As `remove_agent_grant`, once the app has checked it's you its own way.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    void RemoveAgentGrantConfirmed(string @id);
     /// <exception cref="PassException"></exception>
     void RemoveBrowserPairing(string @publicKey);
     /// <summary>
@@ -7110,6 +7279,12 @@ public interface IPassApp {
     /// <exception cref="PassException"></exception>
     AgentGrantRow SaveAgentGrant(AgentGrantRow @grant, string @password);
     /// <summary>
+    /// As `save_agent_grant`, once the app has checked it's you its own way (on the Mac, Touch ID or the Mac's
+    /// password).
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    AgentGrantRow SaveAgentGrantConfirmed(AgentGrantRow @grant);
+    /// <summary>
     /// Downloads, checks and decrypts one of the item's files to `path`.
     /// </summary>
     /// <exception cref="PassException"></exception>
@@ -7137,6 +7312,11 @@ public interface IPassApp {
     /// </summary>
     /// <exception cref="PassException"></exception>
     void SetDevelopmentVault(string @vaultId, bool @on, string? @password);
+    /// <summary>
+    /// As `set_development_vault`, once the app has checked it's you its own way.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    void SetDevelopmentVaultConfirmed(string @vaultId, bool @on);
     /// <summary>
     /// Sets or changes the PIN (6 to 12 digits), with the vault open.
     /// </summary>
@@ -7814,6 +7994,19 @@ public class PassApp : IPassApp, IDisposable {
     
     
     /// <summary>
+    /// More program names to treat as coding agents (each of their commands asks, even in an approved terminal),
+    /// besides the ones Pass knows.
+    /// </summary>
+    public void ControlSetExtraAgents(string[] @names) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_control_set_extra_agents(thisPtr, FfiConverterSequenceString.INSTANCE.Lower(@names), ref _status)
+));
+    }
+    
+    
+    
+    /// <summary>
     /// macOS: where the Safari extension connects (`browser.sock` in the App Group container); empty for none. It
     /// runs while Settings ▸ Browser Extensions is on.
     /// </summary>
@@ -8107,6 +8300,32 @@ public class PassApp : IPassApp, IDisposable {
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_git_signing_status(thisPtr,  ref _status)
 )));
     }
+    
+    
+    /// <summary>
+    /// What earlier versions of an app kept themselves (the Mac's Keychain), brought over once: only while Pass has no
+    /// grants, development vaults or known agents of its own, so it never replaces what's here.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public bool ImportAgentAccess(AgentGrantRow[] @grants, string[] @developmentVaults, AgentClientRow[] @clients) {
+        return CallWithPointer(thisPtr => FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_import_agent_access(thisPtr, FfiConverterSequenceTypeAgentGrantRow.INSTANCE.Lower(@grants), FfiConverterSequenceString.INSTANCE.Lower(@developmentVaults), FfiConverterSequenceTypeAgentClientRow.INSTANCE.Lower(@clients), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
+    /// Browsers an earlier version of the app had paired, brought over; ones already here stay as they are.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public void ImportBrowserPairings(BrowserPairing[] @pairings) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_import_browser_pairings(thisPtr, FfiConverterSequenceTypeBrowserPairing.INSTANCE.Lower(@pairings), ref _status)
+));
+    }
+    
     
     
     /// <summary>
@@ -8408,6 +8627,19 @@ public class PassApp : IPassApp, IDisposable {
     
     
     
+    /// <summary>
+    /// As `remove_agent_grant`, once the app has checked it's you its own way.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public void RemoveAgentGrantConfirmed(string @id) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_remove_agent_grant_confirmed(thisPtr, FfiConverterString.INSTANCE.Lower(@id), ref _status)
+));
+    }
+    
+    
+    
     /// <exception cref="PassException"></exception>
     public void RemoveBrowserPairing(string @publicKey) {
         CallWithPointer(thisPtr =>
@@ -8562,6 +8794,19 @@ public class PassApp : IPassApp, IDisposable {
     
     
     /// <summary>
+    /// As `save_agent_grant`, once the app has checked it's you its own way (on the Mac, Touch ID or the Mac's
+    /// password).
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public AgentGrantRow SaveAgentGrantConfirmed(AgentGrantRow @grant) {
+        return CallWithPointer(thisPtr => FfiConverterTypeAgentGrantRow.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_save_agent_grant_confirmed(thisPtr, FfiConverterTypeAgentGrantRow.INSTANCE.Lower(@grant), ref _status)
+)));
+    }
+    
+    
+    /// <summary>
     /// Downloads, checks and decrypts one of the item's files to `path`.
     /// </summary>
     /// <exception cref="PassException"></exception>
@@ -8630,6 +8875,19 @@ public class PassApp : IPassApp, IDisposable {
         CallWithPointer(thisPtr =>
     _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_set_development_vault(thisPtr, FfiConverterString.INSTANCE.Lower(@vaultId), FfiConverterBoolean.INSTANCE.Lower(@on), FfiConverterOptionalString.INSTANCE.Lower(@password), ref _status)
+));
+    }
+    
+    
+    
+    /// <summary>
+    /// As `set_development_vault`, once the app has checked it's you its own way.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public void SetDevelopmentVaultConfirmed(string @vaultId, bool @on) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_set_development_vault_confirmed(thisPtr, FfiConverterString.INSTANCE.Lower(@vaultId), FfiConverterBoolean.INSTANCE.Lower(@on), ref _status)
 ));
     }
     
@@ -12400,6 +12658,49 @@ class FfiConverterTypeSharedVaultInfo: FfiConverterRustBuffer<SharedVaultInfo> {
 
 
 /// <summary>
+/// A signed program, as the app's check named it.
+/// </summary>
+/// <param name="key">
+/// What grants name: "TEAM/identifier".
+/// </param>
+public record SignedClient (
+    /// <summary>
+    /// What grants name: "TEAM/identifier".
+    /// </summary>
+    string @key, 
+    string @name, 
+    string @detail
+) {
+}
+
+class FfiConverterTypeSignedClient: FfiConverterRustBuffer<SignedClient> {
+    public static FfiConverterTypeSignedClient INSTANCE = new FfiConverterTypeSignedClient();
+
+    public override SignedClient Read(BigEndianStream stream) {
+        return new SignedClient(
+            @key: FfiConverterString.INSTANCE.Read(stream),
+            @name: FfiConverterString.INSTANCE.Read(stream),
+            @detail: FfiConverterString.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(SignedClient value) {
+        return 0
+            + FfiConverterString.INSTANCE.AllocationSize(value.@key)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@name)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@detail);
+    }
+
+    public override void Write(SignedClient value, BigEndianStream stream) {
+            FfiConverterString.INSTANCE.Write(value.@key, stream);
+            FfiConverterString.INSTANCE.Write(value.@name, stream);
+            FfiConverterString.INSTANCE.Write(value.@detail, stream);
+    }
+}
+
+
+
+/// <summary>
 /// A key asking to sign, for the prompt.
 /// </summary>
 /// <param name="key_name">
@@ -16143,6 +16444,37 @@ class FfiConverterOptionalTypeSharePerson: FfiConverterRustBuffer<SharePerson?> 
         } else {
             stream.WriteByte(1);
             FfiConverterTypeSharePerson.INSTANCE.Write((SharePerson)value, stream);
+        }
+    }
+}
+
+
+
+
+class FfiConverterOptionalTypeSignedClient: FfiConverterRustBuffer<SignedClient?> {
+    public static FfiConverterOptionalTypeSignedClient INSTANCE = new FfiConverterOptionalTypeSignedClient();
+
+    public override SignedClient? Read(BigEndianStream stream) {
+        if (stream.ReadByte() == 0) {
+            return null;
+        }
+        return FfiConverterTypeSignedClient.INSTANCE.Read(stream);
+    }
+
+    public override int AllocationSize(SignedClient? value) {
+        if (value == null) {
+            return 1;
+        } else {
+            return 1 + FfiConverterTypeSignedClient.INSTANCE.AllocationSize((SignedClient)value);
+        }
+    }
+
+    public override void Write(SignedClient? value, BigEndianStream stream) {
+        if (value == null) {
+            stream.WriteByte(0);
+        } else {
+            stream.WriteByte(1);
+            FfiConverterTypeSignedClient.INSTANCE.Write((SignedClient)value, stream);
         }
     }
 }

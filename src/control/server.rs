@@ -482,9 +482,14 @@ const TERMINALS: &[&str] = &[
 /// The program that started `vsp mcp`: the first one above it that isn't a shell. A known coding agent is named as
 /// such; anything else by its path, and the prompt says Pass doesn't recognise it. This names the program honestly;
 /// it isn't what keeps a hostile program out, since that could drive a known one. Your approval is.
+/// The first program above vsp that isn't a shell: the one an agent's grant names.
+pub fn first_program(ancestors: &[Process]) -> Option<&Process> {
+    ancestors.iter().find(|a| !SHELLS.contains(&a.name.as_str()))
+}
+
 pub fn client_of(ancestors: &[Process], extra: &[String]) -> super::agent::AgentClient {
     use super::agent::AgentClient;
-    let Some(p) = ancestors.iter().find(|a| !SHELLS.contains(&a.name.as_str())) else {
+    let Some(p) = first_program(ancestors) else {
         return AgentClient { key: "unknown".into(), name: "An unknown program".into(), verified: false, detail: String::new() };
     };
     let lower = p.name.to_lowercase();

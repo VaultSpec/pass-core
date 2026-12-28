@@ -3,8 +3,9 @@
 //! 10 minutes; coding agents get what you've shared with them, as you approve it; the extension, once paired, can be
 //! unlocked. The app shows the prompts through [`ControlDelegate`].
 //!
-//! The socket server is Linux-only so far; on Windows (named pipe) it comes next, and until then its helpers go unused.
-#![cfg_attr(not(target_os = "linux"), allow(unused_imports, dead_code))]
+//! The socket server runs on Linux and macOS; on Windows (named pipe) it comes next, and until then its helpers go
+//! unused there.
+#![cfg_attr(not(any(target_os = "linux", target_os = "macos")), allow(unused_imports, dead_code))]
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -289,6 +290,18 @@ pub enum ControlSocket {
 pub trait ControlCallerCheck: Send + Sync {
     /// True if this program may connect. Called on the socket's thread, before anything is read from it.
     fn allows(&self, caller: ControlCaller) -> bool;
+    /// The program that started `vsp mcp`, named by its code signature (the Mac: "TEAM/identifier"), or None when it
+    /// isn't signed or its signature says nothing (an interpreter running a script). Pass then names it itself.
+    fn signed_client(&self, pid: i32, executable: String) -> Option<SignedClient>;
+}
+
+/// A signed program, as the app's check named it.
+#[derive(uniffi::Record, Clone, Debug, PartialEq, Eq)]
+pub struct SignedClient {
+    /// What grants name: "TEAM/identifier".
+    pub key: String,
+    pub name: String,
+    pub detail: String,
 }
 
 /// The socket and everything it remembers while Pass runs.
@@ -301,6 +314,8 @@ pub(crate) struct Control {
     safari: Mutex<Option<ctl::server::Server>>,
     safari_path: Mutex<Option<PathBuf>>,
     caller_check: Mutex<Option<Arc<dyn ControlCallerCheck>>>,
+    /// More program names to treat as coding agents, as you listed them.
+    extra_agents: Mutex<Vec<String>>,
     delegate: Mutex<Option<Arc<dyn ControlDelegate>>>,
     /// The vsp programs that may connect, and the one browsers start.
     allowed: Mutex<HashSet<PathBuf>>,
@@ -389,6 +404,8 @@ impl Control {
         take(&self.active_tab).clone().filter(|(url, _)| !url.is_empty())
     }
 
+    /// For the .env mounts (Linux).
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     pub(crate) fn me(&self) -> Option<Arc<PassApp>> {
         take(&self.me).upgrade()
     }
@@ -562,7 +579,12 @@ impl PassApp {
     /// Saves through the usual path (synced, and checked against your role); returns the item's ID.
     fn save_payload(&self, vault_id: &str, existing: Option<String>, payload: Payload) -> Result<String, Failure> {
         let json = serde_json::to_string(&serde_json::Value::Object(payload.0)).map_err(|e| fail(Code::Failed, &e.to_string()))?;
-        self.save_item(vault_id.into(), existing, json).map_err(from_pass)
+        let id = self.save_item(vault_id.into(), existing, json).map_err(from_pass)?;
+        // The app shows the vault: it reads it again.
+        if let Some(d) = self.control.delegate() {
+            d.changed();
+        }
+        Ok(id)
     }
 
     fn control_status(&self, peer: &Peer) -> Status {
@@ -582,7 +604,7 @@ impl PassApp {
     /// Whether this is you at your terminal, whose approval lasts 10 minutes, rather than a coding agent.
     fn may_reuse(&self, peer: &Peer) -> bool {
         let pids: HashSet<i32> = take(&self.control.agent_processes).values().copied().collect();
-        ctl::server::may_reuse_approval(peer, &peer.ancestors(), &pids, &[])
+        ctl::server::may_reuse_approval(peer, &peer.ancestors(), &pids, &take(&self.control.extra_agents))
     }
 
     /// Asks, unlocking first if Pass is locked: unlocking for this request (with its reason shown) is the approval,
@@ -605,7 +627,7 @@ impl PassApp {
             }
             let generation = self.control.generation();
             let ancestors = peer.ancestors();
-            let who = ctl::server::agent_in(&ancestors, &[]).or_else(|| self.agent_amongst(&ancestors)).unwrap_or_else(|| "a program you may not have started".into());
+            let who = ctl::server::agent_in(&ancestors, &take(&self.control.extra_agents)).or_else(|| self.agent_amongst(&ancestors)).unwrap_or_else(|| "a program you may not have started".into());
             let text = format!("let {} run “{}” with your vault, this once", clean(&who, 40), clean(&shorten(command), 80));
             let allowed = self.ask(ControlPromptKind::Agent, text) && self.unlocked() && generation == self.control.generation();
             self.control.log(command, &self.terminal_name(peer), allowed);
@@ -670,7 +692,12 @@ impl PassApp {
     /// `agent_hello`: works out who started this vsp.
     fn agent_connect(&self, peer: &Peer) {
         let ancestors = peer.ancestors();
-        let client = ctl::server::client_of(&ancestors, &[]);
+        let check = take(&self.control.caller_check).clone();
+        let signed = check.zip(ctl::server::first_program(&ancestors)).and_then(|(c, p)| c.signed_client(p.pid, p.path.clone()));
+        let client = match signed {
+            Some(c) => AgentClient { key: c.key, name: clean(&c.name, 40), verified: true, detail: c.detail },
+            None => ctl::server::client_of(&ancestors, &take(&self.control.extra_agents)),
+        };
         take(&self.control.agents).insert(peer.connection, client.clone());
         if let Some(pid) = ctl::server::agent_process(&ancestors) {
             take(&self.control.agent_processes).insert(peer.connection, pid);
@@ -1050,6 +1077,18 @@ impl PassApp {
     }
 }
 
+/// A grant as the app sent it; its ID as given.
+fn grant_of(g: &AgentGrantRow) -> AgentGrant {
+    AgentGrant {
+        id: g.id.clone(),
+        vault_id: g.vault_id.clone(),
+        item_id: g.item_id.clone(),
+        clients: (!g.clients.is_empty()).then(|| g.clients.iter().cloned().collect()),
+        write: g.write,
+        approval: g.approval.into(),
+    }
+}
+
 fn row_of(g: &AgentGrant, data: &ControlData) -> AgentGrantRow {
     AgentGrantRow {
         id: g.id.clone(),
@@ -1121,6 +1160,12 @@ impl PassApp {
     /// its path only and the Safari socket accepts no one.
     pub fn control_set_caller_check(&self, check: Arc<dyn ControlCallerCheck>) {
         *take(&self.control.caller_check) = Some(check);
+    }
+
+    /// More program names to treat as coding agents (each of their commands asks, even in an approved terminal),
+    /// besides the ones Pass knows.
+    pub fn control_set_extra_agents(&self, names: Vec<String>) {
+        *take(&self.control.extra_agents) = names.into_iter().map(|n| n.trim().to_string()).filter(|n| !n.is_empty()).take(50).collect();
     }
 
     /// macOS: where the Safari extension connects (`browser.sock` in the App Group container); empty for none. It
@@ -1307,6 +1352,67 @@ impl PassApp {
     /// Adds or changes a grant. Giving agents more needs your Pass password. Approvals given so far end.
     pub fn save_agent_grant(&self, grant: AgentGrantRow, password: String) -> R<AgentGrantRow> {
         self.confirm_password(password)?;
+        self.put_agent_grant(grant)
+    }
+
+    /// As `save_agent_grant`, once the app has checked it's you its own way (on the Mac, Touch ID or the Mac's
+    /// password).
+    pub fn save_agent_grant_confirmed(&self, grant: AgentGrantRow) -> R<AgentGrantRow> {
+        self.put_agent_grant(grant)
+    }
+
+    /// As `remove_agent_grant`, once the app has checked it's you its own way.
+    pub fn remove_agent_grant_confirmed(&self, id: String) -> R<()> {
+        self.drop_agent_grant(id)
+    }
+
+    /// As `set_development_vault`, once the app has checked it's you its own way.
+    pub fn set_development_vault_confirmed(&self, vault_id: String, on: bool) -> R<()> {
+        self.mark_development(vault_id, on)
+    }
+
+    /// What earlier versions of an app kept themselves (the Mac's Keychain), brought over once: only while Pass has no
+    /// grants, development vaults or known agents of its own, so it never replaces what's here.
+    pub fn import_agent_access(&self, grants: Vec<AgentGrantRow>, development_vaults: Vec<String>, clients: Vec<AgentClientRow>) -> R<bool> {
+        let mut s = self.guard();
+        let u = s.unlocked.as_ref().ok_or(PassError::Locked)?;
+        let agents = &s.cache.developer.agents;
+        if !agents.grants.is_empty() || !agents.development_vaults.is_empty() || !agents.clients.is_empty() {
+            return Ok(false);
+        }
+        let mut cache = s.cache.clone();
+        let state = &mut cache.developer.agents;
+        state.grants = grants.into_iter().map(|g| grant_of(&g)).collect();
+        state.development_vaults = development_vaults.into_iter().collect();
+        state.clients = clients.into_iter().map(|c| AgentClient { key: c.key, name: c.name, verified: c.recognised, detail: c.detail }).collect();
+        self.store.save_cache(u, &cache)?;
+        s.cache = cache;
+        drop(s);
+        self.control.forget();
+        Ok(true)
+    }
+
+    /// Browsers an earlier version of the app had paired, brought over; ones already here stay as they are.
+    pub fn import_browser_pairings(&self, pairings: Vec<BrowserPairing>) -> R<()> {
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        {
+            let mut saved = self.control_saved();
+            for p in pairings {
+                if browser::public_key(Some(&p.public_key)).is_some() && !saved.pairings.iter().any(|q| q.public_key == p.public_key) {
+                    saved.pairings.push(Pairing { public_key: p.public_key, browser: clean(&p.browser, 40), paired: p.paired });
+                }
+            }
+            self.save_control(saved)?;
+            self.control.wake();
+        }
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+        let _ = pairings;
+        Ok(())
+    }
+}
+
+impl PassApp {
+    fn put_agent_grant(&self, grant: AgentGrantRow) -> R<AgentGrantRow> {
         let mut s = self.guard();
         let u = s.unlocked.as_ref().ok_or(PassError::Locked)?;
         let data = data_of(&s);
@@ -1319,14 +1425,7 @@ impl PassApp {
             return Err(failed("That item isn't in the vault."));
         }
         let id = if grant.id.is_empty() { pass_core::encoding::random::<8>().iter().map(|b| format!("{b:02x}")).collect() } else { grant.id.clone() };
-        let saved = AgentGrant {
-            id: id.clone(),
-            vault_id: grant.vault_id.clone(),
-            item_id: grant.item_id.clone(),
-            clients: (!grant.clients.is_empty()).then(|| grant.clients.iter().cloned().collect()),
-            write: grant.write,
-            approval: grant.approval.into(),
-        };
+        let saved = AgentGrant { id: id.clone(), ..grant_of(&grant) };
         let mut cache = s.cache.clone();
         let grants = &mut cache.developer.agents.grants;
         match grants.iter_mut().find(|g| g.id == id) {
@@ -1339,6 +1438,10 @@ impl PassApp {
         self.control.forget();
         Ok(row_of(&saved, &data))
     }
+}
+
+#[uniffi::export]
+impl PassApp {
 
     /// Whether removing this grant widens access (an item's own rule, under a vault that has one): then it needs your
     /// password.
@@ -1353,6 +1456,12 @@ impl PassApp {
         if self.agent_grant_removal_needs_password(id.clone())? {
             self.confirm_password(password.ok_or_else(|| failed("Enter your Pass password to change this."))?)?;
         }
+        self.drop_agent_grant(id)
+    }
+}
+
+impl PassApp {
+    fn drop_agent_grant(&self, id: String) -> R<()> {
         let mut s = self.guard();
         let u = s.unlocked.as_ref().ok_or(PassError::Locked)?;
         let mut cache = s.cache.clone();
@@ -1363,6 +1472,10 @@ impl PassApp {
         self.control.forget();
         Ok(())
     }
+}
+
+#[uniffi::export]
+impl PassApp {
 
     /// A development vault lets agents be allowed without asking while Pass is unlocked. Marking one needs your
     /// password; unmarking doesn't.
@@ -1370,6 +1483,12 @@ impl PassApp {
         if on {
             self.confirm_password(password.ok_or_else(|| failed("Enter your Pass password to change this."))?)?;
         }
+        self.mark_development(vault_id, on)
+    }
+}
+
+impl PassApp {
+    fn mark_development(&self, vault_id: String, on: bool) -> R<()> {
         let mut s = self.guard();
         let u = s.unlocked.as_ref().ok_or(PassError::Locked)?;
         let mut cache = s.cache.clone();
@@ -1384,6 +1503,10 @@ impl PassApp {
         self.control.forget();
         Ok(())
     }
+}
+
+#[uniffi::export]
+impl PassApp {
 
     /// Agents that have connected, newest last; those connected now are marked.
     pub fn agent_clients(&self) -> R<Vec<AgentClientRow>> {

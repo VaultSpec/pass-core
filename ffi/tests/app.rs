@@ -976,6 +976,8 @@ fn vsp_agents_and_browsers_ask_first() {
     assert!(unlocked["result"]["items"].is_array(), "{unlocked}");
     assert_eq!(asks.unlocks.lock().unwrap().len(), 1);
 
+    // Names you list are coding agents too (this test runs as none of them).
+    app.control_set_extra_agents(vec![" not-this-test ".into(), String::new()]);
     // An agent: nothing until shared; then what's shared, as approved.
     let mut agent = Line::open(&sock);
     assert_eq!(agent.ask(json!({"id": 1, "method": "agent_list"}))["error"]["code"], "not_allowed", "hello first");
@@ -1014,6 +1016,16 @@ fn vsp_agents_and_browsers_ask_first() {
     assert!(!app.agent_clients().unwrap().is_empty());
     assert!(app.agent_grant_removal_needs_password(saved.id.clone()).unwrap() == false);
     app.remove_agent_grant(saved.id, None).unwrap();
+    // Confirmed by the app itself (Touch ID on the Mac): no password
+    let grant = AgentGrantRow { id: "kept-id".into(), vault_id: vault.id.clone(), item_id: None, vault_name: String::new(), item_title: None, clients: vec![], write: true, approval: AgentApprovalChoice::Hours { hours: 2 } };
+    assert_eq!(app.save_agent_grant_confirmed(grant.clone()).unwrap().id, "kept-id");
+    app.set_development_vault_confirmed(vault.id.clone(), true).unwrap();
+    assert_eq!(app.development_vaults().unwrap(), [vault.id.clone()]);
+    app.set_development_vault_confirmed(vault.id.clone(), false).unwrap();
+    // Bringing over: never over what Pass has (an agent already connected)
+    assert!(!app.import_agent_access(vec![grant], vec![], vec![]).unwrap());
+    app.remove_agent_grant_confirmed("kept-id".into()).unwrap();
+    assert!(app.agent_grants().unwrap().is_empty());
 
     // A mounted .env: a pipe filled from the item each time it's read, once its app is allowed. Nothing on disk.
     #[cfg(target_os = "linux")]
@@ -1125,8 +1137,15 @@ fn vsp_agents_and_browsers_ask_first() {
     assert_eq!(app.quick_context_site(terminal), None, "another app in front: not the tab");
     tab.ask(json!({"id": 2, "method": "browser_active_tab", "params": {"browser": {"publicKey": public, "url": ""}}}));
     assert_eq!(app.quick_context_site(wayland), None, "the browser lost focus");
-    app.remove_browser_pairing(public).unwrap();
+    app.remove_browser_pairing(public.clone()).unwrap();
     assert!(app.browser_pairings().is_empty());
+    // Bringing over the Mac's pairings: valid keys only, once each
+    let old = vaultspec_pass_ffi::BrowserPairing { public_key: public.clone(), browser: "Chrome".into(), paired: "2026-12-01T10:00:00.000Z".into(), code: String::new() };
+    let junk = vaultspec_pass_ffi::BrowserPairing { public_key: "nope".into(), ..old.clone() };
+    app.import_browser_pairings(vec![old.clone(), junk, old]).unwrap();
+    let back = app.browser_pairings();
+    assert_eq!((back.len(), back[0].browser.as_str(), back[0].code.is_empty()), (1, "Chrome", false));
+    app.remove_browser_pairing(public).unwrap();
 
     // The Safari extension's socket (the Mac's): the extension's own JSON lines, and only for a program the app's
     // check accepts, while browsers are on.
@@ -1150,6 +1169,10 @@ fn vsp_agents_and_browsers_ask_first() {
     assert_eq!((seen.socket, seen.executable.as_str(), seen.audit_token.is_empty()), (vaultspec_pass_ffi::ControlSocket::Safari, me.as_str(), cfg!(not(target_os = "macos"))));
     assert_eq!(Line::open(&sock).ask(json!({"id": 1, "method": "status"}))["result"]["status"]["signed_in"], true, "vsp is checked too, and allowed");
     assert_eq!(callers.0.lock().unwrap().last().unwrap().socket, vaultspec_pass_ffi::ControlSocket::Vsp);
+    // An agent named by the app's check of its signature (in a container the test may have no parent program to name)
+    Line::open(&sock).ask(json!({"id": 1, "method": "agent_hello"}));
+    let named = app.agent_clients().unwrap();
+    assert!(named.iter().any(|c| (c.key == "TEAM/test" && c.name == "Signed Test" && c.recognised) || c.key == "unknown"), "{named:?}");
     app.clone().set_control_settings(ControlSettings { vsp_enabled: true, browser_enabled: false }).unwrap();
     assert!(!safari.exists(), "browsers off: Safari's socket closes");
 
@@ -1164,6 +1187,10 @@ impl vaultspec_pass_ffi::ControlCallerCheck for Callers {
     fn allows(&self, caller: vaultspec_pass_ffi::ControlCaller) -> bool {
         self.0.lock().unwrap().push(caller);
         true
+    }
+
+    fn signed_client(&self, pid: i32, executable: String) -> Option<vaultspec_pass_ffi::SignedClient> {
+        (pid > 0).then(|| vaultspec_pass_ffi::SignedClient { key: "TEAM/test".into(), name: "Signed Test".into(), detail: executable })
     }
 }
 

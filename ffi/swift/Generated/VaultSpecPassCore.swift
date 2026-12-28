@@ -794,6 +794,12 @@ public protocol ControlCallerCheck: AnyObject, Sendable {
      */
     func allows(caller: ControlCaller)  -> Bool
     
+    /**
+     * The program that started `vsp mcp`, named by its code signature (the Mac: "TEAM/identifier"), or None when it
+     * isn't signed or its signature says nothing (an interpreter running a script). Pass then names it itself.
+     */
+    func signedClient(pid: Int32, executable: String)  -> SignedClient?
+    
 }
 open class ControlCallerCheckImpl: ControlCallerCheck, @unchecked Sendable {
     fileprivate let pointer: UnsafeMutableRawPointer!
@@ -858,6 +864,19 @@ open func allows(caller: ControlCaller) -> Bool  {
 })
 }
     
+    /**
+     * The program that started `vsp mcp`, named by its code signature (the Mac: "TEAM/identifier"), or None when it
+     * isn't signed or its signature says nothing (an interpreter running a script). Pass then names it itself.
+     */
+open func signedClient(pid: Int32, executable: String) -> SignedClient?  {
+    return try!  FfiConverterOptionTypeSignedClient.lift(try! rustCall() {
+    uniffi_vaultspec_pass_ffi_fn_method_controlcallercheck_signed_client(self.uniffiClonePointer(),
+        FfiConverterInt32.lower(pid),
+        FfiConverterString.lower(executable),$0
+    )
+})
+}
+    
 
 }
 
@@ -889,6 +908,32 @@ fileprivate struct UniffiCallbackInterfaceControlCallerCheck {
 
             
             let writeReturn = { uniffiOutReturn.pointee = FfiConverterBool.lower($0) }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        },
+        signedClient: { (
+            uniffiHandle: UInt64,
+            pid: Int32,
+            executable: RustBuffer,
+            uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            let makeCall = {
+                () throws -> SignedClient? in
+                guard let uniffiObj = try? FfiConverterTypeControlCallerCheck.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.signedClient(
+                     pid: try FfiConverterInt32.lift(pid),
+                     executable: try FfiConverterString.lift(executable)
+                )
+            }
+
+            
+            let writeReturn = { uniffiOutReturn.pointee = FfiConverterOptionTypeSignedClient.lower($0) }
             uniffiTraitInterfaceCall(
                 callStatus: uniffiCallStatus,
                 makeCall: makeCall,
@@ -2173,6 +2218,12 @@ public protocol PassAppProtocol: AnyObject, Sendable {
     func controlSetCallerCheck(check: ControlCallerCheck) 
     
     /**
+     * More program names to treat as coding agents (each of their commands asks, even in an approved terminal),
+     * besides the ones Pass knows.
+     */
+    func controlSetExtraAgents(names: [String]) 
+    
+    /**
      * macOS: where the Safari extension connects (`browser.sock` in the App Group container); empty for none. It
      * runs while Settings ▸ Browser Extensions is on.
      */
@@ -2274,6 +2325,17 @@ public protocol PassAppProtocol: AnyObject, Sendable {
     func finishSetup() throws 
     
     func gitSigningStatus()  -> GitSigningInfo
+    
+    /**
+     * What earlier versions of an app kept themselves (the Mac's Keychain), brought over once: only while Pass has no
+     * grants, development vaults or known agents of its own, so it never replaces what's here.
+     */
+    func importAgentAccess(grants: [AgentGrantRow], developmentVaults: [String], clients: [AgentClientRow]) throws  -> Bool
+    
+    /**
+     * Browsers an earlier version of the app had paired, brought over; ones already here stay as they are.
+     */
+    func importBrowserPairings(pairings: [BrowserPairing]) throws 
     
     /**
      * Saves the .env at `path` as a new Environment item (titled from its folder) and returns its ID. The app moves the
@@ -2391,6 +2453,11 @@ public protocol PassAppProtocol: AnyObject, Sendable {
     
     func removeAgentGrant(id: String, password: String?) throws 
     
+    /**
+     * As `remove_agent_grant`, once the app has checked it's you its own way.
+     */
+    func removeAgentGrantConfirmed(id: String) throws 
+    
     func removeBrowserPairing(publicKey: String) throws 
     
     /**
@@ -2445,6 +2512,12 @@ public protocol PassAppProtocol: AnyObject, Sendable {
     func saveAgentGrant(grant: AgentGrantRow, password: String) throws  -> AgentGrantRow
     
     /**
+     * As `save_agent_grant`, once the app has checked it's you its own way (on the Mac, Touch ID or the Mac's
+     * password).
+     */
+    func saveAgentGrantConfirmed(grant: AgentGrantRow) throws  -> AgentGrantRow
+    
+    /**
      * Downloads, checks and decrypts one of the item's files to `path`.
      */
     func saveFile(itemId: String, fileId: String, path: String) throws 
@@ -2472,6 +2545,11 @@ public protocol PassAppProtocol: AnyObject, Sendable {
      * password; unmarking doesn't.
      */
     func setDevelopmentVault(vaultId: String, on: Bool, password: String?) throws 
+    
+    /**
+     * As `set_development_vault`, once the app has checked it's you its own way.
+     */
+    func setDevelopmentVaultConfirmed(vaultId: String, on: Bool) throws 
     
     /**
      * Sets or changes the PIN (6 to 12 digits), with the vault open.
@@ -3090,6 +3168,17 @@ open func controlSetCallerCheck(check: ControlCallerCheck)  {try! rustCall() {
 }
     
     /**
+     * More program names to treat as coding agents (each of their commands asks, even in an approved terminal),
+     * besides the ones Pass knows.
+     */
+open func controlSetExtraAgents(names: [String])  {try! rustCall() {
+    uniffi_vaultspec_pass_ffi_fn_method_passapp_control_set_extra_agents(self.uniffiClonePointer(),
+        FfiConverterSequenceString.lower(names),$0
+    )
+}
+}
+    
+    /**
      * macOS: where the Safari extension connects (`browser.sock` in the App Group container); empty for none. It
      * runs while Settings ▸ Browser Extensions is on.
      */
@@ -3343,6 +3432,30 @@ open func gitSigningStatus() -> GitSigningInfo  {
     uniffi_vaultspec_pass_ffi_fn_method_passapp_git_signing_status(self.uniffiClonePointer(),$0
     )
 })
+}
+    
+    /**
+     * What earlier versions of an app kept themselves (the Mac's Keychain), brought over once: only while Pass has no
+     * grants, development vaults or known agents of its own, so it never replaces what's here.
+     */
+open func importAgentAccess(grants: [AgentGrantRow], developmentVaults: [String], clients: [AgentClientRow])throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypePassError_lift) {
+    uniffi_vaultspec_pass_ffi_fn_method_passapp_import_agent_access(self.uniffiClonePointer(),
+        FfiConverterSequenceTypeAgentGrantRow.lower(grants),
+        FfiConverterSequenceString.lower(developmentVaults),
+        FfiConverterSequenceTypeAgentClientRow.lower(clients),$0
+    )
+})
+}
+    
+    /**
+     * Browsers an earlier version of the app had paired, brought over; ones already here stay as they are.
+     */
+open func importBrowserPairings(pairings: [BrowserPairing])throws   {try rustCallWithError(FfiConverterTypePassError_lift) {
+    uniffi_vaultspec_pass_ffi_fn_method_passapp_import_browser_pairings(self.uniffiClonePointer(),
+        FfiConverterSequenceTypeBrowserPairing.lower(pairings),$0
+    )
+}
 }
     
     /**
@@ -3620,6 +3733,16 @@ open func removeAgentGrant(id: String, password: String?)throws   {try rustCallW
 }
 }
     
+    /**
+     * As `remove_agent_grant`, once the app has checked it's you its own way.
+     */
+open func removeAgentGrantConfirmed(id: String)throws   {try rustCallWithError(FfiConverterTypePassError_lift) {
+    uniffi_vaultspec_pass_ffi_fn_method_passapp_remove_agent_grant_confirmed(self.uniffiClonePointer(),
+        FfiConverterString.lower(id),$0
+    )
+}
+}
+    
 open func removeBrowserPairing(publicKey: String)throws   {try rustCallWithError(FfiConverterTypePassError_lift) {
     uniffi_vaultspec_pass_ffi_fn_method_passapp_remove_browser_pairing(self.uniffiClonePointer(),
         FfiConverterString.lower(publicKey),$0
@@ -3748,6 +3871,18 @@ open func saveAgentGrant(grant: AgentGrantRow, password: String)throws  -> Agent
 }
     
     /**
+     * As `save_agent_grant`, once the app has checked it's you its own way (on the Mac, Touch ID or the Mac's
+     * password).
+     */
+open func saveAgentGrantConfirmed(grant: AgentGrantRow)throws  -> AgentGrantRow  {
+    return try  FfiConverterTypeAgentGrantRow_lift(try rustCallWithError(FfiConverterTypePassError_lift) {
+    uniffi_vaultspec_pass_ffi_fn_method_passapp_save_agent_grant_confirmed(self.uniffiClonePointer(),
+        FfiConverterTypeAgentGrantRow_lower(grant),$0
+    )
+})
+}
+    
+    /**
      * Downloads, checks and decrypts one of the item's files to `path`.
      */
 open func saveFile(itemId: String, fileId: String, path: String)throws   {try rustCallWithError(FfiConverterTypePassError_lift) {
@@ -3811,6 +3946,17 @@ open func setDevelopmentVault(vaultId: String, on: Bool, password: String?)throw
         FfiConverterString.lower(vaultId),
         FfiConverterBool.lower(on),
         FfiConverterOptionString.lower(password),$0
+    )
+}
+}
+    
+    /**
+     * As `set_development_vault`, once the app has checked it's you its own way.
+     */
+open func setDevelopmentVaultConfirmed(vaultId: String, on: Bool)throws   {try rustCallWithError(FfiConverterTypePassError_lift) {
+    uniffi_vaultspec_pass_ffi_fn_method_passapp_set_development_vault_confirmed(self.uniffiClonePointer(),
+        FfiConverterString.lower(vaultId),
+        FfiConverterBool.lower(on),$0
     )
 }
 }
@@ -10180,6 +10326,93 @@ public func FfiConverterTypeSharedVaultInfo_lower(_ value: SharedVaultInfo) -> R
 
 
 /**
+ * A signed program, as the app's check named it.
+ */
+public struct SignedClient {
+    /**
+     * What grants name: "TEAM/identifier".
+     */
+    public var key: String
+    public var name: String
+    public var detail: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * What grants name: "TEAM/identifier".
+         */key: String, name: String, detail: String) {
+        self.key = key
+        self.name = name
+        self.detail = detail
+    }
+}
+
+#if compiler(>=6)
+extension SignedClient: Sendable {}
+#endif
+
+
+extension SignedClient: Equatable, Hashable {
+    public static func ==(lhs: SignedClient, rhs: SignedClient) -> Bool {
+        if lhs.key != rhs.key {
+            return false
+        }
+        if lhs.name != rhs.name {
+            return false
+        }
+        if lhs.detail != rhs.detail {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(key)
+        hasher.combine(name)
+        hasher.combine(detail)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSignedClient: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SignedClient {
+        return
+            try SignedClient(
+                key: FfiConverterString.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                detail: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SignedClient, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.key, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.detail, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSignedClient_lift(_ buf: RustBuffer) throws -> SignedClient {
+    return try FfiConverterTypeSignedClient.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSignedClient_lower(_ value: SignedClient) -> RustBuffer {
+    return FfiConverterTypeSignedClient.lower(value)
+}
+
+
+/**
  * A key asking to sign, for the prompt.
  */
 public struct SshApprovalRequest {
@@ -15558,6 +15791,30 @@ fileprivate struct FfiConverterOptionTypeSharePerson: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeSignedClient: FfiConverterRustBuffer {
+    typealias SwiftType = SignedClient?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeSignedClient.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeSignedClient.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeSshKeyInfo: FfiConverterRustBuffer {
     typealias SwiftType = SshKeyInfo?
 
@@ -17519,6 +17776,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_vaultspec_pass_ffi_checksum_method_controlcallercheck_allows() != 58208) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_vaultspec_pass_ffi_checksum_method_controlcallercheck_signed_client() != 32749) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_approve() != 20395) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -17669,6 +17929,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_set_caller_check() != 37664) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_set_extra_agents() != 31928) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_set_safari_socket() != 50400) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -17750,6 +18013,12 @@ private let initializationResult: InitializationResult = {
     if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_git_signing_status() != 13551) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_import_agent_access() != 6556) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_import_browser_pairings() != 54665) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_import_env_file() != 27452) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -17828,6 +18097,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_remove_agent_grant() != 45389) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_remove_agent_grant_confirmed() != 32921) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_remove_browser_pairing() != 31026) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -17867,6 +18139,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_save_agent_grant() != 26121) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_save_agent_grant_confirmed() != 39380) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_save_file() != 51460) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -17883,6 +18158,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_development_vault() != 37825) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_development_vault_confirmed() != 33113) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_pin() != 12679) {
