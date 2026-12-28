@@ -1843,6 +1843,14 @@ public protocol PassAppProtocol: AnyObject, Sendable {
      */
     func addSecondPassword(accountPassword: String, new: String) throws 
     
+    /**
+     * Takes in what an earlier version of an app remembered itself, so updating keeps it: people's key hashes
+     * (user ID → hash), organisations' records as last checked (org ID → `{first, state}`) and each vault's highest
+     * accepted key epoch (vault ID → epoch), as JSON `{"key_pins": …, "org_pins": …, "accepted_epochs": …}`. Only
+     * where this device has nothing yet, and an epoch only upwards. Returns how many entries were taken.
+     */
+    func adoptTrust(json: String) throws  -> UInt32
+    
     func agentActivity() throws  -> [AgentEventRow]
     
     /**
@@ -2201,6 +2209,12 @@ public protocol PassAppProtocol: AnyObject, Sendable {
     func reportItemUse(itemId: String, how: ItemUse) 
     
     /**
+     * Notes that vaults were exported by the app itself (not through [`PassApp::export_vaults`], which notes its own),
+     * for their organisations; nothing for personal vaults.
+     */
+    func reportVaultsExported(vaultIds: [String]) 
+    
+    /**
      * Forgot the second password: a new one from here, where the vault is open, with the account password. There's
      * no email reset: it never reaches VaultSpec.
      */
@@ -2518,6 +2532,21 @@ public static func newOn(config: AppConfig, keyring: Keyring, platform: String)t
 })
 }
     
+    /**
+     * For apps whose session is shared with another process (the iPhone app and its AutoFill extension): every
+     * refresh happens under `shared`'s lock, starting from the newest refresh token any of them saved in the keyring.
+     */
+public static func newShared(config: AppConfig, keyring: Keyring, platform: String, shared: SharedSession)throws  -> PassApp  {
+    return try  FfiConverterTypePassApp_lift(try rustCallWithError(FfiConverterTypePassError_lift) {
+    uniffi_vaultspec_pass_ffi_fn_constructor_passapp_new_shared(
+        FfiConverterTypeAppConfig_lower(config),
+        FfiConverterTypeKeyring_lower(keyring),
+        FfiConverterString.lower(platform),
+        FfiConverterTypeSharedSession_lower(shared),$0
+    )
+})
+}
+    
 
     
     /**
@@ -2557,6 +2586,20 @@ open func addSecondPassword(accountPassword: String, new: String)throws   {try r
         FfiConverterString.lower(new),$0
     )
 }
+}
+    
+    /**
+     * Takes in what an earlier version of an app remembered itself, so updating keeps it: people's key hashes
+     * (user ID → hash), organisations' records as last checked (org ID → `{first, state}`) and each vault's highest
+     * accepted key epoch (vault ID → epoch), as JSON `{"key_pins": …, "org_pins": …, "accepted_epochs": …}`. Only
+     * where this device has nothing yet, and an epoch only upwards. Returns how many entries were taken.
+     */
+open func adoptTrust(json: String)throws  -> UInt32  {
+    return try  FfiConverterUInt32.lift(try rustCallWithError(FfiConverterTypePassError_lift) {
+    uniffi_vaultspec_pass_ffi_fn_method_passapp_adopt_trust(self.uniffiClonePointer(),
+        FfiConverterString.lower(json),$0
+    )
+})
 }
     
 open func agentActivity()throws  -> [AgentEventRow]  {
@@ -3406,6 +3449,17 @@ open func reportItemUse(itemId: String, how: ItemUse)  {try! rustCall() {
     uniffi_vaultspec_pass_ffi_fn_method_passapp_report_item_use(self.uniffiClonePointer(),
         FfiConverterString.lower(itemId),
         FfiConverterTypeItemUse_lower(how),$0
+    )
+}
+}
+    
+    /**
+     * Notes that vaults were exported by the app itself (not through [`PassApp::export_vaults`], which notes its own),
+     * for their organisations; nothing for personal vaults.
+     */
+open func reportVaultsExported(vaultIds: [String])  {try! rustCall() {
+    uniffi_vaultspec_pass_ffi_fn_method_passapp_report_vaults_exported(self.uniffiClonePointer(),
+        FfiConverterSequenceString.lower(vaultIds),$0
     )
 }
 }
@@ -16864,6 +16918,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_add_second_password() != 16461) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_adopt_trust() != 52028) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_agent_activity() != 43232) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -17125,6 +17182,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_report_item_use() != 23644) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_report_vaults_exported() != 22572) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_reset_second_password() != 65289) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -17309,6 +17369,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_vaultspec_pass_ffi_checksum_constructor_passapp_new_on() != 65153) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vaultspec_pass_ffi_checksum_constructor_passapp_new_shared() != 31987) {
         return InitializationResult.apiChecksumMismatch
     }
 

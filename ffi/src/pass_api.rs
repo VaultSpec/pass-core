@@ -25,7 +25,7 @@ pub trait SharedSession: Send + Sync {
     fn release(&self);
 }
 
-struct ForeignLock(Arc<dyn SharedSession>);
+pub(crate) struct ForeignLock(pub(crate) Arc<dyn SharedSession>);
 
 impl pass_core::api::RefreshLock for ForeignLock {
     fn acquire(&self) -> Option<String> {

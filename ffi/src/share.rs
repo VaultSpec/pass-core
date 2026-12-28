@@ -926,6 +926,58 @@ impl PassApp {
         s.reports.add(&org_id, kind, &vault_id, Some(&item_id), Instant::now());
     }
 
+    /// Takes in what an earlier version of an app remembered itself, so updating keeps it: people's key hashes
+    /// (user ID → hash), organisations' records as last checked (org ID → `{first, state}`) and each vault's highest
+    /// accepted key epoch (vault ID → epoch), as JSON `{"key_pins": …, "org_pins": …, "accepted_epochs": …}`. Only
+    /// where this device has nothing yet, and an epoch only upwards. Returns how many entries were taken.
+    pub fn adopt_trust(&self, json: String) -> R<u32> {
+        #[derive(serde::Deserialize, Default)]
+        struct Earlier {
+            #[serde(default)]
+            key_pins: std::collections::BTreeMap<String, String>,
+            #[serde(default)]
+            org_pins: std::collections::BTreeMap<String, Value>,
+            #[serde(default)]
+            accepted_epochs: std::collections::BTreeMap<String, u64>,
+        }
+        let earlier: Earlier = serde_json::from_str(&json).map_err(|e| PassError::Failed { reason: format!("trust records: {e}") })?;
+        let mut s = self.guard();
+        locked(&s)?;
+        let mut taken = 0u32;
+        for (user, hash) in earlier.key_pins {
+            if !s.cache.key_pins.contains_key(&user) {
+                s.cache.key_pins.insert(user, hash);
+                taken += 1;
+            }
+        }
+        for (org, pin) in earlier.org_pins {
+            // One that doesn't read is left out, not the rest with it
+            let Ok(pin) = serde_json::from_value::<pass_core::share::OrgPin>(pin) else { continue };
+            if !s.cache.org_pins.contains_key(&org) {
+                s.cache.org_pins.insert(org, pin);
+                taken += 1;
+            }
+        }
+        for (vault, epoch) in earlier.accepted_epochs {
+            let known = s.cache.accepted_epochs.entry(vault).or_insert(0);
+            if epoch > *known {
+                *known = epoch;
+                taken += 1;
+            }
+        }
+        if taken > 0 {
+            self.after_change(&mut s)?;
+        }
+        Ok(taken)
+    }
+
+    /// Notes that vaults were exported by the app itself (not through [`PassApp::export_vaults`], which notes its own),
+    /// for their organisations; nothing for personal vaults.
+    pub fn report_vaults_exported(&self, vault_ids: Vec<String>) {
+        let mut s = self.guard();
+        self.note_export(&mut s, &vault_ids);
+    }
+
     /// Sends waiting reports. Call it off the main thread now and then; sync does too.
     pub fn send_reports(&self) {
         self.send_reports_now();

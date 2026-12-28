@@ -1337,6 +1337,12 @@ static class _UniFFILib {
     
     
     
+    
+    
+    
+    
+    
+    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
@@ -1504,6 +1510,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr uniffi_vaultspec_pass_ffi_fn_constructor_passapp_new_shared(RustBuffer @config,IntPtr @keyring,RustBuffer @platform,IntPtr @shared,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_accept_org_invite(IntPtr @ptr,RustBuffer @inviteId,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -1517,6 +1527,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_add_second_password(IntPtr @ptr,RustBuffer @accountPassword,RustBuffer @new,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern uint uniffi_vaultspec_pass_ffi_fn_method_passapp_adopt_trust(IntPtr @ptr,RustBuffer @json,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1865,6 +1879,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_report_item_use(IntPtr @ptr,RustBuffer @itemId,RustBuffer @how,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_report_vaults_exported(IntPtr @ptr,RustBuffer @vaultIds,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -2896,6 +2914,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_adopt_trust(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_agent_activity(
     );
 
@@ -3244,6 +3266,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_report_vaults_exported(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_reset_second_password(
     );
 
@@ -3489,6 +3515,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_constructor_passapp_new_on(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_constructor_passapp_new_shared(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -3971,6 +4001,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_add_second_password();
             if (checksum != 16461) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_add_second_password` checksum `16461`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_adopt_trust();
+            if (checksum != 52028) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_adopt_trust` checksum `52028`, library returned `{checksum}`");
             }
         }
         {
@@ -4496,6 +4532,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_report_vaults_exported();
+            if (checksum != 22572) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_report_vaults_exported` checksum `22572`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_reset_second_password();
             if (checksum != 65289) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_reset_second_password` checksum `65289`, library returned `{checksum}`");
@@ -4865,6 +4907,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_constructor_passapp_new_on();
             if (checksum != 65153) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_constructor_passapp_new_on` checksum `65153`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_constructor_passapp_new_shared();
+            if (checksum != 31987) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_constructor_passapp_new_shared` checksum `31987`, library returned `{checksum}`");
             }
         }
     }
@@ -6343,6 +6391,14 @@ public interface IPassApp {
     /// </summary>
     /// <exception cref="PassException"></exception>
     void AddSecondPassword(string @accountPassword, string @new);
+    /// <summary>
+    /// Takes in what an earlier version of an app remembered itself, so updating keeps it: people's key hashes
+    /// (user ID → hash), organisations' records as last checked (org ID → `{first, state}`) and each vault's highest
+    /// accepted key epoch (vault ID → epoch), as JSON `{"key_pins": …, "org_pins": …, "accepted_epochs": …}`. Only
+    /// where this device has nothing yet, and an epoch only upwards. Returns how many entries were taken.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    uint AdoptTrust(string @json);
     /// <exception cref="PassException"></exception>
     AgentEventRow[] AgentActivity();
     /// <summary>
@@ -6681,6 +6737,11 @@ public interface IPassApp {
     /// Notes that an item was shown, copied or filled, for its organisation; nothing for personal vaults.
     /// </summary>
     void ReportItemUse(string @itemId, ItemUse @how);
+    /// <summary>
+    /// Notes that vaults were exported by the app itself (not through [`PassApp::export_vaults`], which notes its own),
+    /// for their organisations; nothing for personal vaults.
+    /// </summary>
+    void ReportVaultsExported(string[] @vaultIds);
     /// <summary>
     /// Forgot the second password: a new one from here, where the vault is open, with the account password. There's
     /// no email reset: it never reaches VaultSpec.
@@ -7060,6 +7121,21 @@ public class PassApp : IPassApp, IDisposable {
 ));
     }
     
+    
+    
+    /// <summary>
+    /// Takes in what an earlier version of an app remembered itself, so updating keeps it: people's key hashes
+    /// (user ID → hash), organisations' records as last checked (org ID → `{first, state}`) and each vault's highest
+    /// accepted key epoch (vault ID → epoch), as JSON `{"key_pins": …, "org_pins": …, "accepted_epochs": …}`. Only
+    /// where this device has nothing yet, and an epoch only upwards. Returns how many entries were taken.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public uint AdoptTrust(string @json) {
+        return CallWithPointer(thisPtr => FfiConverterUInt32.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_adopt_trust(thisPtr, FfiConverterString.INSTANCE.Lower(@json), ref _status)
+)));
+    }
     
     
     /// <exception cref="PassException"></exception>
@@ -8043,6 +8119,19 @@ public class PassApp : IPassApp, IDisposable {
     
     
     /// <summary>
+    /// Notes that vaults were exported by the app itself (not through [`PassApp::export_vaults`], which notes its own),
+    /// for their organisations; nothing for personal vaults.
+    /// </summary>
+    public void ReportVaultsExported(string[] @vaultIds) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_report_vaults_exported(thisPtr, FfiConverterSequenceString.INSTANCE.Lower(@vaultIds), ref _status)
+));
+    }
+    
+    
+    
+    /// <summary>
     /// Forgot the second password: a new one from here, where the vault is open, with the account password. There's
     /// no email reset: it never reaches VaultSpec.
     /// </summary>
@@ -8672,6 +8761,18 @@ public class PassApp : IPassApp, IDisposable {
         return new PassApp(
     _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_constructor_passapp_new_on(FfiConverterTypeAppConfig.INSTANCE.Lower(@config), FfiConverterTypeKeyring.INSTANCE.Lower(@keyring), FfiConverterString.INSTANCE.Lower(@platform), ref _status)
+));
+    }
+    
+    /// <summary>
+    /// For apps whose session is shared with another process (the iPhone app and its AutoFill extension): every
+    /// refresh happens under `shared`'s lock, starting from the newest refresh token any of them saved in the keyring.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public static PassApp NewShared(AppConfig @config, Keyring @keyring, string @platform, SharedSession @shared) {
+        return new PassApp(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_constructor_passapp_new_shared(FfiConverterTypeAppConfig.INSTANCE.Lower(@config), FfiConverterTypeKeyring.INSTANCE.Lower(@keyring), FfiConverterString.INSTANCE.Lower(@platform), FfiConverterTypeSharedSession.INSTANCE.Lower(@shared), ref _status)
 ));
     }
     

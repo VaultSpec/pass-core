@@ -789,19 +789,8 @@ impl PassApp {
     }
 }
 
-#[uniffi::export]
 impl PassApp {
-    /// Loads what this device kept: the account (if signed in) and its Pass session from the keyring. Offline is fine.
-    #[uniffi::constructor]
-    pub fn new(config: AppConfig, keyring: Arc<dyn Keyring>) -> R<Arc<Self>> {
-        let device = config.device_name.to_lowercase();
-        let platform = if device.contains("windows") { "windows" } else { "linux" };
-        Self::new_on(config, keyring, platform.into())
-    }
-
-    /// The same, naming the platform VaultSpec Cloud is told about: "android", "linux" or "windows".
-    #[uniffi::constructor]
-    pub fn new_on(config: AppConfig, keyring: Arc<dyn Keyring>, platform: String) -> R<Arc<Self>> {
+    fn build(config: AppConfig, keyring: Arc<dyn Keyring>, platform: String, shared: Option<Arc<dyn SharedSession>>) -> R<Arc<Self>> {
         let dir = if config.data_dir.trim().is_empty() {
             pass_core::store::default_dir().ok_or(PassError::Failed { reason: "no folder for app data".into() })?
         } else {
@@ -809,9 +798,12 @@ impl PassApp {
         };
         let store = Store::open(dir)?;
         let hook = keyring.clone();
-        let pass = PassClient::new(&config.pass_api, &config.device_name).on_refresh_token(move |t| {
+        let mut pass = PassClient::new(&config.pass_api, &config.device_name).on_refresh_token(move |t| {
             let _ = hook.set(REFRESH_SECRET.into(), t.into());
         });
+        if let Some(shared) = shared {
+            pass = pass.with_refresh_lock(Arc::new(pass_api::ForeignLock(shared)));
+        }
         let account = store.load_account()?;
         if account.is_some() {
             if let Some(refresh) = keyring.get(REFRESH_SECRET.into()) {
@@ -838,6 +830,30 @@ impl PassApp {
             ssh: ssh::Agent::default(),
             control: control::Control::default(),
         }))
+    }
+}
+
+#[uniffi::export]
+impl PassApp {
+    /// Loads what this device kept: the account (if signed in) and its Pass session from the keyring. Offline is fine.
+    #[uniffi::constructor]
+    pub fn new(config: AppConfig, keyring: Arc<dyn Keyring>) -> R<Arc<Self>> {
+        let device = config.device_name.to_lowercase();
+        let platform = if device.contains("windows") { "windows" } else { "linux" };
+        Self::new_on(config, keyring, platform.into())
+    }
+
+    /// The same, naming the platform VaultSpec Cloud is told about: "android", "linux" or "windows".
+    #[uniffi::constructor]
+    pub fn new_on(config: AppConfig, keyring: Arc<dyn Keyring>, platform: String) -> R<Arc<Self>> {
+        Self::build(config, keyring, platform, None)
+    }
+
+    /// For apps whose session is shared with another process (the iPhone app and its AutoFill extension): every
+    /// refresh happens under `shared`'s lock, starting from the newest refresh token any of them saved in the keyring.
+    #[uniffi::constructor]
+    pub fn new_shared(config: AppConfig, keyring: Arc<dyn Keyring>, platform: String, shared: Arc<dyn SharedSession>) -> R<Arc<Self>> {
+        Self::build(config, keyring, platform, Some(shared))
     }
 
     pub fn state(&self) -> AppState {

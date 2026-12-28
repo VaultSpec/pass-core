@@ -1463,3 +1463,32 @@ fn what_an_app_with_its_own_list_reads() {
     app.lock();
     assert!(matches!(app.opened_items(), Err(PassError::Locked)));
 }
+
+#[test]
+fn trust_records_from_an_earlier_app_are_kept_once() {
+    let (base, _mock) = start(false, false);
+    let dir = tempfile::tempdir().unwrap();
+    let keyring = Arc::new(MemoryKeyring::default());
+    let earlier = json!({
+        "key_pins": { "u-sam": "hash-sam" },
+        "org_pins": { "o-good": { "first": "head-1" }, "o-bad": { "first": 7 } },
+        "accepted_epochs": { "v-1": 3 },
+    })
+    .to_string();
+    {
+        let app = app(&base, dir.path(), &keyring);
+        assert!(matches!(app.adopt_trust(earlier.clone()), Err(PassError::Locked)), "needs the vault open");
+        app.sign_in("alex".into(), PASSWORD.into()).unwrap();
+        app.sync().unwrap();
+        assert_eq!(app.adopt_trust(earlier.clone()).unwrap(), 3, "the record that doesn't read is left out");
+        assert_eq!(app.adopt_trust(earlier.clone()).unwrap(), 0, "taken once");
+        let lower = json!({ "accepted_epochs": { "v-1": 2 } }).to_string();
+        assert_eq!(app.adopt_trust(lower).unwrap(), 0, "an epoch only goes up");
+    }
+    // Kept in the sealed cache, so a restart has them
+    let restarted = app(&base, dir.path(), &keyring);
+    restarted.unlock(PASSWORD.into()).unwrap();
+    assert_eq!(restarted.adopt_trust(earlier).unwrap(), 0);
+    let higher = json!({ "accepted_epochs": { "v-1": 4 } }).to_string();
+    assert_eq!(restarted.adopt_trust(higher).unwrap(), 1);
+}
