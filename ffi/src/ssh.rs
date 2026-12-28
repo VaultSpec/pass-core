@@ -188,16 +188,16 @@ pub fn generate_ssh_key(comment: String) -> SshNewKey {
 /// Where the agent listens (`SSH_AUTH_SOCK`).
 #[uniffi::export]
 pub fn ssh_socket_path() -> String {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     return pass_core::ssh::server::socket_path().to_string_lossy().into_owned();
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
     String::new()
 }
 
 /// The agent while Pass runs: its socket, the approvals you've given, and keys already read.
 #[derive(Default)]
 pub(crate) struct Agent {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     server: Mutex<Option<pass_core::ssh::server::Server>>,
     delegate: Mutex<Option<Arc<dyn SshAgentDelegate>>>,
     approvals: Mutex<Approvals>,
@@ -238,9 +238,9 @@ impl PassApp {
             let Some(d) = self.ssh.delegate() else { return vec![] };
             let _one = take(&self.ssh.unlock_prompt);
             if self.guard().unlocked.is_none() {
-                #[cfg(target_os = "linux")]
+                #[cfg(any(target_os = "linux", target_os = "macos"))]
                 let app_name = pass_core::ssh::server::app_of(client.pid).name;
-                #[cfg(not(target_os = "linux"))]
+                #[cfg(not(any(target_os = "linux", target_os = "macos")))]
                 let app_name = client.name.clone();
                 let request = SshUnlockRequest { app_name: policy::clean(&app_name, 60), client: policy::clean(&client.name, 80), forwarded: client.is_forwarded() };
                 let answer = d.unlock(request);
@@ -299,7 +299,7 @@ impl PassApp {
     }
 
     /// Whether this key may sign this, asking you unless an approval you gave still covers it.
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     fn agent_approve(&self, identity: &Identity, purpose: &SignPurpose, client: &Client) -> bool {
         use pass_core::ssh::server;
         let generation = self.ssh.generation.load(Ordering::SeqCst);
@@ -368,7 +368,7 @@ impl PassApp {
 impl PassApp {
     /// Starts listening at `ssh_socket_path()` (again, if it already was). The delegate is asked before keys sign.
     pub fn ssh_agent_start(self: Arc<Self>, delegate: Arc<dyn SshAgentDelegate>) -> R<String> {
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         {
             use pass_core::ssh::server;
             *take(&self.ssh.delegate) = Some(delegate);
@@ -386,7 +386,7 @@ impl PassApp {
             *running = Some(started);
             Ok(path.to_string_lossy().into_owned())
         }
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
         {
             let _ = delegate;
             Err(failed("The SSH agent isn't available on this system yet."))
@@ -394,7 +394,7 @@ impl PassApp {
     }
 
     pub fn ssh_agent_stop(&self) {
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         if let Some(s) = take(&self.ssh.server).take() {
             s.stop();
         }
@@ -402,9 +402,9 @@ impl PassApp {
     }
 
     pub fn ssh_agent_running(&self) -> bool {
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         return take(&self.ssh.server).is_some();
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
         false
     }
 
@@ -497,15 +497,15 @@ impl PassApp {
 
     /// Whether ssh uses Pass's agent: ~/.ssh/config names it first.
     pub fn ssh_is_default_agent(&self) -> bool {
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         return pass_core::ssh::setup::is_default(&pass_core::ssh::setup::Places::of_user(), &pass_core::ssh::server::socket_path());
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
         false
     }
 
     /// Makes Pass's agent the one ssh and git use (~/.ssh/config, and SSH_AUTH_SOCK for the session), or stops.
     pub fn set_ssh_default_agent(&self, on: bool) -> R<()> {
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         {
             use pass_core::ssh::{server, setup};
             let socket = server::socket_path();
@@ -513,7 +513,7 @@ impl PassApp {
             setup::tell_session(&socket, on);
             Ok(())
         }
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
         {
             let _ = on;
             Err(failed("The SSH agent isn't available on this system yet."))

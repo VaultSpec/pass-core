@@ -454,6 +454,22 @@ fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterInt32: FfiConverterPrimitive {
+    typealias FfiType = Int32
+    typealias SwiftType = Int32
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Int32 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: Int32, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterUInt64: FfiConverterPrimitive {
     typealias FfiType = UInt64
     typealias SwiftType = UInt64
@@ -764,6 +780,186 @@ public func FfiConverterTypeBreachProgress_lift(_ pointer: UnsafeMutableRawPoint
 #endif
 public func FfiConverterTypeBreachProgress_lower(_ value: BreachProgress) -> UnsafeMutableRawPointer {
     return FfiConverterTypeBreachProgress.lower(value)
+}
+
+
+
+
+
+
+public protocol ControlCallerCheck: AnyObject, Sendable {
+    
+    /**
+     * True if this program may connect. Called on the socket's thread, before anything is read from it.
+     */
+    func allows(caller: ControlCaller)  -> Bool
+    
+}
+open class ControlCallerCheckImpl: ControlCallerCheck, @unchecked Sendable {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_vaultspec_pass_ffi_fn_clone_controlcallercheck(self.pointer, $0) }
+    }
+    // No primary constructor declared for this class.
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_vaultspec_pass_ffi_fn_free_controlcallercheck(pointer, $0) }
+    }
+
+    
+
+    
+    /**
+     * True if this program may connect. Called on the socket's thread, before anything is read from it.
+     */
+open func allows(caller: ControlCaller) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_vaultspec_pass_ffi_fn_method_controlcallercheck_allows(self.uniffiClonePointer(),
+        FfiConverterTypeControlCaller_lower(caller),$0
+    )
+})
+}
+    
+
+}
+
+
+// Put the implementation in a struct so we don't pollute the top-level namespace
+fileprivate struct UniffiCallbackInterfaceControlCallerCheck {
+
+    // Create the VTable using a series of closures.
+    // Swift automatically converts these into C callback functions.
+    //
+    // This creates 1-element array, since this seems to be the only way to construct a const
+    // pointer that we can pass to the Rust code.
+    static let vtable: [UniffiVTableCallbackInterfaceControlCallerCheck] = [UniffiVTableCallbackInterfaceControlCallerCheck(
+        allows: { (
+            uniffiHandle: UInt64,
+            caller: RustBuffer,
+            uniffiOutReturn: UnsafeMutablePointer<Int8>,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            let makeCall = {
+                () throws -> Bool in
+                guard let uniffiObj = try? FfiConverterTypeControlCallerCheck.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.allows(
+                     caller: try FfiConverterTypeControlCaller_lift(caller)
+                )
+            }
+
+            
+            let writeReturn = { uniffiOutReturn.pointee = FfiConverterBool.lower($0) }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        },
+        uniffiFree: { (uniffiHandle: UInt64) -> () in
+            let result = try? FfiConverterTypeControlCallerCheck.handleMap.remove(handle: uniffiHandle)
+            if result == nil {
+                print("Uniffi callback interface ControlCallerCheck: handle missing in uniffiFree")
+            }
+        }
+    )]
+}
+
+private func uniffiCallbackInitControlCallerCheck() {
+    uniffi_vaultspec_pass_ffi_fn_init_callback_vtable_controlcallercheck(UniffiCallbackInterfaceControlCallerCheck.vtable)
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeControlCallerCheck: FfiConverter {
+    fileprivate static let handleMap = UniffiHandleMap<ControlCallerCheck>()
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = ControlCallerCheck
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> ControlCallerCheck {
+        return ControlCallerCheckImpl(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: ControlCallerCheck) -> UnsafeMutableRawPointer {
+        guard let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: handleMap.insert(obj: value))) else {
+            fatalError("Cast to UnsafeMutableRawPointer failed")
+        }
+        return ptr
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ControlCallerCheck {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: ControlCallerCheck, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeControlCallerCheck_lift(_ pointer: UnsafeMutableRawPointer) throws -> ControlCallerCheck {
+    return try FfiConverterTypeControlCallerCheck.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeControlCallerCheck_lower(_ value: ControlCallerCheck) -> UnsafeMutableRawPointer {
+    return FfiConverterTypeControlCallerCheck.lower(value)
 }
 
 
@@ -1970,6 +2166,18 @@ public protocol PassAppProtocol: AnyObject, Sendable {
      */
     func controlSessions()  -> [TerminalSession]
     
+    /**
+     * The app's check of each program that connects (the Mac: its code signature). Without one, vsp is checked by
+     * its path only and the Safari socket accepts no one.
+     */
+    func controlSetCallerCheck(check: ControlCallerCheck) 
+    
+    /**
+     * macOS: where the Safari extension connects (`browser.sock` in the App Group container); empty for none. It
+     * runs while Settings ▸ Browser Extensions is on.
+     */
+    func controlSetSafariSocket(path: String) throws 
+    
     func controlSettings()  -> ControlSettings
     
     func controlSocketPath()  -> String
@@ -2862,6 +3070,28 @@ open func controlSessions() -> [TerminalSession]  {
     uniffi_vaultspec_pass_ffi_fn_method_passapp_control_sessions(self.uniffiClonePointer(),$0
     )
 })
+}
+    
+    /**
+     * The app's check of each program that connects (the Mac: its code signature). Without one, vsp is checked by
+     * its path only and the Safari socket accepts no one.
+     */
+open func controlSetCallerCheck(check: ControlCallerCheck)  {try! rustCall() {
+    uniffi_vaultspec_pass_ffi_fn_method_passapp_control_set_caller_check(self.uniffiClonePointer(),
+        FfiConverterTypeControlCallerCheck_lower(check),$0
+    )
+}
+}
+    
+    /**
+     * macOS: where the Safari extension connects (`browser.sock` in the App Group container); empty for none. It
+     * runs while Settings ▸ Browser Extensions is on.
+     */
+open func controlSetSafariSocket(path: String)throws   {try rustCallWithError(FfiConverterTypePassError_lift) {
+    uniffi_vaultspec_pass_ffi_fn_method_passapp_control_set_safari_socket(self.uniffiClonePointer(),
+        FfiConverterString.lower(path),$0
+    )
+}
 }
     
 open func controlSettings() -> ControlSettings  {
@@ -5745,6 +5975,101 @@ public func FfiConverterTypeColleague_lift(_ buf: RustBuffer) throws -> Colleagu
 #endif
 public func FfiConverterTypeColleague_lower(_ value: Colleague) -> RustBuffer {
     return FfiConverterTypeColleague.lower(value)
+}
+
+
+/**
+ * A program connecting to Pass, for the app to check before it may talk (the Mac checks its code signature).
+ */
+public struct ControlCaller {
+    public var pid: Int32
+    public var executable: String
+    /**
+     * macOS: the kernel's token for the process (audit_token_t, 32 bytes), for SecCode; empty elsewhere.
+     */
+    public var auditToken: Data
+    public var socket: ControlSocket
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(pid: Int32, executable: String, 
+        /**
+         * macOS: the kernel's token for the process (audit_token_t, 32 bytes), for SecCode; empty elsewhere.
+         */auditToken: Data, socket: ControlSocket) {
+        self.pid = pid
+        self.executable = executable
+        self.auditToken = auditToken
+        self.socket = socket
+    }
+}
+
+#if compiler(>=6)
+extension ControlCaller: Sendable {}
+#endif
+
+
+extension ControlCaller: Equatable, Hashable {
+    public static func ==(lhs: ControlCaller, rhs: ControlCaller) -> Bool {
+        if lhs.pid != rhs.pid {
+            return false
+        }
+        if lhs.executable != rhs.executable {
+            return false
+        }
+        if lhs.auditToken != rhs.auditToken {
+            return false
+        }
+        if lhs.socket != rhs.socket {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(pid)
+        hasher.combine(executable)
+        hasher.combine(auditToken)
+        hasher.combine(socket)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeControlCaller: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ControlCaller {
+        return
+            try ControlCaller(
+                pid: FfiConverterInt32.read(from: &buf), 
+                executable: FfiConverterString.read(from: &buf), 
+                auditToken: FfiConverterData.read(from: &buf), 
+                socket: FfiConverterTypeControlSocket.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ControlCaller, into buf: inout [UInt8]) {
+        FfiConverterInt32.write(value.pid, into: &buf)
+        FfiConverterString.write(value.executable, into: &buf)
+        FfiConverterData.write(value.auditToken, into: &buf)
+        FfiConverterTypeControlSocket.write(value.socket, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeControlCaller_lift(_ buf: RustBuffer) throws -> ControlCaller {
+    return try FfiConverterTypeControlCaller.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeControlCaller_lower(_ value: ControlCaller) -> RustBuffer {
+    return FfiConverterTypeControlCaller.lower(value)
 }
 
 
@@ -13066,6 +13391,82 @@ extension ControlPromptKind: Equatable, Hashable {}
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 
+public enum ControlSocket {
+    
+    /**
+     * vsp and coding agents (`control_socket_path`); asked only once the program is one of `vsp_paths`.
+     */
+    case vsp
+    /**
+     * The Safari extension's socket (`control_set_safari_socket`).
+     */
+    case safari
+}
+
+
+#if compiler(>=6)
+extension ControlSocket: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeControlSocket: FfiConverterRustBuffer {
+    typealias SwiftType = ControlSocket
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ControlSocket {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .vsp
+        
+        case 2: return .safari
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: ControlSocket, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .vsp:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .safari:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeControlSocket_lift(_ buf: RustBuffer) throws -> ControlSocket {
+    return try FfiConverterTypeControlSocket.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeControlSocket_lower(_ value: ControlSocket) -> RustBuffer {
+    return FfiConverterTypeControlSocket.lower(value)
+}
+
+
+extension ControlSocket: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
 public enum ExportKind {
     
     /**
@@ -17070,6 +17471,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_vaultspec_pass_ffi_checksum_method_breachprogress_progress() != 33234) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_vaultspec_pass_ffi_checksum_method_controlcallercheck_allows() != 58208) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_approve() != 20395) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -17215,6 +17619,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_sessions() != 15251) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_set_caller_check() != 37664) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_set_safari_socket() != 50400) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_settings() != 61281) {
@@ -17591,6 +18001,7 @@ private let initializationResult: InitializationResult = {
     }
 
     uniffiCallbackInitBreachProgress()
+    uniffiCallbackInitControlCallerCheck()
     uniffiCallbackInitControlDelegate()
     uniffiCallbackInitImportProgress()
     uniffiCallbackInitKeyring()

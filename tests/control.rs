@@ -341,7 +341,7 @@ fn git_signing_turns_on_and_off() {
     assert!(std::fs::read_to_string(&config).unwrap().contains("openpgp"), "earlier setting back");
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 #[test]
 fn socket_accepts_only_the_allowed_program() {
     use pass_core::control::server::{self, Server};
@@ -355,7 +355,7 @@ fn socket_accepts_only_the_allowed_program() {
         Response::ok(r.id, Answer { status: Some(pass_core::control::Status { signed_in: true, unlocked: false, email: Some(peer.name.clone()), session_expires: None }), ..Default::default() })
     });
     let ask = |allowed: HashSet<std::path::PathBuf>| {
-        let s = Server::start(&path, allowed, handler.clone(), Arc::new(|_: &server::Peer| {})).unwrap();
+        let s = Server::start(&path, server::Codec::Control, server::allowing(allowed), handler.clone(), Arc::new(|_: &server::Peer| {})).unwrap();
         let mut c = std::os::unix::net::UnixStream::connect(&path).unwrap();
         c.write_all(b"{\"id\":7,\"method\":\"status\"}\n").unwrap();
         let mut line = String::new();

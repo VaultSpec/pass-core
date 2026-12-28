@@ -255,6 +255,20 @@ pub struct Target {
     pub firefox: bool,
 }
 
+#[cfg(target_os = "macos")]
+pub const TARGETS: &[Target] = &[
+    Target { name: "Chrome", profile: "Library/Application Support/Google/Chrome", hosts: "NativeMessagingHosts", firefox: false },
+    Target { name: "Chrome Beta", profile: "Library/Application Support/Google/Chrome Beta", hosts: "NativeMessagingHosts", firefox: false },
+    Target { name: "Chrome Canary", profile: "Library/Application Support/Google/Chrome Canary", hosts: "NativeMessagingHosts", firefox: false },
+    Target { name: "Chromium", profile: "Library/Application Support/Chromium", hosts: "NativeMessagingHosts", firefox: false },
+    Target { name: "Edge", profile: "Library/Application Support/Microsoft Edge", hosts: "NativeMessagingHosts", firefox: false },
+    Target { name: "Brave", profile: "Library/Application Support/BraveSoftware/Brave-Browser", hosts: "NativeMessagingHosts", firefox: false },
+    Target { name: "Vivaldi", profile: "Library/Application Support/Vivaldi", hosts: "NativeMessagingHosts", firefox: false },
+    Target { name: "Arc", profile: "Library/Application Support/Arc/User Data", hosts: "NativeMessagingHosts", firefox: false },
+    Target { name: "Firefox", profile: "Library/Application Support/Mozilla", hosts: "NativeMessagingHosts", firefox: true },
+];
+
+#[cfg(not(target_os = "macos"))]
 pub const TARGETS: &[Target] = &[
     Target { name: "Chrome", profile: ".config/google-chrome", hosts: "NativeMessagingHosts", firefox: false },
     Target { name: "Chrome Beta", profile: ".config/google-chrome-beta", hosts: "NativeMessagingHosts", firefox: false },

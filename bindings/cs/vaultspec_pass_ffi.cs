@@ -691,6 +691,10 @@ static class _UniFFILib {
         ulong @uniffiHandle,double @done,ref sbyte @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
     );
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    public delegate void UniffiCallbackInterfaceControlCallerCheckMethod0(
+        ulong @uniffiHandle,RustBuffer @caller,ref sbyte @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
+    );
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     public delegate void UniffiCallbackInterfaceControlDelegateMethod0(
         ulong @uniffiHandle,RustBuffer @prompt,ref sbyte @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err
     );
@@ -754,6 +758,12 @@ static class _UniFFILib {
     public struct UniffiVTableCallbackInterfaceBreachProgress
     {
         public IntPtr @progress;
+        public IntPtr @uniffiFree;
+    }
+    [StructLayout(LayoutKind.Sequential)]
+    public struct UniffiVTableCallbackInterfaceControlCallerCheck
+    {
+        public IntPtr @allows;
         public IntPtr @uniffiFree;
     }
     [StructLayout(LayoutKind.Sequential)]
@@ -1349,12 +1359,22 @@ static class _UniFFILib {
     
     
     
+    
+    
+    
+    
+    
+    
+    
+    
+    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
         _UniFFILib.uniffiCheckApiChecksums();
         
         UniffiCallbackInterfaceBreachProgress.Register();
+        UniffiCallbackInterfaceControlCallerCheck.Register();
         UniffiCallbackInterfaceControlDelegate.Register();
         UniffiCallbackInterfaceImportProgress.Register();
         UniffiCallbackInterfaceKeyring.Register();
@@ -1377,6 +1397,22 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern sbyte uniffi_vaultspec_pass_ffi_fn_method_breachprogress_progress(IntPtr @ptr,double @done,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern IntPtr uniffi_vaultspec_pass_ffi_fn_clone_controlcallercheck(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_free_controlcallercheck(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_init_callback_vtable_controlcallercheck(ref _UniFFILib.UniffiVTableCallbackInterfaceControlCallerCheck @vtable
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern sbyte uniffi_vaultspec_pass_ffi_fn_method_controlcallercheck_allows(IntPtr @ptr,RustBuffer @caller,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -1645,6 +1681,14 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_control_sessions(IntPtr @ptr,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_control_set_caller_check(IntPtr @ptr,IntPtr @check,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_control_set_safari_socket(IntPtr @ptr,RustBuffer @path,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -2860,6 +2904,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_controlcallercheck_allows(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_approve(
     );
 
@@ -3053,6 +3101,14 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_sessions(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_set_caller_check(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_set_safari_socket(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -3926,6 +3982,12 @@ static class _UniFFILib {
             }
         }
         {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_controlcallercheck_allows();
+            if (checksum != 58208) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_controlcallercheck_allows` checksum `58208`, library returned `{checksum}`");
+            }
+        }
+        {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_approve();
             if (checksum != 20395) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_approve` checksum `20395`, library returned `{checksum}`");
@@ -4217,6 +4279,18 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_sessions();
             if (checksum != 15251) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_sessions` checksum `15251`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_set_caller_check();
+            if (checksum != 37664) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_set_caller_check` checksum `37664`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_set_safari_socket();
+            if (checksum != 50400) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_set_safari_socket` checksum `50400`, library returned `{checksum}`");
             }
         }
         {
@@ -5051,6 +5125,32 @@ class FfiConverterUInt32: FfiConverter<uint, uint> {
 
 
 
+class FfiConverterInt32: FfiConverter<int, int> {
+    public static FfiConverterInt32 INSTANCE = new FfiConverterInt32();
+
+    public override int Lift(int value) {
+        return value;
+    }
+
+    public override int Read(BigEndianStream stream) {
+        return stream.ReadInt();
+    }
+
+    public override int Lower(int value) {
+        return value;
+    }
+
+    public override int AllocationSize(int value) {
+        return 4;
+    }
+
+    public override void Write(int value, BigEndianStream stream) {
+        stream.WriteInt(value);
+    }
+}
+
+
+
 class FfiConverterUInt64: FfiConverter<ulong, ulong> {
     public static FfiConverterUInt64 INSTANCE = new FfiConverterUInt64();
 
@@ -5444,6 +5544,176 @@ class FfiConverterTypeBreachProgress: FfiConverter<BreachProgress, IntPtr> {
     }
 
     public override void Write(BreachProgress value, BigEndianStream stream) {
+        stream.WriteLong(Lower(value).ToInt64());
+    }
+}
+
+
+
+public interface ControlCallerCheck {
+    /// <summary>
+    /// True if this program may connect. Called on the socket's thread, before anything is read from it.
+    /// </summary>
+    bool Allows(ControlCaller @caller);
+}
+public class ControlCallerCheckImpl : ControlCallerCheck, IDisposable {
+    protected IntPtr pointer;
+    private int _wasDestroyed = 0;
+    private long _callCounter = 1;
+
+    public ControlCallerCheckImpl(IntPtr pointer) {
+        this.pointer = pointer;
+    }
+
+    ~ControlCallerCheckImpl() {
+        Destroy();
+    }
+
+    protected void FreeRustArcPtr() {
+        _UniffiHelpers.RustCall((ref UniffiRustCallStatus status) => {
+            _UniFFILib.uniffi_vaultspec_pass_ffi_fn_free_controlcallercheck(this.pointer, ref status);
+        });
+    }
+
+    protected IntPtr CloneRustArcPtr() {
+        return _UniffiHelpers.RustCall((ref UniffiRustCallStatus status) => {
+            return _UniFFILib.uniffi_vaultspec_pass_ffi_fn_clone_controlcallercheck(this.pointer, ref status);
+        });
+    }
+
+    public void Destroy()
+    {
+        // Only allow a single call to this method.
+        if (Interlocked.CompareExchange(ref _wasDestroyed, 1, 0) == 0)
+        {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (Interlocked.Decrement(ref _callCounter) == 0)
+            {
+                FreeRustArcPtr();
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        Destroy();
+        GC.SuppressFinalize(this); // Suppress finalization to avoid unnecessary GC overhead.
+    }
+
+    private void IncrementCallCounter() 
+    {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        long count;
+        do
+        {
+            count = Interlocked.Read(ref _callCounter);
+            if (count == 0L) throw new System.ObjectDisposedException(String.Format("'{0}' object has already been destroyed", this.GetType().Name));
+            if (count == long.MaxValue) throw new System.OverflowException(String.Format("'{0}' call counter would overflow", this.GetType().Name));
+
+        } while (Interlocked.CompareExchange(ref _callCounter, count + 1, count) != count);
+    }
+
+    private void DecrementCallCounter() 
+    {
+        // This decrement always matches the increment we performed above.
+        if (Interlocked.Decrement(ref _callCounter) == 0) {
+            FreeRustArcPtr();
+        }
+    }
+
+    internal void CallWithPointer(Action<IntPtr> action)
+    {
+        IncrementCallCounter();
+        try {
+            action(CloneRustArcPtr());
+        }
+        finally {
+            DecrementCallCounter();
+        }
+    }
+
+    internal T CallWithPointer<T>(Func<IntPtr, T> func)
+    {   
+        IncrementCallCounter();
+        try {
+            return func(CloneRustArcPtr());
+        }
+        finally {
+            DecrementCallCounter();
+        }
+    }
+
+    
+    /// <summary>
+    /// True if this program may connect. Called on the socket's thread, before anything is read from it.
+    /// </summary>
+    public bool Allows(ControlCaller @caller) {
+        return CallWithPointer(thisPtr => FfiConverterBoolean.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_controlcallercheck_allows(thisPtr, FfiConverterTypeControlCaller.INSTANCE.Lower(@caller), ref _status)
+)));
+    }
+    
+    
+
+    
+}
+class UniffiCallbackInterfaceControlCallerCheck {
+    static void Allows(ulong @uniffiHandle,RustBuffer @caller,ref sbyte @uniffiOutReturn,ref UniffiRustCallStatus _uniffi_out_err) {
+        var handle = @uniffiHandle;
+        if (FfiConverterTypeControlCallerCheck.INSTANCE.handleMap.TryGet(handle, out var uniffiObject)) {
+            var result =
+            uniffiObject.Allows(
+                FfiConverterTypeControlCaller.INSTANCE.Lift(@caller));
+            @uniffiOutReturn = FfiConverterBoolean.INSTANCE.Lower(result);
+        } else {
+            throw new InternalException($"No callback in handlemap '{handle}'");
+        }
+    }
+
+    static void UniffiFree(ulong @handle) {
+        FfiConverterTypeControlCallerCheck.INSTANCE.handleMap.Remove(@handle);
+    }
+    static _UniFFILib.UniffiCallbackInterfaceControlCallerCheckMethod0 _m0 = new _UniFFILib.UniffiCallbackInterfaceControlCallerCheckMethod0(Allows);
+    static _UniFFILib.UniffiCallbackInterfaceFree _callback_interface_free = new _UniFFILib.UniffiCallbackInterfaceFree(UniffiFree);
+
+    public static _UniFFILib.UniffiVTableCallbackInterfaceControlCallerCheck _vtable = new _UniFFILib.UniffiVTableCallbackInterfaceControlCallerCheck {
+        @allows = Marshal.GetFunctionPointerForDelegate(_m0),
+        @uniffiFree = Marshal.GetFunctionPointerForDelegate(_callback_interface_free)
+    };
+
+    public static void Register() {
+        _UniFFILib.uniffi_vaultspec_pass_ffi_fn_init_callback_vtable_controlcallercheck(ref UniffiCallbackInterfaceControlCallerCheck._vtable);
+    }
+}
+
+
+
+
+class FfiConverterTypeControlCallerCheck: FfiConverter<ControlCallerCheck, IntPtr> {
+    public ConcurrentHandleMap<ControlCallerCheck> handleMap = new ConcurrentHandleMap<ControlCallerCheck>();
+    
+    public static FfiConverterTypeControlCallerCheck INSTANCE = new FfiConverterTypeControlCallerCheck();
+
+
+    public override IntPtr Lower(ControlCallerCheck value) {
+        return (IntPtr)handleMap.Insert(value);
+    }
+
+    public override ControlCallerCheck Lift(IntPtr value) {
+        return new ControlCallerCheckImpl(value);
+    }
+
+    public override ControlCallerCheck Read(BigEndianStream stream) {
+        return Lift(new IntPtr(stream.ReadLong()));
+    }
+
+    public override int AllocationSize(ControlCallerCheck value) {
+        return 8;
+    }
+
+    public override void Write(ControlCallerCheck value, BigEndianStream stream) {
         stream.WriteLong(Lower(value).ToInt64());
     }
 }
@@ -6559,6 +6829,17 @@ public interface IPassApp {
     /// Terminal sessions approved now, latest ending first.
     /// </summary>
     TerminalSession[] ControlSessions();
+    /// <summary>
+    /// The app's check of each program that connects (the Mac: its code signature). Without one, vsp is checked by
+    /// its path only and the Safari socket accepts no one.
+    /// </summary>
+    void ControlSetCallerCheck(ControlCallerCheck @check);
+    /// <summary>
+    /// macOS: where the Safari extension connects (`browser.sock` in the App Group container); empty for none. It
+    /// runs while Settings ▸ Browser Extensions is on.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    void ControlSetSafariSocket(string @path);
     ControlSettings ControlSettings();
     string ControlSocketPath();
     /// <summary>
@@ -7495,6 +7776,33 @@ public class PassApp : IPassApp, IDisposable {
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_control_sessions(thisPtr,  ref _status)
 )));
     }
+    
+    
+    /// <summary>
+    /// The app's check of each program that connects (the Mac: its code signature). Without one, vsp is checked by
+    /// its path only and the Safari socket accepts no one.
+    /// </summary>
+    public void ControlSetCallerCheck(ControlCallerCheck @check) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_control_set_caller_check(thisPtr, FfiConverterTypeControlCallerCheck.INSTANCE.Lower(@check), ref _status)
+));
+    }
+    
+    
+    
+    /// <summary>
+    /// macOS: where the Safari extension connects (`browser.sock` in the App Group container); empty for none. It
+    /// runs while Settings ▸ Browser Extensions is on.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public void ControlSetSafariSocket(string @path) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_control_set_safari_socket(thisPtr, FfiConverterString.INSTANCE.Lower(@path), ref _status)
+));
+    }
+    
     
     
     public ControlSettings ControlSettings() {
@@ -9962,6 +10270,53 @@ class FfiConverterTypeColleague: FfiConverterRustBuffer<Colleague> {
             FfiConverterString.INSTANCE.Write(value.@userId, stream);
             FfiConverterString.INSTANCE.Write(value.@email, stream);
             FfiConverterString.INSTANCE.Write(value.@role, stream);
+    }
+}
+
+
+
+/// <summary>
+/// A program connecting to Pass, for the app to check before it may talk (the Mac checks its code signature).
+/// </summary>
+/// <param name="audit_token">
+/// macOS: the kernel's token for the process (audit_token_t, 32 bytes), for SecCode; empty elsewhere.
+/// </param>
+public record ControlCaller (
+    int @pid, 
+    string @executable, 
+    /// <summary>
+    /// macOS: the kernel's token for the process (audit_token_t, 32 bytes), for SecCode; empty elsewhere.
+    /// </summary>
+    byte[] @auditToken, 
+    ControlSocket @socket
+) {
+}
+
+class FfiConverterTypeControlCaller: FfiConverterRustBuffer<ControlCaller> {
+    public static FfiConverterTypeControlCaller INSTANCE = new FfiConverterTypeControlCaller();
+
+    public override ControlCaller Read(BigEndianStream stream) {
+        return new ControlCaller(
+            @pid: FfiConverterInt32.INSTANCE.Read(stream),
+            @executable: FfiConverterString.INSTANCE.Read(stream),
+            @auditToken: FfiConverterByteArray.INSTANCE.Read(stream),
+            @socket: FfiConverterTypeControlSocket.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(ControlCaller value) {
+        return 0
+            + FfiConverterInt32.INSTANCE.AllocationSize(value.@pid)
+            + FfiConverterString.INSTANCE.AllocationSize(value.@executable)
+            + FfiConverterByteArray.INSTANCE.AllocationSize(value.@auditToken)
+            + FfiConverterTypeControlSocket.INSTANCE.AllocationSize(value.@socket);
+    }
+
+    public override void Write(ControlCaller value, BigEndianStream stream) {
+            FfiConverterInt32.INSTANCE.Write(value.@pid, stream);
+            FfiConverterString.INSTANCE.Write(value.@executable, stream);
+            FfiConverterByteArray.INSTANCE.Write(value.@auditToken, stream);
+            FfiConverterTypeControlSocket.INSTANCE.Write(value.@socket, stream);
     }
 }
 
@@ -13832,6 +14187,45 @@ class FfiConverterTypeControlPromptKind: FfiConverterRustBuffer<ControlPromptKin
     }
 
     public override void Write(ControlPromptKind value, BigEndianStream stream) {
+        stream.WriteInt((int)value + 1);
+    }
+}
+
+
+
+
+
+
+
+public enum ControlSocket: int {
+    
+    /// <summary>
+    /// vsp and coding agents (`control_socket_path`); asked only once the program is one of `vsp_paths`.
+    /// </summary>
+    Vsp,
+    /// <summary>
+    /// The Safari extension's socket (`control_set_safari_socket`).
+    /// </summary>
+    Safari
+}
+
+class FfiConverterTypeControlSocket: FfiConverterRustBuffer<ControlSocket> {
+    public static FfiConverterTypeControlSocket INSTANCE = new FfiConverterTypeControlSocket();
+
+    public override ControlSocket Read(BigEndianStream stream) {
+        var value = stream.ReadInt() - 1;
+        if (Enum.IsDefined(typeof(ControlSocket), value)) {
+            return (ControlSocket)value;
+        } else {
+            throw new InternalException(String.Format("invalid enum value '{0}' in FfiConverterTypeControlSocket.Read()", value));
+        }
+    }
+
+    public override int AllocationSize(ControlSocket value) {
+        return 4;
+    }
+
+    public override void Write(ControlSocket value, BigEndianStream stream) {
         stream.WriteInt((int)value + 1);
     }
 }

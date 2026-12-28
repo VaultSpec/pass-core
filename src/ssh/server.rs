@@ -1,5 +1,5 @@
-//! The agent's Unix socket (Linux). Only processes of the same user may connect; each connection is served on its
-//! own thread, and requests are answered by the handler (which may wait for an approval).
+//! The agent's Unix socket (Linux and macOS). Only processes of the same user may connect; each connection is served
+//! on its own thread, and requests are answered by the handler (which may wait for an approval).
 
 use std::io::{Read, Write};
 use std::os::fd::AsRawFd;
@@ -49,7 +49,7 @@ impl Server {
         std::thread::Builder::new().name("ssh agent".into()).spawn(move || {
             for stream in accept.incoming() {
                 let Ok(stream) = stream else { break };
-                let Some((pid, uid)) = peer(&stream) else { continue };
+                let Some((pid, uid)) = peer_cred(&stream) else { continue };
                 // SAFETY: getuid has no preconditions.
                 if uid != unsafe { libc::getuid() } {
                     continue;
@@ -116,7 +116,14 @@ fn exchange(stream: &mut UnixStream, client: &Client, handler: &Handler) {
 }
 
 /// The connecting process and its user.
-fn peer(stream: &UnixStream) -> Option<(i32, u32)> {
+#[cfg(target_os = "macos")]
+pub fn peer_cred(stream: &UnixStream) -> Option<(i32, u32)> {
+    super::darwin::peer(stream)
+}
+
+/// The connecting process and its user.
+#[cfg(target_os = "linux")]
+pub fn peer_cred(stream: &UnixStream) -> Option<(i32, u32)> {
     let mut cred = libc::ucred { pid: 0, uid: u32::MAX, gid: 0 };
     let mut len = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
     // SAFETY: cred and len are valid for getsockopt to write a ucred into.
@@ -137,6 +144,12 @@ pub struct Process {
     pub started: u64,
 }
 
+#[cfg(target_os = "macos")]
+pub fn process(pid: i32) -> Option<Process> {
+    super::darwin::process(pid)
+}
+
+#[cfg(target_os = "linux")]
 pub fn process(pid: i32) -> Option<Process> {
     let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
     let (open, close) = (stat.find('(')?, stat.rfind(')')?);
@@ -152,6 +165,7 @@ pub fn process(pid: i32) -> Option<Process> {
 const ROOTS: &[&str] = &[
     "systemd", "init", "gnome-shell", "plasmashell", "kwin_wayland", "kwin_x11", "gdm-session-wor", "sddm-helper", "lightdm", "xfce4-session",
     "startplasma-x11", "startplasma-wayland", "gnome-session-b", "cinnamon-sessio", "mate-session", "sway", "Hyprland", "Xorg", "xinit",
+    "launchd", "loginwindow",
 ];
 
 /// Shells and plumbing between a program and the app it runs in.

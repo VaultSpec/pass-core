@@ -1009,6 +1009,7 @@ fn vsp_agents_and_browsers_ask_first() {
     app.remove_agent_grant(saved.id, None).unwrap();
 
     // A mounted .env: a pipe filled from the item each time it's read, once its app is allowed. Nothing on disk.
+    #[cfg(target_os = "linux")]
     {
         use pass_core::envmount::{NOT_ALLOWED, read_with_timeout};
         use std::os::unix::fs::FileTypeExt;
@@ -1120,8 +1121,43 @@ fn vsp_agents_and_browsers_ask_first() {
     app.remove_browser_pairing(public).unwrap();
     assert!(app.browser_pairings().is_empty());
 
+    // The Safari extension's socket (the Mac's): the extension's own JSON lines, and only for a program the app's
+    // check accepts, while browsers are on.
+    let safari = dir.path().join("group/browser.sock");
+    app.clone().control_set_safari_socket(safari.to_string_lossy().into()).unwrap();
+    assert!(safari.exists());
+    let refusal = {
+        use std::io::BufRead;
+        let mut line = String::new();
+        std::io::BufReader::new(std::os::unix::net::UnixStream::connect(&safari).unwrap()).read_line(&mut line).unwrap();
+        serde_json::from_str::<Value>(&line).unwrap()
+    };
+    assert_eq!(refusal["error"]["code"], "not_allowed", "no check from the app: no one: {refusal}");
+    let callers = Arc::new(Callers::default());
+    app.control_set_caller_check(callers.clone());
+    let mut ext = Line::open(&safari);
+    let hello = ext.ask(json!({"id": 6, "method": "hello", "params": {"browser": "Safari"}}));
+    assert_eq!((hello["id"].as_i64(), hello["result"]["app"].as_str()), (Some(6), Some("VaultSpec Pass")), "{hello}");
+    assert_eq!(ext.ask(json!({"id": 7, "method": "items"}))["error"]["code"], "invalid", "browser requests only");
+    let seen = callers.0.lock().unwrap().last().cloned().unwrap();
+    assert_eq!((seen.socket, seen.executable.as_str(), seen.audit_token.is_empty()), (vaultspec_pass_ffi::ControlSocket::Safari, me.as_str(), cfg!(not(target_os = "macos"))));
+    assert_eq!(Line::open(&sock).ask(json!({"id": 1, "method": "status"}))["result"]["status"]["signed_in"], true, "vsp is checked too, and allowed");
+    assert_eq!(callers.0.lock().unwrap().last().unwrap().socket, vaultspec_pass_ffi::ControlSocket::Vsp);
+    app.clone().set_control_settings(ControlSettings { vsp_enabled: true, browser_enabled: false }).unwrap();
+    assert!(!safari.exists(), "browsers off: Safari's socket closes");
+
     app.control_stop();
     assert!(!app.control_running());
+}
+
+#[derive(Default)]
+struct Callers(Mutex<Vec<vaultspec_pass_ffi::ControlCaller>>);
+
+impl vaultspec_pass_ffi::ControlCallerCheck for Callers {
+    fn allows(&self, caller: vaultspec_pass_ffi::ControlCaller) -> bool {
+        self.0.lock().unwrap().push(caller);
+        true
+    }
 }
 
 /// The extension's public key for a seed, as it computes it.

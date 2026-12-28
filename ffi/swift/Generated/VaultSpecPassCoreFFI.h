@@ -258,6 +258,13 @@ typedef void (*UniffiCallbackInterfaceBreachProgressMethod0)(uint64_t, double, i
     );
 
 #endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_CONTROL_CALLER_CHECK_METHOD0
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_CONTROL_CALLER_CHECK_METHOD0
+typedef void (*UniffiCallbackInterfaceControlCallerCheckMethod0)(uint64_t, RustBuffer, int8_t* _Nonnull, 
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
 #ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_CONTROL_DELEGATE_METHOD0
 #define UNIFFI_FFIDEF_CALLBACK_INTERFACE_CONTROL_DELEGATE_METHOD0
 typedef void (*UniffiCallbackInterfaceControlDelegateMethod0)(uint64_t, RustBuffer, int8_t* _Nonnull, 
@@ -371,6 +378,14 @@ typedef struct UniffiVTableCallbackInterfaceBreachProgress {
 } UniffiVTableCallbackInterfaceBreachProgress;
 
 #endif
+#ifndef UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_CONTROL_CALLER_CHECK
+#define UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_CONTROL_CALLER_CHECK
+typedef struct UniffiVTableCallbackInterfaceControlCallerCheck {
+    UniffiCallbackInterfaceControlCallerCheckMethod0 _Nonnull allows;
+    UniffiCallbackInterfaceFree _Nonnull uniffiFree;
+} UniffiVTableCallbackInterfaceControlCallerCheck;
+
+#endif
 #ifndef UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_CONTROL_DELEGATE
 #define UNIFFI_FFIDEF_V_TABLE_CALLBACK_INTERFACE_CONTROL_DELEGATE
 typedef struct UniffiVTableCallbackInterfaceControlDelegate {
@@ -446,6 +461,26 @@ void uniffi_vaultspec_pass_ffi_fn_init_callback_vtable_breachprogress(const Unif
 #ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_METHOD_BREACHPROGRESS_PROGRESS
 #define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_METHOD_BREACHPROGRESS_PROGRESS
 int8_t uniffi_vaultspec_pass_ffi_fn_method_breachprogress_progress(void*_Nonnull ptr, double done, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_CLONE_CONTROLCALLERCHECK
+#define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_CLONE_CONTROLCALLERCHECK
+void*_Nonnull uniffi_vaultspec_pass_ffi_fn_clone_controlcallercheck(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_FREE_CONTROLCALLERCHECK
+#define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_FREE_CONTROLCALLERCHECK
+void uniffi_vaultspec_pass_ffi_fn_free_controlcallercheck(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_INIT_CALLBACK_VTABLE_CONTROLCALLERCHECK
+#define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_INIT_CALLBACK_VTABLE_CONTROLCALLERCHECK
+void uniffi_vaultspec_pass_ffi_fn_init_callback_vtable_controlcallercheck(const UniffiVTableCallbackInterfaceControlCallerCheck* _Nonnull vtable
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_METHOD_CONTROLCALLERCHECK_ALLOWS
+#define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_METHOD_CONTROLCALLERCHECK_ALLOWS
+int8_t uniffi_vaultspec_pass_ffi_fn_method_controlcallercheck_allows(void*_Nonnull ptr, RustBuffer caller, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_CLONE_CONTROLDELEGATE
@@ -781,6 +816,16 @@ int8_t uniffi_vaultspec_pass_ffi_fn_method_passapp_control_running(void*_Nonnull
 #ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_METHOD_PASSAPP_CONTROL_SESSIONS
 #define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_METHOD_PASSAPP_CONTROL_SESSIONS
 RustBuffer uniffi_vaultspec_pass_ffi_fn_method_passapp_control_sessions(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_METHOD_PASSAPP_CONTROL_SET_CALLER_CHECK
+#define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_METHOD_PASSAPP_CONTROL_SET_CALLER_CHECK
+void uniffi_vaultspec_pass_ffi_fn_method_passapp_control_set_caller_check(void*_Nonnull ptr, void*_Nonnull check, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_METHOD_PASSAPP_CONTROL_SET_SAFARI_SOCKET
+#define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_METHOD_PASSAPP_CONTROL_SET_SAFARI_SOCKET
+void uniffi_vaultspec_pass_ffi_fn_method_passapp_control_set_safari_socket(void*_Nonnull ptr, RustBuffer path, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_METHOD_PASSAPP_CONTROL_SETTINGS
@@ -2363,6 +2408,12 @@ uint16_t uniffi_vaultspec_pass_ffi_checksum_method_breachprogress_progress(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_METHOD_CONTROLCALLERCHECK_ALLOWS
+#define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_METHOD_CONTROLCALLERCHECK_ALLOWS
+uint16_t uniffi_vaultspec_pass_ffi_checksum_method_controlcallercheck_allows(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_METHOD_CONTROLDELEGATE_APPROVE
 #define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_METHOD_CONTROLDELEGATE_APPROVE
 uint16_t uniffi_vaultspec_pass_ffi_checksum_method_controldelegate_approve(void
@@ -2654,6 +2705,18 @@ uint16_t uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_running(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_METHOD_PASSAPP_CONTROL_SESSIONS
 #define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_METHOD_PASSAPP_CONTROL_SESSIONS
 uint16_t uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_sessions(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_METHOD_PASSAPP_CONTROL_SET_CALLER_CHECK
+#define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_METHOD_PASSAPP_CONTROL_SET_CALLER_CHECK
+uint16_t uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_set_caller_check(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_METHOD_PASSAPP_CONTROL_SET_SAFARI_SOCKET
+#define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_METHOD_PASSAPP_CONTROL_SET_SAFARI_SOCKET
+uint16_t uniffi_vaultspec_pass_ffi_checksum_method_passapp_control_set_safari_socket(void
     
 );
 #endif

@@ -4,8 +4,10 @@
 pub mod key;
 pub mod policy;
 pub mod protocol;
-#[cfg(target_os = "linux")]
+#[cfg(target_os = "macos")]
+pub mod darwin;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub mod server;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub mod setup;
 pub mod wire;

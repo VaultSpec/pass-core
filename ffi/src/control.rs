@@ -267,11 +267,40 @@ struct Pairing {
     paired: String,
 }
 
+/// A program connecting to Pass, for the app to check before it may talk (the Mac checks its code signature).
+#[derive(uniffi::Record, Clone, Debug)]
+pub struct ControlCaller {
+    pub pid: i32,
+    pub executable: String,
+    /// macOS: the kernel's token for the process (audit_token_t, 32 bytes), for SecCode; empty elsewhere.
+    pub audit_token: Vec<u8>,
+    pub socket: ControlSocket,
+}
+
+#[derive(uniffi::Enum, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ControlSocket {
+    /// vsp and coding agents (`control_socket_path`); asked only once the program is one of `vsp_paths`.
+    Vsp,
+    /// The Safari extension's socket (`control_set_safari_socket`).
+    Safari,
+}
+
+#[uniffi::export(with_foreign)]
+pub trait ControlCallerCheck: Send + Sync {
+    /// True if this program may connect. Called on the socket's thread, before anything is read from it.
+    fn allows(&self, caller: ControlCaller) -> bool;
+}
+
 /// The socket and everything it remembers while Pass runs.
 #[derive(Default)]
 pub(crate) struct Control {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     server: Mutex<Option<ctl::server::Server>>,
+    /// The Safari extension's socket (macOS), when the app gave its path and browsers are on.
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    safari: Mutex<Option<ctl::server::Server>>,
+    safari_path: Mutex<Option<PathBuf>>,
+    caller_check: Mutex<Option<Arc<dyn ControlCallerCheck>>>,
     delegate: Mutex<Option<Arc<dyn ControlDelegate>>>,
     /// The vsp programs that may connect, and the one browsers start.
     allowed: Mutex<HashSet<PathBuf>>,
@@ -393,10 +422,10 @@ pub(crate) fn data_of(s: &State) -> ControlData {
 
 // ─── Answering ───────────────────────────────────────────────────────────────
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 use ctl::server::Peer;
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 impl PassApp {
     fn settings_path(&self) -> PathBuf {
         self.store.dir().join("developer.json")
@@ -512,14 +541,19 @@ impl PassApp {
                 Ok(Answer { deleted: Some(row), ..Default::default() })
             }
             Method::SshKeys => Ok(Answer { ssh_keys: Some(data.ssh_keys()), ..Default::default() }),
+            #[cfg(not(target_os = "linux"))]
+            Method::EnvMount | Method::EnvUnmount | Method::EnvMounts => Err(fail(Code::Unavailable, "Mounting .env files needs Linux.")),
+            #[cfg(target_os = "linux")]
             Method::EnvMount => {
                 let me = self.control.me().ok_or_else(|| fail(Code::Unavailable, "VaultSpec Pass is quitting."))?;
                 Ok(Answer { mounts: Some(me.mount(params)?), ..Default::default() })
             }
+            #[cfg(target_os = "linux")]
             Method::EnvUnmount => {
                 let path = params.path.as_deref().ok_or_else(|| fail(Code::Invalid, "Say which file: --path .env"))?;
                 Ok(Answer { mounts: Some(self.unmount(std::path::Path::new(path))?), ..Default::default() })
             }
+            #[cfg(target_os = "linux")]
             Method::EnvMounts => Ok(Answer { mounts: Some(self.mount_rows()), ..Default::default() }),
             _ => Err(fail(Code::NotAllowed, "That isn't allowed on this connection.")),
         }
@@ -937,7 +971,18 @@ impl PassApp {
         }
     }
 
+    /// Whether the app's check (if it set one) lets this program connect to `socket`.
+    fn caller_allowed(&self, peer: &Peer, socket: ControlSocket) -> bool {
+        let check = take(&self.control.caller_check).clone();
+        match check {
+            Some(c) => c.allows(ControlCaller { pid: peer.pid, executable: peer.executable.clone().unwrap_or_default(), audit_token: peer.audit_token.clone().unwrap_or_default(), socket }),
+            // Without the app's check, the Safari socket has no way to know its extension.
+            None => socket == ControlSocket::Vsp,
+        }
+    }
+
     fn start_server(self: &Arc<Self>) -> R<()> {
+        self.update_safari()?;
         let mut running = take(&self.control.server);
         if running.is_some() {
             return Ok(());
@@ -953,14 +998,52 @@ impl PassApp {
                 app.closed(peer);
             }
         });
-        let allowed = take(&self.control.allowed).clone();
-        let server = ctl::server::Server::start(&ctl::socket_path(), allowed, handler, closed).map_err(|e| failed(&format!("The command-line connection couldn't start: {e}")))?;
+        let paths = ctl::server::allowing(take(&self.control.allowed).clone());
+        let checking = Arc::downgrade(self);
+        let accept: ctl::server::Accept = Arc::new(move |peer: &Peer| paths(peer) && checking.upgrade().is_some_and(|app| app.caller_allowed(peer, ControlSocket::Vsp)));
+        let server = ctl::server::Server::start(&ctl::socket_path(), ctl::server::Codec::Control, accept, handler, closed)
+            .map_err(|e| failed(&format!("The command-line connection couldn't start: {e}")))?;
+        *running = Some(server);
+        Ok(())
+    }
+
+    /// The Safari extension's socket runs while browsers are on and the app gave its path. It speaks the extension's
+    /// JSON lines, and answers only browser requests.
+    fn update_safari(self: &Arc<Self>) -> R<()> {
+        let path = take(&self.control.safari_path).clone();
+        let mut running = take(&self.control.safari);
+        let wanted = path.filter(|_| self.control_saved().browser_enabled);
+        let Some(path) = wanted else {
+            if let Some(s) = running.take() {
+                s.stop();
+            }
+            return Ok(());
+        };
+        if running.as_ref().is_some_and(|s| s.path() == path) {
+            return Ok(());
+        }
+        if let Some(s) = running.take() {
+            s.stop();
+        }
+        let app: Weak<PassApp> = Arc::downgrade(self);
+        let checking = app.clone();
+        let handler: ctl::server::Handler = Arc::new(move |request: Request, peer: &Peer| match app.upgrade() {
+            Some(_) if !request.method.is_browser() => Response::failed(request.id, fail(Code::NotAllowed, "That isn't allowed on this connection.")),
+            Some(app) => app.handle(request, peer),
+            None => Response::failed(request.id, fail(Code::Unavailable, "VaultSpec Pass is quitting.")),
+        });
+        let accept: ctl::server::Accept = Arc::new(move |peer: &Peer| checking.upgrade().is_some_and(|app| app.caller_allowed(peer, ControlSocket::Safari)));
+        let server = ctl::server::Server::start(&path, ctl::server::Codec::Browser, accept, handler, Arc::new(|_: &Peer| {}))
+            .map_err(|e| failed(&format!("Safari's connection couldn't start: {e}")))?;
         *running = Some(server);
         Ok(())
     }
 
     fn stop_server(&self) {
         if let Some(s) = take(&self.control.server).take() {
+            s.stop();
+        }
+        if let Some(s) = take(&self.control.safari).take() {
             s.stop();
         }
         self.control.forget();
@@ -1000,9 +1083,9 @@ fn support_dir() -> PathBuf {
 }
 
 fn signing() -> GitSigning {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
     let socket = pass_core::ssh::server::socket_path();
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
     let socket = PathBuf::new();
     GitSigning::new(socket, support_dir())
 }
@@ -1017,23 +1100,42 @@ impl PassApp {
         *take(&self.control.host_path) = host_path;
         *take(&self.control.app_version) = app_version;
         *take(&self.control.me) = Arc::downgrade(&self);
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         {
             // The app may have moved, or browsers been installed, since last time.
             if self.control_saved().browser_enabled {
                 let _ = self.apply_manifests(true);
             }
+            #[cfg(target_os = "linux")]
             self.start_mounts();
             self.update_server()
         }
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
         Err(failed("vsp isn't available on this system yet."))
     }
 
+    /// The app's check of each program that connects (the Mac: its code signature). Without one, vsp is checked by
+    /// its path only and the Safari socket accepts no one.
+    pub fn control_set_caller_check(&self, check: Arc<dyn ControlCallerCheck>) {
+        *take(&self.control.caller_check) = Some(check);
+    }
+
+    /// macOS: where the Safari extension connects (`browser.sock` in the App Group container); empty for none. It
+    /// runs while Settings ▸ Browser Extensions is on.
+    pub fn control_set_safari_socket(self: Arc<Self>, path: String) -> R<()> {
+        *take(&self.control.safari_path) = (!path.is_empty()).then(|| PathBuf::from(path));
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        if take(&self.control.server).is_some() {
+            return self.update_safari();
+        }
+        Ok(())
+    }
+
     pub fn control_stop(&self) {
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         {
             self.stop_server();
+            #[cfg(target_os = "linux")]
             self.stop_mounts();
         }
     }
@@ -1080,9 +1182,9 @@ impl PassApp {
     }
 
     pub fn control_running(&self) -> bool {
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         return take(&self.control.server).is_some();
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
         false
     }
 
@@ -1091,19 +1193,19 @@ impl PassApp {
     }
 
     pub fn control_settings(&self) -> ControlSettings {
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         {
             let s = self.control_saved();
             ControlSettings { vsp_enabled: s.vsp_enabled, browser_enabled: s.browser_enabled }
         }
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
         ControlSettings { vsp_enabled: false, browser_enabled: false }
     }
 
     /// Turning vsp off ends every terminal's approval; turning browsers on sets up their host manifests (and returns
     /// the browsers set up), off removes them.
     pub fn set_control_settings(self: Arc<Self>, settings: ControlSettings) -> R<Vec<String>> {
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         {
             let mut saved = self.control_saved();
             let browsers_changed = saved.browser_enabled != settings.browser_enabled;
@@ -1118,7 +1220,7 @@ impl PassApp {
             self.update_server()?;
             Ok(set_up)
         }
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
         {
             let _ = settings;
             Err(failed("vsp isn't available on this system yet."))
@@ -1160,26 +1262,26 @@ impl PassApp {
     }
 
     pub fn browser_pairings(&self) -> Vec<BrowserPairing> {
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         return self
             .control_saved()
             .pairings
             .into_iter()
             .map(|p| BrowserPairing { code: browser::public_key(Some(&p.public_key)).map(|k| browser::displayed_code(&k)).unwrap_or_default(), public_key: p.public_key, browser: p.browser, paired: p.paired })
             .collect();
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
         vec![]
     }
 
     pub fn remove_browser_pairing(&self, public_key: String) -> R<()> {
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         {
             let mut s = self.control_saved();
             s.pairings.retain(|p| p.public_key != public_key);
             self.save_control(s)?;
             self.control.wake();
         }
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
         let _ = public_key;
         Ok(())
     }

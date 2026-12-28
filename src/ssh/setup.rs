@@ -1,8 +1,10 @@
-//! Making Pass the default SSH agent (Linux), as the earlier Linux app did and as the Mac does with ~/.ssh/config:
+//! Making Pass the default SSH agent (Linux and macOS), as the earlier Linux app did and as the Mac does with
+//! ~/.ssh/config:
 //!
 //! On: a marked block at the top of ~/.ssh/config (the first IdentityAgent ssh finds wins, so it goes before any
 //! other agent's, such as 1Password's, which stays below it), and SSH_AUTH_SOCK for the login session
-//! (environment.d, read at login by systemd, Plasma and GNOME; and the running session's systemd manager).
+//! (environment.d, read at login by systemd, Plasma and GNOME; and the running session's systemd manager). macOS has
+//! only the file, which names the socket as ~/.vaultspec/agent.sock, as the Mac app always did.
 //! Off: both are taken out again, and ssh goes back to whatever the file said before.
 
 use std::os::unix::fs::PermissionsExt;
@@ -58,21 +60,37 @@ pub fn without_block(text: &str, socket: &str) -> String {
         i += 1;
     }
     // Nothing of ours may be left pointing at the socket
-    out.retain(|l| !(l.to_lowercase().contains("identityagent") && l.contains(socket)));
+    out.retain(|l| !(l.to_lowercase().contains("identityagent") && names_socket(l, socket)));
     out.join("\n")
+}
+
+/// The socket as the file names it: from the home folder (~/…) on macOS, like the Mac app; in full on Linux.
+fn written(socket: &str) -> String {
+    if cfg!(target_os = "macos")
+        && let Some(home) = std::env::var_os("HOME").map(|h| h.to_string_lossy().trim_end_matches('/').to_string()).filter(|h| !h.is_empty())
+        && let Some(rest) = socket.strip_prefix(&format!("{home}/"))
+    {
+        return format!("~/{rest}");
+    }
+    socket.to_string()
+}
+
+/// A line names the socket, in full or from the home folder.
+fn names_socket(line: &str, socket: &str) -> bool {
+    line.contains(socket) || line.contains(&written(socket))
 }
 
 /// The config with our block first.
 pub fn with_block(text: &str, socket: &str) -> String {
     let rest = without_block(text, socket);
-    format!("{MARKER}\nHost *\n  IdentityAgent \"{socket}\"\n{END_MARKER}\n\n{}", rest.trim_start_matches('\n'))
+    format!("{MARKER}\nHost *\n  IdentityAgent \"{}\"\n{END_MARKER}\n\n{}", written(socket), rest.trim_start_matches('\n'))
 }
 
 /// True when ~/.ssh/config starts with our block for this socket.
 pub fn is_default(places: &Places, socket: &Path) -> bool {
     let text = std::fs::read_to_string(places.ssh_config()).unwrap_or_default();
     let socket = socket.to_string_lossy();
-    text.trim_start().starts_with(MARKER) && text.lines().take(4).any(|l| l.to_lowercase().contains("identityagent") && l.contains(&*socket))
+    text.trim_start().starts_with(MARKER) && text.lines().take(4).any(|l| l.to_lowercase().contains("identityagent") && names_socket(l, &socket))
 }
 
 /// Turns being the default agent on or off. Keeps a copy of ~/.ssh/config the first time it changes it.
@@ -96,6 +114,9 @@ pub fn set_default(places: &Places, socket: &Path, on: bool) -> std::io::Result<
         std::fs::write(&config, next)?;
         std::fs::set_permissions(&config, std::fs::Permissions::from_mode(0o600))?;
     }
+    if cfg!(target_os = "macos") {
+        return Ok(());
+    }
     let env = places.environment();
     if on {
         if let Some(dir) = env.parent() {
@@ -110,6 +131,9 @@ pub fn set_default(places: &Places, socket: &Path, on: bool) -> std::io::Result<
 
 /// The running session: programs systemd starts from now on get (or lose) SSH_AUTH_SOCK.
 pub fn tell_session(socket: &Path, on: bool) {
+    if cfg!(target_os = "macos") {
+        return;
+    }
     let mut cmd = std::process::Command::new("systemctl");
     cmd.arg("--user");
     if on {

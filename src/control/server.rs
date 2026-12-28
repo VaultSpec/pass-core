@@ -1,11 +1,13 @@
-//! The app's end of the control socket (Linux): JSON lines, a thread per connection, same user only (a port of the
-//! Mac's ControlServer and ControlShell). Who is on the other end is worked out from the process, never from what it
-//! sends, and `accept` decides whether that process may talk to the app at all (the app checks it's its own vsp).
+//! The app's end of the control socket (Linux and macOS): JSON lines, a thread per connection, same user only (a port
+//! of the Mac's ControlServer and ControlShell). Who is on the other end is worked out from the process, never from
+//! what it sends, and `accept` decides whether that process may talk to the app at all (the app checks it's its own
+//! vsp, or on the Mac its signed Safari extension).
 //!
-//! Linux has no code signatures, so the checks are about the process: it must be the allowed executable, hold its end
-//! of the connection itself (so a program can't connect, start vsp and keep talking on vsp's connection), not be
-//! traced, and have no libraries loaded beyond the C runtime (so LD_PRELOAD can't run other code inside vsp). That
-//! keeps out other programs, not someone who can already change your files: they could change vsp too.
+//! Every connection must come from a process that holds its end of the connection itself (so a program can't
+//! connect, start vsp and keep talking on vsp's connection) and isn't traced. On Linux, which has no code signatures,
+//! it also may have no libraries loaded beyond the C runtime (so LD_PRELOAD can't run other code inside vsp). That
+//! keeps out other programs, not someone who can already change your files: they could change vsp too. On macOS the
+//! app checks the code signature with the peer's audit token instead.
 
 use std::collections::HashSet;
 use std::io::{BufRead, BufReader, Write};
@@ -60,6 +62,8 @@ pub struct Peer {
     /// One per connection.
     pub connection: u64,
     pub session: Session,
+    /// macOS: the kernel's token for the process (audit_token_t), for checking its code signature.
+    pub audit_token: Option<Vec<u8>>,
 }
 
 impl Peer {
@@ -77,6 +81,13 @@ impl Peer {
 
 static CONNECTIONS: AtomicU64 = AtomicU64::new(1);
 
+#[cfg(target_os = "macos")]
+fn session_of(pid: i32) -> Session {
+    let (terminal, id, terminal_name) = crate::ssh::darwin::session(pid);
+    Session { terminal, id, terminal_name }
+}
+
+#[cfg(target_os = "linux")]
 fn session_of(pid: i32) -> Session {
     let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
     let rest: Vec<&str> = stat.rfind(')').and_then(|c| stat.get(c + 2..)).map(|r| r.split(' ').collect()).unwrap_or_default();
@@ -96,14 +107,7 @@ fn session_of(pid: i32) -> Session {
     Session { terminal: Some(tty), id: sid, terminal_name: Some(name) }
 }
 
-fn peer_cred(stream: &UnixStream) -> Option<(i32, u32)> {
-    let mut cred = libc::ucred { pid: 0, uid: u32::MAX, gid: 0 };
-    let mut len = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
-    // SAFETY: cred and len are valid for getsockopt to write a ucred into.
-    let rc = unsafe { libc::getsockopt(stream.as_raw_fd(), libc::SOL_SOCKET, libc::SO_PEERCRED, (&raw mut cred).cast(), &mut len) };
-    (rc == 0).then_some((cred.pid, cred.uid))
-}
-
+#[cfg(target_os = "linux")]
 fn inode(fd: i32) -> Option<u64> {
     // SAFETY: fstat writes into a zeroed stat for an open descriptor.
     let mut st: libc::stat = unsafe { std::mem::zeroed() };
@@ -111,6 +115,7 @@ fn inode(fd: i32) -> Option<u64> {
 }
 
 /// The inode of the other end of a connected Unix socket, from the kernel's socket diagnostics.
+#[cfg(target_os = "linux")]
 fn peer_inode(fd: i32) -> Option<u64> {
     let ino = u32::try_from(inode(fd)?).ok()?;
     // SAFETY: a netlink socket this function owns and closes.
@@ -180,6 +185,12 @@ fn peer_inode(fd: i32) -> Option<u64> {
 
 /// Whether the process made the connection itself: every descriptor it holds for the other end is close-on-exec,
 /// which one inherited through an exec can't be.
+#[cfg(target_os = "macos")]
+fn opened_by(pid: i32, fd: i32) -> Option<bool> {
+    crate::ssh::darwin::opened_by(pid, fd)
+}
+
+#[cfg(target_os = "linux")]
 fn opened_by(pid: i32, fd: i32) -> Option<bool> {
     let wanted = peer_inode(fd)?;
     let link = format!("socket:[{wanted}]");
@@ -197,9 +208,17 @@ fn opened_by(pid: i32, fd: i32) -> Option<bool> {
     Some(held > 0)
 }
 
+#[cfg(target_os = "linux")]
 const RUNTIME: &[&str] = &["ld-linux", "libc.so", "libm.so", "libgcc_s.so", "libpthread.so", "libdl.so", "librt.so", "libutil.so", "ld-musl"];
 
+/// No debugger attached (the app checks the code signature, whose hardened runtime keeps out injected libraries).
+#[cfg(target_os = "macos")]
+fn clean_process(pid: i32, _exe: &str) -> bool {
+    crate::ssh::darwin::untraced(pid)
+}
+
 /// No debugger attached, and no code loaded beyond the program and the C runtime.
+#[cfg(target_os = "linux")]
 fn clean_process(pid: i32, exe: &str) -> bool {
     let status = std::fs::read_to_string(format!("/proc/{pid}/status")).unwrap_or_default();
     let traced = status.lines().find_map(|l| l.strip_prefix("TracerPid:")).is_none_or(|t| t.trim() != "0");
@@ -222,9 +241,27 @@ fn clean_process(pid: i32, exe: &str) -> bool {
     })
 }
 
-/// Who connected, and whether it may: the allowed program, itself, untouched. `allowed` holds real paths.
-pub fn check(stream: &UnixStream, allowed: &HashSet<PathBuf>) -> Result<Peer, &'static str> {
-    let (pid, uid) = peer_cred(stream).ok_or("unknown peer")?;
+/// Whether a process may talk to the app at all, once it's known to be untouched and holding its own connection.
+pub type Accept = Arc<dyn Fn(&Peer) -> bool + Send + Sync>;
+
+/// Accepts these programs (real paths).
+pub fn allowing(paths: HashSet<PathBuf>) -> Accept {
+    Arc::new(move |peer: &Peer| peer.executable.as_ref().is_some_and(|exe| paths.contains(&std::fs::canonicalize(exe).unwrap_or_else(|_| PathBuf::from(exe)))))
+}
+
+#[cfg(target_os = "macos")]
+fn audit_token(stream: &UnixStream) -> Option<Vec<u8>> {
+    crate::ssh::darwin::audit_token(stream)
+}
+
+#[cfg(target_os = "linux")]
+fn audit_token(_: &UnixStream) -> Option<Vec<u8>> {
+    None
+}
+
+/// Who connected, and whether it may: a program `accept` allows, itself, untouched.
+pub fn check(stream: &UnixStream, accept: &Accept) -> Result<Peer, &'static str> {
+    let (pid, uid) = procs::peer_cred(stream).ok_or("unknown peer")?;
     // SAFETY: getuid has no preconditions.
     if uid != unsafe { libc::getuid() } {
         return Err("another user");
@@ -237,20 +274,55 @@ pub fn check(stream: &UnixStream, allowed: &HashSet<PathBuf>) -> Result<Peer, &'
         started: process.started,
         connection: CONNECTIONS.fetch_add(1, Ordering::SeqCst),
         session: session_of(pid),
+        audit_token: audit_token(stream),
     };
     let exe = peer.executable.clone().ok_or("no executable")?;
-    let real = std::fs::canonicalize(&exe).unwrap_or_else(|_| PathBuf::from(&exe));
-    if !allowed.contains(&real) {
-        return Err("not vsp");
-    }
     // Sockets diagnostics may be missing from the kernel: then only the program is checked.
     if opened_by(pid, stream.as_raw_fd()) == Some(false) {
         return Err("inherited connection");
     }
-    if !clean_process(pid, &exe) || !peer.unchanged() {
+    if !clean_process(pid, &exe) {
+        return Err("changed process");
+    }
+    if !accept(&peer) {
+        return Err("not allowed");
+    }
+    if !peer.unchanged() {
         return Err("changed process");
     }
     Ok(peer)
+}
+
+/// How lines are read and written: vsp's control JSON, or a browser extension's (the Mac's Safari extension talks to
+/// its own socket this way).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Codec {
+    Control,
+    Browser,
+}
+
+impl Codec {
+    /// A request, or the answer to a line that isn't one.
+    pub fn decode(self, line: &[u8]) -> Result<Request, Response> {
+        match self {
+            Codec::Control => serde_json::from_slice::<Request>(line).map_err(|_| Response::failed(0, Failure::new(Code::Invalid, "That request couldn't be read."))),
+            Codec::Browser => match super::browser::incoming(line) {
+                super::browser::Incoming::Request(r) => Ok(r),
+                super::browser::Incoming::Invalid(response) => Err(response),
+            },
+        }
+    }
+
+    pub fn encode(self, response: &Response) -> Vec<u8> {
+        match self {
+            Codec::Control => encode(response),
+            Codec::Browser => {
+                let mut out = super::browser::outgoing(response);
+                out.push(b'\n');
+                out
+            }
+        }
+    }
 }
 
 pub type Handler = Arc<dyn Fn(Request, &Peer) -> Response + Send + Sync>;
@@ -263,9 +335,8 @@ pub struct Server {
 }
 
 impl Server {
-    /// Listens at `path` (an old socket is replaced), mode 0600, in a 0700 folder. `allowed`: the programs that may
-    /// connect (real paths).
-    pub fn start(path: &Path, allowed: HashSet<PathBuf>, handler: Handler, closed: Closed) -> std::io::Result<Server> {
+    /// Listens at `path` (an old socket is replaced), mode 0600, in a 0700 folder. `accept`: who may connect.
+    pub fn start(path: &Path, codec: Codec, accept: Accept, handler: Handler, closed: Closed) -> std::io::Result<Server> {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
             std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?;
@@ -273,18 +344,17 @@ impl Server {
         let _ = std::fs::remove_file(path);
         let listener = UnixListener::bind(path)?;
         std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
-        let accept = listener.try_clone()?;
+        let incoming = listener.try_clone()?;
         let clients: Arc<Mutex<Vec<UnixStream>>> = Arc::default();
         let open = clients.clone();
-        let allowed = Arc::new(allowed);
         std::thread::Builder::new().name("vsp control".into()).spawn(move || {
-            for stream in accept.incoming() {
+            for stream in incoming.incoming() {
                 let Ok(mut stream) = stream else { break };
-                let peer = match check(&stream, &allowed) {
+                let peer = match check(&stream, &accept) {
                     Ok(peer) => peer,
                     Err(_) => {
                         let refusal = Response::failed(0, Failure::new(Code::NotAllowed, "Only the vsp that comes with VaultSpec Pass can use it."));
-                        let _ = stream.write_all(&encode(&refusal));
+                        let _ = stream.write_all(&codec.encode(&refusal));
                         continue;
                     }
                 };
@@ -295,7 +365,7 @@ impl Server {
                 }
                 let (handler, closed) = (handler.clone(), closed.clone());
                 let _ = std::thread::Builder::new().name("vsp control client".into()).spawn(move || {
-                    serve(&stream, &peer, &handler);
+                    serve(&stream, codec, &peer, &handler);
                     closed(&peer);
                     let _ = stream.shutdown(std::net::Shutdown::Both);
                 });
@@ -324,7 +394,7 @@ impl Drop for Server {
     }
 }
 
-fn serve(stream: &UnixStream, peer: &Peer, handler: &Handler) {
+fn serve(stream: &UnixStream, codec: Codec, peer: &Peer, handler: &Handler) {
     let Ok(read) = stream.try_clone() else { return };
     let mut reader = BufReader::new(read);
     let mut writer = stream;
@@ -338,11 +408,11 @@ fn serve(stream: &UnixStream, peer: &Peer, handler: &Handler) {
         if line.iter().all(u8::is_ascii_whitespace) {
             continue;
         }
-        let response = match serde_json::from_slice::<Request>(&line) {
+        let response = match codec.decode(&line) {
             Ok(request) => handler(request, peer),
-            Err(_) => Response::failed(0, Failure::new(Code::Invalid, "That request couldn't be read.")),
+            Err(answer) => answer,
         };
-        if writer.write_all(&encode(&response)).is_err() {
+        if writer.write_all(&codec.encode(&response)).is_err() {
             return;
         }
     }
@@ -353,6 +423,13 @@ use std::io::Read;
 // ─── Who's asking ────────────────────────────────────────────────────────────
 
 /// A process's whole command line.
+#[cfg(target_os = "macos")]
+pub fn command_line(pid: i32) -> Vec<String> {
+    crate::ssh::darwin::command_line(pid)
+}
+
+/// A process's whole command line.
+#[cfg(target_os = "linux")]
 pub fn command_line(pid: i32) -> Vec<String> {
     std::fs::read(format!("/proc/{pid}/cmdline")).map(|b| b.split(|c| *c == 0).filter(|a| !a.is_empty()).map(|a| String::from_utf8_lossy(a).into_owned()).collect()).unwrap_or_default()
 }
@@ -370,11 +447,19 @@ pub fn agent_in(ancestors: &[Process], extra: &[String]) -> Option<String> {
         }
         let line = command_line(p.pid);
         if line.iter().any(|a| a == "--type=extensionHost" || a.contains("node.mojom.NodeService")) {
-            let editor = p.path.rsplit('/').nth(1).filter(|d| !d.is_empty() && !["bin", "lib"].contains(d)).unwrap_or(&p.name);
-            return Some(format!("{} extension", title_case(editor)));
+            return Some(format!("{} extension", title_case(editor_of(p))));
         }
     }
     None
+}
+
+/// The editor an extension host belongs to: the outermost app bundle on macOS ("Visual Studio Code" from
+/// …/Visual Studio Code.app/…/Code Helper (Plugin)), else the program's folder.
+fn editor_of(p: &Process) -> &str {
+    if let Some(app) = p.path.split('/').find_map(|c| c.strip_suffix(".app")).filter(|a| !a.is_empty()) {
+        return app;
+    }
+    p.path.rsplit('/').nth(1).filter(|d| !d.is_empty() && !["bin", "lib"].contains(d)).unwrap_or(&p.name)
 }
 
 fn title_case(s: &str) -> String {
@@ -391,6 +476,7 @@ const SHELLS: &[&str] = &["sh", "bash", "zsh", "fish", "dash", "ksh", "login", "
 const TERMINALS: &[&str] = &[
     "gnome-terminal-", "gnome-terminal-server", "konsole", "xterm", "uxterm", "alacritty", "kitty", "wezterm-gui", "wezterm", "tilix", "terminator",
     "xfce4-terminal", "qterminal", "lxterminal", "mate-terminal", "foot", "ghostty", "warp", "kgx", "ptyxis", "blackbox", "rio", "tmux", "tmux: server", "screen",
+    "Terminal", "iTerm2", "Ghostty", "WezTerm", "Alacritty", "Warp",
 ];
 
 /// The program that started `vsp mcp`: the first one above it that isn't a shell. A known coding agent is named as
@@ -430,6 +516,7 @@ pub fn may_reuse_approval(peer: &Peer, ancestors: &[Process], agent_pids: &HashS
 mod tests {
     use super::*;
 
+    #[cfg(target_os = "linux")]
     #[test]
     fn finds_the_other_end_and_who_holds_it() {
         let (a, b) = UnixStream::pair().unwrap();
@@ -438,5 +525,34 @@ mod tests {
         // This process holds both ends, made close-on-exec by the standard library.
         assert_eq!(opened_by(std::process::id() as i32, a.as_raw_fd()), Some(true));
         assert!(clean_process(std::process::id() as i32, &std::env::current_exe().unwrap().to_string_lossy()));
+    }
+
+    #[test]
+    fn holds_its_own_connection() {
+        let (a, _b) = UnixStream::pair().unwrap();
+        assert_eq!(opened_by(std::process::id() as i32, a.as_raw_fd()), Some(true));
+        let (pid, uid) = procs::peer_cred(&a).unwrap();
+        assert_eq!(pid, std::process::id() as i32);
+        // SAFETY: getuid has no preconditions.
+        assert_eq!(uid, unsafe { libc::getuid() });
+    }
+
+    #[test]
+    fn browser_lines() {
+        let request = Codec::Browser.decode(br#"{"id":4,"method":"hello","params":{"browser":"Safari"}}"#).unwrap();
+        assert_eq!(request.id, 4);
+        assert!(request.method.is_browser());
+        let bad = Codec::Browser.decode(br#"{"id":5,"method":"items"}"#).unwrap_err();
+        assert_eq!(bad.id, 5);
+        let line = Codec::Browser.encode(&bad);
+        assert!(line.ends_with(b"\n") && !line[..line.len() - 1].contains(&b'\n'));
+        assert!(Codec::Control.decode(b"nonsense").is_err());
+    }
+
+    #[test]
+    fn editor_names() {
+        let p = |path: &str| Process { pid: 1, name: "x".into(), path: path.into(), args: vec![], parent: 0, started: 0 };
+        assert_eq!(editor_of(&p("/Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper (Plugin).app/Contents/MacOS/Code Helper (Plugin)")), "Visual Studio Code");
+        assert_eq!(editor_of(&p("/usr/share/code/code")), "code");
     }
 }

@@ -276,8 +276,10 @@ fn being_the_default_agent_keeps_other_settings() {
     assert!(on.ends_with(before));
     assert!(setup::is_default(&places, &sock));
     assert_eq!(std::fs::read_to_string(ssh.join("config.before-vaultspec")).unwrap(), before);
-    let env = std::fs::read_to_string(places.config.join("environment.d/90-vaultspec-pass-ssh.conf")).unwrap();
-    assert!(env.contains(&format!("SSH_AUTH_SOCK={}", sock.display())));
+    if cfg!(target_os = "linux") {
+        let env = std::fs::read_to_string(places.config.join("environment.d/90-vaultspec-pass-ssh.conf")).unwrap();
+        assert!(env.contains(&format!("SSH_AUTH_SOCK={}", sock.display())));
+    }
     setup::set_default(&places, &sock, true).unwrap();
     assert_eq!(std::fs::read_to_string(ssh.join("config")).unwrap(), on, "turning it on twice changes nothing");
 

@@ -6,7 +6,7 @@ pub mod agent;
 pub mod browser;
 pub mod clients;
 pub mod data;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub mod server;
 pub mod signing;
 
