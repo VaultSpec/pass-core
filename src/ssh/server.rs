@@ -212,9 +212,17 @@ pub fn agent(p: &Process) -> Option<String> {
 pub fn app_in(chain: &[Process]) -> App {
     let chosen = chain.iter().rev().find(|p| agent(p).is_some()).or_else(|| chain.iter().rev().find(|p| !PLUMBING.contains(&p.name.as_str())));
     match chosen {
-        Some(p) => App { name: agent(p).unwrap_or_else(|| p.name.clone()), pid: p.pid, started: p.started },
+        Some(p) => App { name: agent(p).unwrap_or_else(|| bundle_name(&p.path).unwrap_or_else(|| p.name.clone())), pid: p.pid, started: p.started },
         None => App { name: "Unknown app".into(), pid: 0, started: 0 },
     }
+}
+
+/// The outermost app bundle in a path, on the Mac: "Visual Studio Code" for …/Visual Studio Code.app/…/Code Helper.app/….
+pub fn bundle_name(path: &str) -> Option<String> {
+    if !cfg!(target_os = "macos") {
+        return None;
+    }
+    path.split('/').find_map(|part| part.strip_suffix(".app")).filter(|n| !n.is_empty()).map(String::from)
 }
 
 pub fn app_of(pid: i32) -> App {

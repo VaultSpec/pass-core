@@ -1368,6 +1368,8 @@ static class _UniFFILib {
     
     
     
+    
+    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
@@ -1985,6 +1987,10 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_set_ssh_settings(IntPtr @ptr,RustBuffer @settings,RustBuffer @password,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern void uniffi_vaultspec_pass_ffi_fn_method_passapp_set_ssh_settings_confirmed(IntPtr @ptr,RustBuffer @settings,ref UniffiRustCallStatus _uniffi_out_err
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -3408,6 +3414,10 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_ssh_settings_confirmed(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_vault_icon(
     );
 
@@ -4735,6 +4745,12 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_ssh_settings();
             if (checksum != 46114) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_ssh_settings` checksum `46114`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_ssh_settings_confirmed();
+            if (checksum != 17093) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_ssh_settings_confirmed` checksum `17093`, library returned `{checksum}`");
             }
         }
         {
@@ -7137,6 +7153,12 @@ public interface IPassApp {
     /// <exception cref="PassException"></exception>
     void SetSshSettings(SshSettings @settings, string? @password);
     /// <summary>
+    /// Saves the settings once the app has checked it's you its own way (on the Mac, Touch ID or the Mac's password,
+    /// before anything looser than now). Approvals given so far end.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    void SetSshSettingsConfirmed(SshSettings @settings);
+    /// <summary>
     /// The vault's picture: a name from the shared set ("work", "home", …), or empty for the default.
     /// </summary>
     /// <exception cref="PassException"></exception>
@@ -8647,6 +8669,20 @@ public class PassApp : IPassApp, IDisposable {
         CallWithPointer(thisPtr =>
     _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_set_ssh_settings(thisPtr, FfiConverterTypeSshSettings.INSTANCE.Lower(@settings), FfiConverterOptionalString.INSTANCE.Lower(@password), ref _status)
+));
+    }
+    
+    
+    
+    /// <summary>
+    /// Saves the settings once the app has checked it's you its own way (on the Mac, Touch ID or the Mac's password,
+    /// before anything looser than now). Approvals given so far end.
+    /// </summary>
+    /// <exception cref="PassException"></exception>
+    public void SetSshSettingsConfirmed(SshSettings @settings) {
+        CallWithPointer(thisPtr =>
+    _UniffiHelpers.RustCallWithError(FfiConverterTypePassError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_method_passapp_set_ssh_settings_confirmed(thisPtr, FfiConverterTypeSshSettings.INSTANCE.Lower(@settings), ref _status)
 ));
     }
     
@@ -12372,6 +12408,9 @@ class FfiConverterTypeSharedVaultInfo: FfiConverterRustBuffer<SharedVaultInfo> {
 /// <param name="app_name">
 /// The app it's for: "konsole", "code", "claude".
 /// </param>
+/// <param name="app_pid">
+/// That app's process, for its icon (0 if unknown).
+/// </param>
 /// <param name="client">
 /// What connected: "ssh", "git → ssh".
 /// </param>
@@ -12395,6 +12434,10 @@ public record SshApprovalRequest (
     /// The app it's for: "konsole", "code", "claude".
     /// </summary>
     string @appName, 
+    /// <summary>
+    /// That app's process, for its icon (0 if unknown).
+    /// </summary>
+    int @appPid, 
     /// <summary>
     /// What connected: "ssh", "git → ssh".
     /// </summary>
@@ -12423,6 +12466,7 @@ class FfiConverterTypeSshApprovalRequest: FfiConverterRustBuffer<SshApprovalRequ
             @keyName: FfiConverterString.INSTANCE.Read(stream),
             @fingerprint: FfiConverterString.INSTANCE.Read(stream),
             @appName: FfiConverterString.INSTANCE.Read(stream),
+            @appPid: FfiConverterInt32.INSTANCE.Read(stream),
             @client: FfiConverterString.INSTANCE.Read(stream),
             @purpose: FfiConverterString.INSTANCE.Read(stream),
             @forwarded: FfiConverterBoolean.INSTANCE.Read(stream),
@@ -12436,6 +12480,7 @@ class FfiConverterTypeSshApprovalRequest: FfiConverterRustBuffer<SshApprovalRequ
             + FfiConverterString.INSTANCE.AllocationSize(value.@keyName)
             + FfiConverterString.INSTANCE.AllocationSize(value.@fingerprint)
             + FfiConverterString.INSTANCE.AllocationSize(value.@appName)
+            + FfiConverterInt32.INSTANCE.AllocationSize(value.@appPid)
             + FfiConverterString.INSTANCE.AllocationSize(value.@client)
             + FfiConverterString.INSTANCE.AllocationSize(value.@purpose)
             + FfiConverterBoolean.INSTANCE.AllocationSize(value.@forwarded)
@@ -12447,6 +12492,7 @@ class FfiConverterTypeSshApprovalRequest: FfiConverterRustBuffer<SshApprovalRequ
             FfiConverterString.INSTANCE.Write(value.@keyName, stream);
             FfiConverterString.INSTANCE.Write(value.@fingerprint, stream);
             FfiConverterString.INSTANCE.Write(value.@appName, stream);
+            FfiConverterInt32.INSTANCE.Write(value.@appPid, stream);
             FfiConverterString.INSTANCE.Write(value.@client, stream);
             FfiConverterString.INSTANCE.Write(value.@purpose, stream);
             FfiConverterBoolean.INSTANCE.Write(value.@forwarded, stream);
@@ -12741,6 +12787,9 @@ class FfiConverterTypeSshSettings: FfiConverterRustBuffer<SshSettings> {
 /// <param name="app_name">
 /// The app it's for: "konsole", "code", "claude".
 /// </param>
+/// <param name="app_pid">
+/// That app's process, for its icon (0 if unknown).
+/// </param>
 /// <param name="client">
 /// What connected: "ssh", "git → ssh".
 /// </param>
@@ -12752,6 +12801,10 @@ public record SshUnlockRequest (
     /// The app it's for: "konsole", "code", "claude".
     /// </summary>
     string @appName, 
+    /// <summary>
+    /// That app's process, for its icon (0 if unknown).
+    /// </summary>
+    int @appPid, 
     /// <summary>
     /// What connected: "ssh", "git → ssh".
     /// </summary>
@@ -12769,6 +12822,7 @@ class FfiConverterTypeSshUnlockRequest: FfiConverterRustBuffer<SshUnlockRequest>
     public override SshUnlockRequest Read(BigEndianStream stream) {
         return new SshUnlockRequest(
             @appName: FfiConverterString.INSTANCE.Read(stream),
+            @appPid: FfiConverterInt32.INSTANCE.Read(stream),
             @client: FfiConverterString.INSTANCE.Read(stream),
             @forwarded: FfiConverterBoolean.INSTANCE.Read(stream)
         );
@@ -12777,12 +12831,14 @@ class FfiConverterTypeSshUnlockRequest: FfiConverterRustBuffer<SshUnlockRequest>
     public override int AllocationSize(SshUnlockRequest value) {
         return 0
             + FfiConverterString.INSTANCE.AllocationSize(value.@appName)
+            + FfiConverterInt32.INSTANCE.AllocationSize(value.@appPid)
             + FfiConverterString.INSTANCE.AllocationSize(value.@client)
             + FfiConverterBoolean.INSTANCE.AllocationSize(value.@forwarded);
     }
 
     public override void Write(SshUnlockRequest value, BigEndianStream stream) {
             FfiConverterString.INSTANCE.Write(value.@appName, stream);
+            FfiConverterInt32.INSTANCE.Write(value.@appPid, stream);
             FfiConverterString.INSTANCE.Write(value.@client, stream);
             FfiConverterBoolean.INSTANCE.Write(value.@forwarded, stream);
     }

@@ -667,8 +667,14 @@ fn the_ssh_agent_asks_before_signing() {
     assert!(app.ssh_settings_need_password(settings.clone()).unwrap());
     assert!(app.set_ssh_settings(settings.clone(), None).is_err());
     assert!(matches!(app.set_ssh_settings(settings.clone(), Some("wrong".into())), Err(PassError::WrongPassword)));
-    app.set_ssh_settings(settings, Some(PASSWORD.into())).unwrap();
+    app.set_ssh_settings(settings.clone(), Some(PASSWORD.into())).unwrap();
     assert_eq!(app.ssh_settings().unwrap().approval, SshApproval::UntilLocked);
+    // Confirmed by the app itself (Touch ID on the Mac): no password
+    settings.approval = SshApproval::Minutes { minutes: 30 };
+    app.set_ssh_settings_confirmed(settings.clone()).unwrap();
+    assert_eq!(app.ssh_settings().unwrap().approval, SshApproval::Minutes { minutes: 30 });
+    settings.approval = SshApproval::UntilLocked;
+    app.set_ssh_settings_confirmed(settings).unwrap();
 
     // Locked: ssh asks Pass to unlock; nothing is offered while it stays locked
     use vaultspec_pass_ffi::SshUnlock;
@@ -678,6 +684,7 @@ fn the_ssh_agent_asks_before_signing() {
     let unlocks = prompts.unlocks.lock().unwrap().clone();
     assert_eq!(unlocks.len(), 1);
     assert!(!unlocks[0].client.is_empty() && !unlocks[0].app_name.is_empty() && !unlocks[0].forwarded);
+    assert!(unlocks[0].app_pid > 0);
 
     // Allowed and unlocked in the prompt: the keys are offered and that connection signs without asking again,
     // once; another connection asks as usual

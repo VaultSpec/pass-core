@@ -1074,8 +1074,11 @@ fn mcp_state(s: clients::Status) -> McpClientState {
 }
 
 /// Where Pass keeps the git signing script: `$XDG_DATA_HOME/vaultspec-pass`, else `~/.local/share/vaultspec-pass`
-/// (the same as vsp's).
+/// (the same as vsp's); on the Mac, `~/Library/Application Support/VaultSpec Pass`, where the app always kept it.
 fn support_dir() -> PathBuf {
+    if cfg!(target_os = "macos") {
+        return ctl::home().join("Library/Application Support/VaultSpec Pass");
+    }
     match std::env::var("XDG_DATA_HOME").ok().filter(|d| !d.is_empty()) {
         Some(d) => PathBuf::from(d).join("vaultspec-pass"),
         None => ctl::home().join(".local/share/vaultspec-pass"),

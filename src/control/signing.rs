@@ -38,13 +38,33 @@ fn find(program: &str, fallback: &[&str]) -> Option<PathBuf> {
         .find(|p| p.is_file())
 }
 
+/// The git people use in Terminal: on the Mac, Homebrew's if there is one, else Apple's (an app's PATH has neither).
 pub fn git_path() -> Option<PathBuf> {
+    if cfg!(target_os = "macos") {
+        return ["/opt/homebrew/bin/git", "/usr/local/bin/git", "/usr/bin/git"].iter().map(PathBuf::from).find(|p| p.is_file());
+    }
     find("git", &["/usr/bin/git", "/usr/local/bin/git"])
 }
 
+/// On the Mac, Apple's, which talks to the agent the way git expects.
 pub fn ssh_keygen_path() -> Option<PathBuf> {
+    if cfg!(target_os = "macos") {
+        return Some(PathBuf::from("/usr/bin/ssh-keygen")).filter(|p| p.is_file());
+    }
     find("ssh-keygen", &["/usr/bin/ssh-keygen"])
 }
+
+const NO_GIT: &str = if cfg!(target_os = "macos") {
+    "Git isn't installed. Install it with `xcode-select --install` or Homebrew."
+} else {
+    "Git isn't installed. Install it with your package manager, for example: sudo apt install git"
+};
+
+const NO_KEYGEN: &str = if cfg!(target_os = "macos") {
+    "ssh-keygen isn't on this Mac."
+} else {
+    "ssh-keygen isn't installed. Install OpenSSH: sudo apt install openssh-client"
+};
 
 /// Runs a program; its exit status and output (stdout then stderr).
 pub fn run(program: &Path, args: &[&str], environment: &BTreeMap<String, String>, input: Option<&[u8]>) -> Result<(i32, String), String> {
@@ -82,7 +102,7 @@ impl GitSigning {
     }
 
     fn git(&self, args: &[&str]) -> Result<(i32, String), String> {
-        let git = git_path().ok_or("Git isn't installed. Install it with your package manager, for example: sudo apt install git")?;
+        let git = git_path().ok_or(NO_GIT)?;
         run(&git, args, &self.environment, None)
     }
 
@@ -254,7 +274,7 @@ impl GitSigning {
     pub fn test(&self, public_key: &str) -> Result<(), String> {
         let key = public_key.trim();
         self.write_program()?;
-        let keygen = ssh_keygen_path().ok_or("ssh-keygen isn't installed. Install OpenSSH: sudo apt install openssh-client")?;
+        let keygen = ssh_keygen_path().ok_or(NO_KEYGEN)?;
         let dir = std::env::temp_dir().join(format!("vsp-sign-{}", crate::encoding::random::<4>().iter().map(|b| format!("{b:02x}")).collect::<String>()));
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         let result = (|| {

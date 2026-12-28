@@ -1,8 +1,8 @@
 //! Pass as an SSH agent: the socket, which keys it offers, and asking you before a key signs (through the app's
 //! SshAgentDelegate, which shows its own prompt window).
 //!
-//! The socket is Linux-only so far; the Windows named pipe comes next, and until then its helpers go unused.
-#![cfg_attr(not(target_os = "linux"), allow(unused_imports, dead_code))]
+//! The socket runs on Linux and macOS; the Windows named pipe comes next, and until then its helpers go unused there.
+#![cfg_attr(not(any(target_os = "linux", target_os = "macos")), allow(unused_imports, dead_code))]
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -58,6 +58,8 @@ pub struct SshApprovalRequest {
     pub fingerprint: String,
     /// The app it's for: "konsole", "code", "claude".
     pub app_name: String,
+    /// That app's process, for its icon (0 if unknown).
+    pub app_pid: i32,
     /// What connected: "ssh", "git → ssh".
     pub client: String,
     /// "sign in to github.com as git", "sign a git commit or tag".
@@ -73,6 +75,8 @@ pub struct SshApprovalRequest {
 pub struct SshUnlockRequest {
     /// The app it's for: "konsole", "code", "claude".
     pub app_name: String,
+    /// That app's process, for its icon (0 if unknown).
+    pub app_pid: i32,
     /// What connected: "ssh", "git → ssh".
     pub client: String,
     /// The connection is forwarded from another computer: what's asking may not be you.
@@ -239,10 +243,13 @@ impl PassApp {
             let _one = take(&self.ssh.unlock_prompt);
             if self.guard().unlocked.is_none() {
                 #[cfg(any(target_os = "linux", target_os = "macos"))]
-                let app_name = pass_core::ssh::server::app_of(client.pid).name;
+                let (app_name, app_pid) = {
+                    let app = pass_core::ssh::server::app_of(client.pid);
+                    (app.name, app.pid)
+                };
                 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-                let app_name = client.name.clone();
-                let request = SshUnlockRequest { app_name: policy::clean(&app_name, 60), client: policy::clean(&client.name, 80), forwarded: client.is_forwarded() };
+                let (app_name, app_pid) = (client.name.clone(), 0);
+                let request = SshUnlockRequest { app_name: policy::clean(&app_name, 60), app_pid, client: policy::clean(&client.name, 80), forwarded: client.is_forwarded() };
                 let answer = d.unlock(request);
                 if answer == SshUnlock::Denied || self.guard().unlocked.is_none() {
                     return vec![];
@@ -341,6 +348,7 @@ impl PassApp {
             key_name: policy::clean(&identity.name, 80),
             fingerprint: identity.key.fingerprint(),
             app_name: policy::clean(&app.name, 60),
+            app_pid: app.pid,
             client: policy::clean(&client.name, 80),
             purpose: text.clone(),
             forwarded,
@@ -361,6 +369,19 @@ impl PassApp {
         let s = self.guard();
         crate::locked(&s)?;
         Ok(s.cache.ssh.settings.clone())
+    }
+
+    fn save_ssh_settings(&self, next: Settings) -> R<()> {
+        let mut s = self.guard();
+        let u = s.unlocked.as_ref().ok_or(PassError::Locked)?;
+        let mut cache = s.cache.clone();
+        cache.ssh.settings = next;
+        self.store.save_cache(u, &cache)?;
+        s.cache = cache;
+        drop(s);
+        self.ssh.generation.fetch_add(1, Ordering::SeqCst);
+        take(&self.ssh.approvals).end_all();
+        Ok(())
     }
 }
 
@@ -466,16 +487,14 @@ impl PassApp {
             let Some(pw) = password else { return Err(failed("Enter your Pass password to change this.")) };
             self.confirm_password(pw)?;
         }
-        let mut s = self.guard();
-        let u = s.unlocked.as_ref().ok_or(PassError::Locked)?;
-        let mut cache = s.cache.clone();
-        cache.ssh.settings = next;
-        self.store.save_cache(u, &cache)?;
-        s.cache = cache;
-        drop(s);
-        self.ssh.generation.fetch_add(1, Ordering::SeqCst);
-        take(&self.ssh.approvals).end_all();
-        Ok(())
+        self.save_ssh_settings(next)
+    }
+
+    /// Saves the settings once the app has checked it's you its own way (on the Mac, Touch ID or the Mac's password,
+    /// before anything looser than now). Approvals given so far end.
+    pub fn set_ssh_settings_confirmed(&self, settings: SshSettings) -> R<()> {
+        self.agent_settings()?;
+        self.save_ssh_settings(Settings::from(&settings))
     }
 
     /// What the agent signed or refused, newest first.

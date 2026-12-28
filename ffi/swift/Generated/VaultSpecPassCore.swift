@@ -2489,6 +2489,12 @@ public protocol PassAppProtocol: AnyObject, Sendable {
     func setSshSettings(settings: SshSettings, password: String?) throws 
     
     /**
+     * Saves the settings once the app has checked it's you its own way (on the Mac, Touch ID or the Mac's password,
+     * before anything looser than now). Approvals given so far end.
+     */
+    func setSshSettingsConfirmed(settings: SshSettings) throws 
+    
+    /**
      * The vault's picture: a name from the shared set ("work", "home", …), or empty for the default.
      */
     func setVaultIcon(vaultId: String, icon: String) throws 
@@ -3838,6 +3844,17 @@ open func setSshSettings(settings: SshSettings, password: String?)throws   {try 
     uniffi_vaultspec_pass_ffi_fn_method_passapp_set_ssh_settings(self.uniffiClonePointer(),
         FfiConverterTypeSshSettings_lower(settings),
         FfiConverterOptionString.lower(password),$0
+    )
+}
+}
+    
+    /**
+     * Saves the settings once the app has checked it's you its own way (on the Mac, Touch ID or the Mac's password,
+     * before anything looser than now). Approvals given so far end.
+     */
+open func setSshSettingsConfirmed(settings: SshSettings)throws   {try rustCallWithError(FfiConverterTypePassError_lift) {
+    uniffi_vaultspec_pass_ffi_fn_method_passapp_set_ssh_settings_confirmed(self.uniffiClonePointer(),
+        FfiConverterTypeSshSettings_lower(settings),$0
     )
 }
 }
@@ -10177,6 +10194,10 @@ public struct SshApprovalRequest {
      */
     public var appName: String
     /**
+     * That app's process, for its icon (0 if unknown).
+     */
+    public var appPid: Int32
+    /**
      * What connected: "ssh", "git → ssh".
      */
     public var client: String
@@ -10203,6 +10224,9 @@ public struct SshApprovalRequest {
          * The app it's for: "konsole", "code", "claude".
          */appName: String, 
         /**
+         * That app's process, for its icon (0 if unknown).
+         */appPid: Int32, 
+        /**
          * What connected: "ssh", "git → ssh".
          */client: String, 
         /**
@@ -10218,6 +10242,7 @@ public struct SshApprovalRequest {
         self.keyName = keyName
         self.fingerprint = fingerprint
         self.appName = appName
+        self.appPid = appPid
         self.client = client
         self.purpose = purpose
         self.forwarded = forwarded
@@ -10244,6 +10269,9 @@ extension SshApprovalRequest: Equatable, Hashable {
         if lhs.appName != rhs.appName {
             return false
         }
+        if lhs.appPid != rhs.appPid {
+            return false
+        }
         if lhs.client != rhs.client {
             return false
         }
@@ -10264,6 +10292,7 @@ extension SshApprovalRequest: Equatable, Hashable {
         hasher.combine(keyName)
         hasher.combine(fingerprint)
         hasher.combine(appName)
+        hasher.combine(appPid)
         hasher.combine(client)
         hasher.combine(purpose)
         hasher.combine(forwarded)
@@ -10284,6 +10313,7 @@ public struct FfiConverterTypeSshApprovalRequest: FfiConverterRustBuffer {
                 keyName: FfiConverterString.read(from: &buf), 
                 fingerprint: FfiConverterString.read(from: &buf), 
                 appName: FfiConverterString.read(from: &buf), 
+                appPid: FfiConverterInt32.read(from: &buf), 
                 client: FfiConverterString.read(from: &buf), 
                 purpose: FfiConverterString.read(from: &buf), 
                 forwarded: FfiConverterBool.read(from: &buf), 
@@ -10296,6 +10326,7 @@ public struct FfiConverterTypeSshApprovalRequest: FfiConverterRustBuffer {
         FfiConverterString.write(value.keyName, into: &buf)
         FfiConverterString.write(value.fingerprint, into: &buf)
         FfiConverterString.write(value.appName, into: &buf)
+        FfiConverterInt32.write(value.appPid, into: &buf)
         FfiConverterString.write(value.client, into: &buf)
         FfiConverterString.write(value.purpose, into: &buf)
         FfiConverterBool.write(value.forwarded, into: &buf)
@@ -10895,6 +10926,10 @@ public struct SshUnlockRequest {
      */
     public var appName: String
     /**
+     * That app's process, for its icon (0 if unknown).
+     */
+    public var appPid: Int32
+    /**
      * What connected: "ssh", "git → ssh".
      */
     public var client: String
@@ -10910,12 +10945,16 @@ public struct SshUnlockRequest {
          * The app it's for: "konsole", "code", "claude".
          */appName: String, 
         /**
+         * That app's process, for its icon (0 if unknown).
+         */appPid: Int32, 
+        /**
          * What connected: "ssh", "git → ssh".
          */client: String, 
         /**
          * The connection is forwarded from another computer: what's asking may not be you.
          */forwarded: Bool) {
         self.appName = appName
+        self.appPid = appPid
         self.client = client
         self.forwarded = forwarded
     }
@@ -10931,6 +10970,9 @@ extension SshUnlockRequest: Equatable, Hashable {
         if lhs.appName != rhs.appName {
             return false
         }
+        if lhs.appPid != rhs.appPid {
+            return false
+        }
         if lhs.client != rhs.client {
             return false
         }
@@ -10942,6 +10984,7 @@ extension SshUnlockRequest: Equatable, Hashable {
 
     public func hash(into hasher: inout Hasher) {
         hasher.combine(appName)
+        hasher.combine(appPid)
         hasher.combine(client)
         hasher.combine(forwarded)
     }
@@ -10957,6 +11000,7 @@ public struct FfiConverterTypeSshUnlockRequest: FfiConverterRustBuffer {
         return
             try SshUnlockRequest(
                 appName: FfiConverterString.read(from: &buf), 
+                appPid: FfiConverterInt32.read(from: &buf), 
                 client: FfiConverterString.read(from: &buf), 
                 forwarded: FfiConverterBool.read(from: &buf)
         )
@@ -10964,6 +11008,7 @@ public struct FfiConverterTypeSshUnlockRequest: FfiConverterRustBuffer {
 
     public static func write(_ value: SshUnlockRequest, into buf: inout [UInt8]) {
         FfiConverterString.write(value.appName, into: &buf)
+        FfiConverterInt32.write(value.appPid, into: &buf)
         FfiConverterString.write(value.client, into: &buf)
         FfiConverterBool.write(value.forwarded, into: &buf)
     }
@@ -17847,6 +17892,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_ssh_settings() != 46114) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_ssh_settings_confirmed() != 17093) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_vaultspec_pass_ffi_checksum_method_passapp_set_vault_icon() != 5936) {
