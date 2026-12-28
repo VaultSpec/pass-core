@@ -21,6 +21,7 @@ pub use http::Requests;
 pub mod items;
 pub mod logo;
 pub mod org;
+pub mod passkey;
 pub mod passwords;
 pub mod payload;
 pub mod quick;

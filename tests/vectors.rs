@@ -149,3 +149,51 @@ fn new_account_round_trip() {
     let text = vsp::recovery_key_to_text(&acct.recovery_key);
     assert_eq!(vsp::recovery_key_from_text(&text).unwrap(), acct.recovery_key);
 }
+
+#[test]
+fn passkeys() {
+    use pass_core::passkey;
+    use p256::pkcs8::EncodePublicKey;
+    let all = &spec("test-vectors.json")["passkeys"];
+    assert_eq!(hex::encode(passkey::AAGUID), s(&all["aaguid"]));
+    let list = all["vectors"].as_array().unwrap();
+    assert_eq!(list.len(), 2);
+    for v in list {
+        let der = unb64(s(&v["private_key"])).unwrap();
+        let credential_id = unb64(s(&v["credential_id"])).unwrap();
+        let rp_id = s(&v["rp_id"]);
+        let key = passkey::private_key(&der).unwrap();
+        let public = key.verifying_key();
+        let point = public.to_encoded_point(false);
+        assert_eq!(point.x().unwrap().as_slice(), h(&v["public_x"]));
+        assert_eq!(point.y().unwrap().as_slice(), h(&v["public_y"]));
+        assert_eq!(hex::encode(passkey::cose_public_key(public)), s(&v["cose_public_key"]));
+        assert_eq!(hex::encode(public.to_public_key_der().unwrap().as_bytes()), s(&v["spki_public_key"]));
+        let reg = passkey::registration_auth_data(rp_id, &credential_id, public);
+        assert_eq!(hex::encode(&reg), s(&v["registration_auth_data"]));
+        assert_eq!(hex::encode(passkey::attestation(&der, rp_id, &credential_id).unwrap()), s(&v["attestation_object"]));
+        let cdh = h(&v["client_data_hash"]);
+        assert_eq!(hex::encode(passkey::assertion_auth_data(rp_id)), s(&v["assertion_auth_data"]));
+        // ECDSA is randomized elsewhere: the vector's signature verifies, and ours does too
+        assert!(passkey::verify(public, &passkey::assertion_auth_data(rp_id), &cdh, &h(&v["signature"])));
+        let mine = passkey::assert(&der, rp_id, &cdh).unwrap();
+        assert!(passkey::verify(public, &mine.authenticator_data, &cdh, &mine.signature));
+        assert!(!passkey::verify(public, &mine.authenticator_data, &[0; 32], &mine.signature));
+    }
+}
+
+#[test]
+fn new_passkeys_keep_the_stored_key_shape() {
+    use pass_core::passkey;
+    let made = passkey::create("example.com");
+    assert_eq!(made.credential_id.len(), 16);
+    // PKCS#8 with the public key inside, the same shape as CryptoKit's derRepresentation and the vectors' keys
+    let vector = unb64(s(&spec("test-vectors.json")["passkeys"]["vectors"][0]["private_key"])).unwrap();
+    assert_eq!(made.private_key.len(), vector.len());
+    assert_eq!(made.private_key[..36], vector[..36]);
+    assert_eq!(passkey::attestation(&made.private_key, "example.com", &made.credential_id).unwrap(), made.attestation_object);
+    let signed = passkey::assert(&made.private_key, "example.com", &[7; 32]).unwrap();
+    let key = passkey::private_key(&made.private_key).unwrap();
+    assert!(passkey::verify(key.verifying_key(), &signed.authenticator_data, &[7; 32], &signed.signature));
+    assert!(passkey::assert(b"not a key", "example.com", &[0; 32]).is_err());
+}

@@ -1343,6 +1343,12 @@ static class _UniFFILib {
     
     
     
+    
+    
+    
+    
+    
+    
 
     static _UniFFILib() {
         _UniFFILib.uniffiCheckContractApiVersion();
@@ -2270,6 +2276,18 @@ static class _UniFFILib {
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_passkey_assert(RustBuffer @privateKey,RustBuffer @rpId,RustBuffer @clientDataHash,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_passkey_attestation(RustBuffer @privateKey,RustBuffer @rpId,RustBuffer @credentialId,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern RustBuffer uniffi_vaultspec_pass_ffi_fn_func_passkey_new(RustBuffer @rpId,ref UniffiRustCallStatus _uniffi_out_err
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern double uniffi_vaultspec_pass_ffi_fn_func_password_entropy(RustBuffer @settings,ref UniffiRustCallStatus _uniffi_out_err
     );
 
@@ -2715,6 +2733,18 @@ static class _UniFFILib {
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
     public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_parse_link_emails(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_passkey_assert(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_passkey_attestation(
+    );
+
+    [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
+    public static extern ushort uniffi_vaultspec_pass_ffi_checksum_func_passkey_new(
     );
 
     [DllImport("vaultspec_pass_ffi", CallingConvention = CallingConvention.Cdecl)]
@@ -3707,6 +3737,24 @@ static class _UniFFILib {
             var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_parse_link_emails();
             if (checksum != 20369) {
                 throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_parse_link_emails` checksum `20369`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_passkey_assert();
+            if (checksum != 1236) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_passkey_assert` checksum `1236`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_passkey_attestation();
+            if (checksum != 24804) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_passkey_attestation` checksum `24804`, library returned `{checksum}`");
+            }
+        }
+        {
+            var checksum = _UniFFILib.uniffi_vaultspec_pass_ffi_checksum_func_passkey_new();
+            if (checksum != 50713) {
+                throw new UniffiContractChecksumException($"VaultSpec.Pass.Core: uniffi bindings expected function `uniffi_vaultspec_pass_ffi_checksum_func_passkey_new` checksum `50713`, library returned `{checksum}`");
             }
         }
         {
@@ -11421,6 +11469,94 @@ class FfiConverterTypeOrgInviteInfo: FfiConverterRustBuffer<OrgInviteInfo> {
 
 
 
+/// <summary>
+/// A signed sign-in for a site.
+/// </summary>
+/// <param name="signature">
+/// DER ECDSA over authenticator data ‖ client data hash.
+/// </param>
+public record PasskeyAssertion (
+    byte[] @authenticatorData, 
+    /// <summary>
+    /// DER ECDSA over authenticator data ‖ client data hash.
+    /// </summary>
+    byte[] @signature
+) {
+}
+
+class FfiConverterTypePasskeyAssertion: FfiConverterRustBuffer<PasskeyAssertion> {
+    public static FfiConverterTypePasskeyAssertion INSTANCE = new FfiConverterTypePasskeyAssertion();
+
+    public override PasskeyAssertion Read(BigEndianStream stream) {
+        return new PasskeyAssertion(
+            @authenticatorData: FfiConverterByteArray.INSTANCE.Read(stream),
+            @signature: FfiConverterByteArray.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(PasskeyAssertion value) {
+        return 0
+            + FfiConverterByteArray.INSTANCE.AllocationSize(value.@authenticatorData)
+            + FfiConverterByteArray.INSTANCE.AllocationSize(value.@signature);
+    }
+
+    public override void Write(PasskeyAssertion value, BigEndianStream stream) {
+            FfiConverterByteArray.INSTANCE.Write(value.@authenticatorData, stream);
+            FfiConverterByteArray.INSTANCE.Write(value.@signature, stream);
+    }
+}
+
+
+
+/// <summary>
+/// A passkey just made for a site.
+/// </summary>
+/// <param name="private_key">
+/// PKCS#8 DER: the login keeps it base64url in `passkeys[].key`.
+/// </param>
+/// <param name="attestation_object">
+/// What the site gets back ("none" attestation).
+/// </param>
+public record PasskeyNew (
+    /// <summary>
+    /// PKCS#8 DER: the login keeps it base64url in `passkeys[].key`.
+    /// </summary>
+    byte[] @privateKey, 
+    byte[] @credentialId, 
+    /// <summary>
+    /// What the site gets back ("none" attestation).
+    /// </summary>
+    byte[] @attestationObject
+) {
+}
+
+class FfiConverterTypePasskeyNew: FfiConverterRustBuffer<PasskeyNew> {
+    public static FfiConverterTypePasskeyNew INSTANCE = new FfiConverterTypePasskeyNew();
+
+    public override PasskeyNew Read(BigEndianStream stream) {
+        return new PasskeyNew(
+            @privateKey: FfiConverterByteArray.INSTANCE.Read(stream),
+            @credentialId: FfiConverterByteArray.INSTANCE.Read(stream),
+            @attestationObject: FfiConverterByteArray.INSTANCE.Read(stream)
+        );
+    }
+
+    public override int AllocationSize(PasskeyNew value) {
+        return 0
+            + FfiConverterByteArray.INSTANCE.AllocationSize(value.@privateKey)
+            + FfiConverterByteArray.INSTANCE.AllocationSize(value.@credentialId)
+            + FfiConverterByteArray.INSTANCE.AllocationSize(value.@attestationObject);
+    }
+
+    public override void Write(PasskeyNew value, BigEndianStream stream) {
+            FfiConverterByteArray.INSTANCE.Write(value.@privateKey, stream);
+            FfiConverterByteArray.INSTANCE.Write(value.@credentialId, stream);
+            FfiConverterByteArray.INSTANCE.Write(value.@attestationObject, stream);
+    }
+}
+
+
+
 public record PasswordSettings (
     uint @length, 
     bool @uppercase, 
@@ -17932,6 +18068,41 @@ public static class PassCore {
         return FfiConverterOptionalSequenceString.INSTANCE.Lift(
     _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
     _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_parse_link_emails(FfiConverterString.INSTANCE.Lower(@text), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Signs a sign-in to `rp_id` with a stored key (PKCS#8 or SEC1 DER).
+    /// </summary>
+    /// <exception cref="ProtocolException"></exception>
+    public static PasskeyAssertion PasskeyAssert(byte[] @privateKey, string @rpId, byte[] @clientDataHash) {
+        return FfiConverterTypePasskeyAssertion.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_passkey_assert(FfiConverterByteArray.INSTANCE.Lower(@privateKey), FfiConverterString.INSTANCE.Lower(@rpId), FfiConverterByteArray.INSTANCE.Lower(@clientDataHash), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// The attestation object for a stored key, as `passkey_new` returned it.
+    /// </summary>
+    /// <exception cref="ProtocolException"></exception>
+    public static byte[] PasskeyAttestation(byte[] @privateKey, string @rpId, byte[] @credentialId) {
+        return FfiConverterByteArray.INSTANCE.Lift(
+    _UniffiHelpers.RustCallWithError(FfiConverterTypeProtocolError.INSTANCE, (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_passkey_attestation(FfiConverterByteArray.INSTANCE.Lower(@privateKey), FfiConverterString.INSTANCE.Lower(@rpId), FfiConverterByteArray.INSTANCE.Lower(@credentialId), ref _status)
+));
+    }
+
+
+    /// <summary>
+    /// Makes an ES256 passkey for `rp_id`.
+    /// </summary>
+    public static PasskeyNew PasskeyNew(string @rpId) {
+        return FfiConverterTypePasskeyNew.INSTANCE.Lift(
+    _UniffiHelpers.RustCall( (ref UniffiRustCallStatus _status) =>
+    _UniFFILib.uniffi_vaultspec_pass_ffi_fn_func_passkey_new(FfiConverterString.INSTANCE.Lower(@rpId), ref _status)
 ));
     }
 

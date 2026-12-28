@@ -8722,6 +8722,178 @@ public func FfiConverterTypeOrgInviteInfo_lower(_ value: OrgInviteInfo) -> RustB
 }
 
 
+/**
+ * A signed sign-in for a site.
+ */
+public struct PasskeyAssertion {
+    public var authenticatorData: Data
+    /**
+     * DER ECDSA over authenticator data ‖ client data hash.
+     */
+    public var signature: Data
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(authenticatorData: Data, 
+        /**
+         * DER ECDSA over authenticator data ‖ client data hash.
+         */signature: Data) {
+        self.authenticatorData = authenticatorData
+        self.signature = signature
+    }
+}
+
+#if compiler(>=6)
+extension PasskeyAssertion: Sendable {}
+#endif
+
+
+extension PasskeyAssertion: Equatable, Hashable {
+    public static func ==(lhs: PasskeyAssertion, rhs: PasskeyAssertion) -> Bool {
+        if lhs.authenticatorData != rhs.authenticatorData {
+            return false
+        }
+        if lhs.signature != rhs.signature {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(authenticatorData)
+        hasher.combine(signature)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePasskeyAssertion: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PasskeyAssertion {
+        return
+            try PasskeyAssertion(
+                authenticatorData: FfiConverterData.read(from: &buf), 
+                signature: FfiConverterData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PasskeyAssertion, into buf: inout [UInt8]) {
+        FfiConverterData.write(value.authenticatorData, into: &buf)
+        FfiConverterData.write(value.signature, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePasskeyAssertion_lift(_ buf: RustBuffer) throws -> PasskeyAssertion {
+    return try FfiConverterTypePasskeyAssertion.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePasskeyAssertion_lower(_ value: PasskeyAssertion) -> RustBuffer {
+    return FfiConverterTypePasskeyAssertion.lower(value)
+}
+
+
+/**
+ * A passkey just made for a site.
+ */
+public struct PasskeyNew {
+    /**
+     * PKCS#8 DER: the login keeps it base64url in `passkeys[].key`.
+     */
+    public var privateKey: Data
+    public var credentialId: Data
+    /**
+     * What the site gets back ("none" attestation).
+     */
+    public var attestationObject: Data
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * PKCS#8 DER: the login keeps it base64url in `passkeys[].key`.
+         */privateKey: Data, credentialId: Data, 
+        /**
+         * What the site gets back ("none" attestation).
+         */attestationObject: Data) {
+        self.privateKey = privateKey
+        self.credentialId = credentialId
+        self.attestationObject = attestationObject
+    }
+}
+
+#if compiler(>=6)
+extension PasskeyNew: Sendable {}
+#endif
+
+
+extension PasskeyNew: Equatable, Hashable {
+    public static func ==(lhs: PasskeyNew, rhs: PasskeyNew) -> Bool {
+        if lhs.privateKey != rhs.privateKey {
+            return false
+        }
+        if lhs.credentialId != rhs.credentialId {
+            return false
+        }
+        if lhs.attestationObject != rhs.attestationObject {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(privateKey)
+        hasher.combine(credentialId)
+        hasher.combine(attestationObject)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePasskeyNew: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PasskeyNew {
+        return
+            try PasskeyNew(
+                privateKey: FfiConverterData.read(from: &buf), 
+                credentialId: FfiConverterData.read(from: &buf), 
+                attestationObject: FfiConverterData.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PasskeyNew, into buf: inout [UInt8]) {
+        FfiConverterData.write(value.privateKey, into: &buf)
+        FfiConverterData.write(value.credentialId, into: &buf)
+        FfiConverterData.write(value.attestationObject, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePasskeyNew_lift(_ buf: RustBuffer) throws -> PasskeyNew {
+    return try FfiConverterTypePasskeyNew.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePasskeyNew_lower(_ value: PasskeyNew) -> RustBuffer {
+    return FfiConverterTypePasskeyNew.lower(value)
+}
+
+
 public struct PasswordSettings {
     public var length: UInt32
     public var uppercase: Bool
@@ -16420,6 +16592,40 @@ public func parseLinkEmails(text: String) -> [String]?  {
 })
 }
 /**
+ * Signs a sign-in to `rp_id` with a stored key (PKCS#8 or SEC1 DER).
+ */
+public func passkeyAssert(privateKey: Data, rpId: String, clientDataHash: Data)throws  -> PasskeyAssertion  {
+    return try  FfiConverterTypePasskeyAssertion_lift(try rustCallWithError(FfiConverterTypeProtocolError_lift) {
+    uniffi_vaultspec_pass_ffi_fn_func_passkey_assert(
+        FfiConverterData.lower(privateKey),
+        FfiConverterString.lower(rpId),
+        FfiConverterData.lower(clientDataHash),$0
+    )
+})
+}
+/**
+ * The attestation object for a stored key, as `passkey_new` returned it.
+ */
+public func passkeyAttestation(privateKey: Data, rpId: String, credentialId: Data)throws  -> Data  {
+    return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeProtocolError_lift) {
+    uniffi_vaultspec_pass_ffi_fn_func_passkey_attestation(
+        FfiConverterData.lower(privateKey),
+        FfiConverterString.lower(rpId),
+        FfiConverterData.lower(credentialId),$0
+    )
+})
+}
+/**
+ * Makes an ES256 passkey for `rp_id`.
+ */
+public func passkeyNew(rpId: String) -> PasskeyNew  {
+    return try!  FfiConverterTypePasskeyNew_lift(try! rustCall() {
+    uniffi_vaultspec_pass_ffi_fn_func_passkey_new(
+        FfiConverterString.lower(rpId),$0
+    )
+})
+}
+/**
  * Bits of entropy for passwords made with these settings.
  */
 public func passwordEntropy(settings: PasswordSettings) -> Double  {
@@ -16769,6 +16975,15 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_vaultspec_pass_ffi_checksum_func_parse_link_emails() != 20369) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vaultspec_pass_ffi_checksum_func_passkey_assert() != 1236) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vaultspec_pass_ffi_checksum_func_passkey_attestation() != 24804) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_vaultspec_pass_ffi_checksum_func_passkey_new() != 50713) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_vaultspec_pass_ffi_checksum_func_password_entropy() != 16222) {

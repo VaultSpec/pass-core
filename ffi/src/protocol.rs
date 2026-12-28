@@ -467,3 +467,43 @@ pub fn org_entry_hash(entry_json: String) -> R<String> {
     let entry: LogEntry = serde_json::from_str(&entry_json).map_err(|_| invalid("not a log entry"))?;
     Ok(org::entry_hash(&entry))
 }
+
+// ─── Passkeys (spec §6) ──────────────────────────────────────────────────────
+
+/// A passkey just made for a site.
+#[derive(uniffi::Record, Clone, Debug)]
+pub struct PasskeyNew {
+    /// PKCS#8 DER: the login keeps it base64url in `passkeys[].key`.
+    pub private_key: Vec<u8>,
+    pub credential_id: Vec<u8>,
+    /// What the site gets back ("none" attestation).
+    pub attestation_object: Vec<u8>,
+}
+
+/// A signed sign-in for a site.
+#[derive(uniffi::Record, Clone, Debug)]
+pub struct PasskeyAssertion {
+    pub authenticator_data: Vec<u8>,
+    /// DER ECDSA over authenticator data ‖ client data hash.
+    pub signature: Vec<u8>,
+}
+
+/// Makes an ES256 passkey for `rp_id`.
+#[uniffi::export]
+pub fn passkey_new(rp_id: String) -> PasskeyNew {
+    let made = pass_core::passkey::create(&rp_id);
+    PasskeyNew { private_key: made.private_key, credential_id: made.credential_id, attestation_object: made.attestation_object }
+}
+
+/// Signs a sign-in to `rp_id` with a stored key (PKCS#8 or SEC1 DER).
+#[uniffi::export]
+pub fn passkey_assert(private_key: Vec<u8>, rp_id: String, client_data_hash: Vec<u8>) -> R<PasskeyAssertion> {
+    let a = pass_core::passkey::assert(&private_key, &rp_id, &client_data_hash).map_err(|e| invalid(e.to_string()))?;
+    Ok(PasskeyAssertion { authenticator_data: a.authenticator_data, signature: a.signature })
+}
+
+/// The attestation object for a stored key, as `passkey_new` returned it.
+#[uniffi::export]
+pub fn passkey_attestation(private_key: Vec<u8>, rp_id: String, credential_id: Vec<u8>) -> R<Vec<u8>> {
+    pass_core::passkey::attestation(&private_key, &rp_id, &credential_id).map_err(|e| invalid(e.to_string()))
+}

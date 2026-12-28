@@ -1571,6 +1571,21 @@ RustBuffer uniffi_vaultspec_pass_ffi_fn_func_org_xwing_key_hash(RustBuffer xwing
 RustBuffer uniffi_vaultspec_pass_ffi_fn_func_parse_link_emails(RustBuffer text, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_FUNC_PASSKEY_ASSERT
+#define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_FUNC_PASSKEY_ASSERT
+RustBuffer uniffi_vaultspec_pass_ffi_fn_func_passkey_assert(RustBuffer private_key, RustBuffer rp_id, RustBuffer client_data_hash, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_FUNC_PASSKEY_ATTESTATION
+#define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_FUNC_PASSKEY_ATTESTATION
+RustBuffer uniffi_vaultspec_pass_ffi_fn_func_passkey_attestation(RustBuffer private_key, RustBuffer rp_id, RustBuffer credential_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_FUNC_PASSKEY_NEW
+#define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_FUNC_PASSKEY_NEW
+RustBuffer uniffi_vaultspec_pass_ffi_fn_func_passkey_new(RustBuffer rp_id, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_FUNC_PASSWORD_ENTROPY
 #define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_FN_FUNC_PASSWORD_ENTROPY
 double uniffi_vaultspec_pass_ffi_fn_func_password_entropy(RustBuffer settings, RustCallStatus *_Nonnull out_status
@@ -2159,6 +2174,24 @@ uint16_t uniffi_vaultspec_pass_ffi_checksum_func_org_xwing_key_hash(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_FUNC_PARSE_LINK_EMAILS
 #define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_FUNC_PARSE_LINK_EMAILS
 uint16_t uniffi_vaultspec_pass_ffi_checksum_func_parse_link_emails(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_FUNC_PASSKEY_ASSERT
+#define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_FUNC_PASSKEY_ASSERT
+uint16_t uniffi_vaultspec_pass_ffi_checksum_func_passkey_assert(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_FUNC_PASSKEY_ATTESTATION
+#define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_FUNC_PASSKEY_ATTESTATION
+uint16_t uniffi_vaultspec_pass_ffi_checksum_func_passkey_attestation(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_FUNC_PASSKEY_NEW
+#define UNIFFI_FFIDEF_UNIFFI_VAULTSPEC_PASS_FFI_CHECKSUM_FUNC_PASSKEY_NEW
+uint16_t uniffi_vaultspec_pass_ffi_checksum_func_passkey_new(void
     
 );
 #endif
