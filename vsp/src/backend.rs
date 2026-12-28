@@ -43,6 +43,9 @@ pub struct SocketBackend {
 /// The app's program, as the package installs it.
 pub const APP: &str = "vaultspec-pass-native";
 
+/// The Mac app, opened by its bundle identifier.
+pub const MAC_APP: &str = "com.vaultspec.pass.mac";
+
 impl SocketBackend {
     pub fn new(path: PathBuf, launch: bool) -> SocketBackend {
         SocketBackend { path, launch, connection: Mutex::new(None) }
@@ -65,12 +68,19 @@ impl SocketBackend {
     }
 
     fn launch_app(&self) -> R<std::os::unix::net::UnixStream> {
-        let started = std::process::Command::new(APP)
-            .stdin(std::process::Stdio::null())
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .spawn()
-            .is_ok();
+        let quiet = std::process::Stdio::null;
+        let started = if cfg!(target_os = "macos") {
+            // In the background, as a login item would open it
+            std::process::Command::new("/usr/bin/open")
+                .args(["-g", "-b", MAC_APP, "--args", "-background"])
+                .stdin(quiet())
+                .stdout(quiet())
+                .stderr(quiet())
+                .status()
+                .is_ok_and(|s| s.success())
+        } else {
+            std::process::Command::new(APP).stdin(quiet()).stdout(quiet()).stderr(quiet()).spawn().is_ok()
+        };
         if !started {
             return Err(VspError::new(exit::UNAVAILABLE, "VaultSpec Pass isn't installed or can't be opened. vsp needs the Pass app."));
         }

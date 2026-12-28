@@ -1,6 +1,6 @@
 [package]
 name = "vsp"
-version = "0.16.0"
+version = "0.16.1"
 edition = "2024"
 description = "vsp: VaultSpec Pass on the command line, for terminals, coding agents (MCP) and the browser extension"
 license = "GPL-3.0-only"

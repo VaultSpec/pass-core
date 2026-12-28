@@ -1371,7 +1371,7 @@ dependencies = [
 
 [[package]]
 name = "pass-core"
-version = "0.8.2"
+version = "0.8.3"
 dependencies = [
  "aes-gcm 0.11.1",
  "argon2 0.6.0",
@@ -2464,7 +2464,7 @@ dependencies = [
 
 [[package]]
 name = "vsp"
-version = "0.16.0"
+version = "0.16.1"
 dependencies = [
  "base64 0.23.1",
  "libc",

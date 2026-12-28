@@ -36,11 +36,16 @@ pub struct Vsp {
     command_line: Vec<String>,
 }
 
-/// Where the app keeps the git signing script: `$XDG_DATA_HOME/vaultspec-pass`, else `~/.local/share/vaultspec-pass`.
+/// Where the app keeps the git signing script: `$XDG_DATA_HOME/vaultspec-pass`, else `~/.local/share/vaultspec-pass`;
+/// on the Mac, `~/Library/Application Support/VaultSpec Pass`.
 pub fn support_dir(environment: &HashMap<String, String>) -> PathBuf {
+    let home = || environment.get("HOME").map(PathBuf::from).unwrap_or_else(pass_core::control::home);
+    if cfg!(target_os = "macos") {
+        return home().join("Library/Application Support/VaultSpec Pass");
+    }
     match environment.get("XDG_DATA_HOME").filter(|d| !d.is_empty()) {
         Some(d) => PathBuf::from(d).join("vaultspec-pass"),
-        None => environment.get("HOME").map(PathBuf::from).unwrap_or_else(pass_core::control::home).join(".local/share/vaultspec-pass"),
+        None => home().join(".local/share/vaultspec-pass"),
     }
 }
 

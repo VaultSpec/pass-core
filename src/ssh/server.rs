@@ -15,11 +15,14 @@ const MAX_MESSAGE: usize = 256 * 1024;
 
 pub type Handler = Arc<dyn Fn(&[u8], &Client) -> Vec<u8> + Send + Sync>;
 
-/// Where the agent listens: `$XDG_RUNTIME_DIR/vaultspec-pass/ssh-agent.sock`, else `~/.vaultspec/agent.sock`
-/// (VAULTSPEC_SSH_SOCK overrides it, for tests).
+/// Where the agent listens: `$XDG_RUNTIME_DIR/vaultspec-pass/ssh-agent.sock`, else (and always on the Mac, whose
+/// ~/.ssh/config names it) `~/.vaultspec/agent.sock`. VAULTSPEC_SSH_SOCK overrides it, for tests.
 pub fn socket_path() -> PathBuf {
     if let Some(p) = std::env::var_os("VAULTSPEC_SSH_SOCK") {
         return PathBuf::from(p);
+    }
+    if cfg!(target_os = "macos") {
+        return PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".vaultspec").join("agent.sock");
     }
     match std::env::var_os("XDG_RUNTIME_DIR").filter(|d| !d.is_empty()) {
         Some(dir) => PathBuf::from(dir).join("vaultspec-pass").join("ssh-agent.sock"),
